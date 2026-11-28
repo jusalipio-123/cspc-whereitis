@@ -2135,3 +2135,11 @@ main.container.my-page > ul.my-stats { max-width: none; }
 .board-cta__text span { font-size: .875rem; color: var(--muted); }
 .board-cta .btn { flex: 0 0 auto; background: var(--card); }
 @media (max-width: 480px) { .board-cta .btn { width: 100%; } }
+
+/* ===== Claim verification (hidden details + question) ===== */
+.protect-box { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--s-3); background: var(--brand-050); }
+.protect-box .check { display: flex; gap: var(--s-2); align-items: flex-start; cursor: pointer; }
+.protect-box .check input { margin-top: .25rem; }
+.protect-box [data-protect-question] { margin-top: var(--s-3); }
+.protected-note { border-left: 4px solid var(--brand); background: var(--brand-050); padding: var(--s-2) var(--s-3); border-radius: var(--radius-sm); margin: var(--s-2) 0; }
+.protected-note--owner { border-left-color: var(--green); }

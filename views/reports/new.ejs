@@ -7,6 +7,7 @@
   const _fieldIds = {
     kind: 'kind-lost', title: 'title', category_id: 'category_id', category_other: 'category_other', location_id: 'location_id', location_other: 'location_other',
     occurred_on: 'occurred_on', holding_location: 'holding_location', description: 'description',
+    verification_question: 'verification_question',
     tag_ids: 'tag-picker', photo_url: 'photo_url'
   };
   const _errorKeys = Object.keys(_fieldIds).filter(function (k) { return _errors[k]; });
@@ -156,6 +157,24 @@
                  <%= _errors.holding_location ? 'aria-invalid="true" aria-describedby="err-hold"' : 'aria-describedby="hint-hold"' %>>
           <% if (_errors.holding_location) { %><p class="field-error" id="err-hold"><%= _errors.holding_location %></p><% } %>
           <p class="field-hint" id="hint-hold">The office or person holding it, so the owner knows where to go.</p>
+        </div>
+
+        <!-- Claim verification (found items only). Shown/hidden by app.js section 5b. -->
+        <div class="field protect-box" data-protect-block>
+          <label class="check">
+            <input type="checkbox" name="protect_details" value="1" <%= values.protect_details ? 'checked' : '' %>>
+            <span><strong>Protect this item's details</strong> (recommended)</span>
+          </label>
+          <p class="field-hint">Hides your description and photo from everyone except you, so nobody can copy them to fake a claim. The public still sees the title, category, place and date.</p>
+          <div class="field" data-protect-question>
+            <label for="verification_question">Question for claimants <span class="req" aria-hidden="true">*</span></label>
+            <input id="verification_question" name="verification_question" class="input" type="text" maxlength="200"
+                   placeholder="e.g. What is on the lock screen?"
+                   value="<%= values.verification_question || '' %>"
+                   <%- _errors.verification_question ? 'aria-invalid="true" aria-describedby="err-vq hint-vq"' : 'aria-describedby="hint-vq"' %>>
+            <% if (_errors.verification_question) { %><p class="field-error" id="err-vq"><%= _errors.verification_question %></p><% } %>
+            <p class="field-hint" id="hint-vq">Ask something only the real owner would know. Do not put the answer in the title or comments. You do not type the answer: you compare the claimant's reply with the item itself, then approve or reject.</p>
+          </div>
         </div>
       </section>
 

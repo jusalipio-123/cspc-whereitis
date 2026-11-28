@@ -258,6 +258,8 @@ CREATE TABLE reports (
   occurred_on       DATE         NOT NULL,
   holding_location  VARCHAR(160) NULL,     -- required when kind='found'; see CHECK below
   photo_url         VARCHAR(500) NULL,     -- optional http(s) link to a photo of the item
+  hide_details      TINYINT(1)   NOT NULL DEFAULT 0,  -- 1 = description + photo hidden from everyone except the finder
+  verification_question VARCHAR(200) NULL, -- asked to claimants; only shown on the claim form, never on public pages
   status            ENUM('open','matched','claimed','returned','archived') NOT NULL DEFAULT 'open',
   archived_reason   VARCHAR(255) NULL,
   returned_to       VARCHAR(120) NULL,
@@ -313,6 +315,7 @@ CREATE TABLE claims (
   claimant_user_id          INT NOT NULL,
   proof_text                VARCHAR(1000) NOT NULL,
   distinguishing_features   VARCHAR(500)  NOT NULL,
+  verification_answer       VARCHAR(500)  NULL,   -- claimant's answer to the finder's verification question
   status                    ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
   decided_by                INT NULL,
   decided_at                DATETIME NULL,

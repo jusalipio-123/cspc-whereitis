@@ -4,7 +4,7 @@
 <%
   const _errors = errors || {};
   const _values = values || {};
-  const _fieldIds = { proof_text: 'proof_text', distinguishing_features: 'distinguishing_features' };
+  const _fieldIds = { proof_text: 'proof_text', distinguishing_features: 'distinguishing_features', verification_answer: 'verification_answer' };
   const _errorKeys = Object.keys(_fieldIds).filter(function (k) { return _errors[k]; });
 %>
 <%- include('../partials/head', { title: 'File a claim' }) %>
@@ -66,6 +66,20 @@
         </div>
       </section>
 
+      <% if (report.verification_question) { %>
+        <!-- 3 · The finder's verification question -->
+        <section class="form-section" aria-labelledby="sec-verify">
+          <h2 id="sec-verify" class="form-section__title"><span class="form-section__num" aria-hidden="true">3</span>Question from the finder</h2>
+          <div class="field">
+            <label for="verification_answer"><%= report.verification_question %> <span class="req" aria-hidden="true">*</span></label>
+            <textarea id="verification_answer" name="verification_answer" class="textarea" rows="3" required maxlength="500"
+                      <%- _errors.verification_answer ? 'aria-invalid="true" aria-describedby="err-ans hint-ans"' : 'aria-describedby="hint-ans"' %>><%= _values.verification_answer || '' %></textarea>
+            <% if (_errors.verification_answer) { %><p class="field-error" id="err-ans"><%= _errors.verification_answer %></p><% } %>
+            <p class="field-hint" id="hint-ans">The finder chose this question to check ownership. Answer from memory; a wrong guess will most likely get the claim rejected.</p>
+          </div>
+        </section>
+      <% } %>
+
       <div class="form-actions form-actions--bar">
         <button type="submit" class="btn btn--primary">File claim</button>
         <a href="/reports/<%= report.reference_no %>" class="btn btn--ghost">Cancel</a>
@@ -84,6 +98,9 @@
           <% if (report.holding_location) { %><dt>Held at</dt><dd><%= report.holding_location %></dd><% } %>
           <% if (report.category_name) { %><dt>Category</dt><dd><%= report.category_name %></dd><% } %>
         </dl>
+        <% if (report.details_hidden) { %>
+          <p class="protected-note" role="note">The finder hid this item's photo and description to protect its owner. Answer their question to show the item is yours.</p>
+        <% } %>
         <p class="claim-item__link"><a href="/reports/<%= report.reference_no %>">View full report</a></p>
       </div>
 
