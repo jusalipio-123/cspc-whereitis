@@ -55,7 +55,18 @@
           <% } %>
         </header>
         <section class="detail__body">
-          <p><%= report.description %></p>
+          <% if (report.details_hidden) { %>
+            <p class="protected-note" role="note"><strong>Details hidden.</strong>
+              The finder is keeping this item's description and photo private so only its real owner can claim it.
+              If it is yours, file a claim and answer the finder's question.</p>
+          <% } else { %>
+            <p><%= report.description %></p>
+            <% if (Number(report.hide_details) === 1) { %>
+              <p class="protected-note protected-note--owner" role="note"><strong>Protected.</strong>
+                Only you can see this description and photo. Claimants are asked:
+                &ldquo;<%= report.verification_question %>&rdquo;</p>
+            <% } %>
+          <% } %>
           <dl class="detail__meta">
             <dt>Category</dt><dd><%= report.category_name %></dd>
             <dt>Location</dt><dd><%= report.location_name %></dd>

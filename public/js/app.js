@@ -160,6 +160,35 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   // -------------------------------------------------------------------
+  // 5b. Claim verification fields: only for FOUND items, and the question
+  // box only matters while "Protect this item's details" is ticked.
+  // Progressive enhancement: with JS off both stay visible and the server
+  // still validates (question required only when the box is ticked).
+  // -------------------------------------------------------------------
+  document.querySelectorAll('form[action="/reports"], form[action$="/edit"]').forEach(function (form) {
+    const block = form.querySelector('[data-protect-block]');
+    if (!block) return;
+    const box = block.querySelector('input[name="protect_details"]');
+    const qWrap = block.querySelector('[data-protect-question]');
+    const q = block.querySelector('input[name="verification_question"]');
+    const radios = form.querySelectorAll('input[type="radio"][name="kind"]');
+
+    function syncProtect() {
+      const checked = form.querySelector('input[type="radio"][name="kind"]:checked');
+      const isFound = radios.length === 0 || !!(checked && checked.value === 'found');
+      const on = isFound && !!(box && box.checked);
+      block.style.display = isFound ? '' : 'none';
+      if (box) box.disabled = !isFound;
+      if (qWrap) qWrap.style.display = on ? '' : 'none';
+      if (q) { q.disabled = !on; q.required = on; }
+    }
+
+    radios.forEach(function (r) { r.addEventListener('change', syncProtect); });
+    if (box) box.addEventListener('change', syncProtect);
+    syncProtect();
+  });
+
+  // -------------------------------------------------------------------
   // 6. Report an item form (progressive enhancement only)
   // -------------------------------------------------------------------
   const reportForm = document.querySelector('form[data-report-form]');
