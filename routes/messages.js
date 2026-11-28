@@ -33,6 +33,8 @@ async function messageableReport(reference, viewerId) {
   if (!report || !reportModel.canView(report, { userId: viewerId })) return { status: 404 };
   if (!report.user_id) return { status: 422, error: 'This report was posted without an account, so it cannot receive messages. Please open the report for other ways to help.' };
   if (report.user_id === viewerId) return { status: 422, error: 'This is your own report.' };
+  // The sender is never the finder here, so a protected item's photo stays hidden.
+  reportModel.maskHidden(report);
   return { report };
 }
 

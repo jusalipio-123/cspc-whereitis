@@ -6,7 +6,9 @@
     if (d <= 89) return 'old';
     return 'stale';
   }
-  const snippet = (report.description || '').slice(0, 110) + ((report.description || '').length > 110 ? '…' : '');
+  const snippet = report.details_hidden
+    ? 'Details hidden to protect the owner.'
+    : (report.description || '').slice(0, 110) + ((report.description || '').length > 110 ? '…' : '');
   const href = '/reports/' + report.reference_no;
 %>
 <article class="card report-card report-card--<%= report.kind %> report-card--<%= report.status %>">
