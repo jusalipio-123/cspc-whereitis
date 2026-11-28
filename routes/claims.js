@@ -47,6 +47,20 @@ function validateClaimFields(body) {
   return { values, errors, ok: Object.keys(errors).length === 0 };
 }
 
+// Claim verification: when the finder set a question, the claimant must answer it.
+// Kept separate from validateClaimFields because it needs the loaded report.
+function validateAnswer(body, report, values, errors) {
+  values.verification_answer = '';
+  if (!report || !report.verification_question) return;
+  const r = validate.compose(
+    validate.required('Your answer'),
+    validate.minLen(2, 'Your answer'),
+    validate.maxLen(500, 'Your answer')
+  )(body.verification_answer);
+  values.verification_answer = r.value;
+  if (!r.ok) errors.verification_answer = r.error;
+}
+
 // routes/claims.js — the specific requireIdentity gate change,
 // GET /claims/new only. Every other route in this file is unchanged
 // and still uses the shared requireIdentity middleware as-is.
@@ -96,6 +110,9 @@ router.get('/new', async (req, res, next) => {
       return res.redirect(303, '/my-reports?flash=err:You%20already%20have%20a%20claim%20on%20this%20report');
     }
 
+    // The claimant sees the question, never the hidden description or photo.
+    reportModel.maskHidden(report);
+
     res.render('claims/new', {
       title: `File a claim — ${report.reference_no}`,
       report,
@@ -123,7 +140,11 @@ router.post('/', requireIdentity, async (req, res, next) => {
       return res.status(404).render('errors/404', { title: 'Not found' });
     }
 
-    if (!ok) {
+    // Never let a re-rendered form (or anything below) expose hidden details.
+    reportModel.maskHidden(report);
+    validateAnswer(req.body, report, values, errors);
+
+    if (!ok || errors.verification_answer) {
       return res.status(422).render('claims/new', {
         title: `File a claim — ${report.reference_no}`,
         report,
@@ -160,6 +181,7 @@ router.post('/', requireIdentity, async (req, res, next) => {
         claimant_user_id: req.identity.userId,
         proof_text: values.proof_text,
         distinguishing_features: values.distinguishing_features,
+        verification_answer: values.verification_answer || null,
       });
     } catch (err) {
       // claimModel.create() already translates MySQL errno 1062 (the
@@ -220,6 +242,10 @@ router.get('/:id', requireIdentity, async (req, res, next) => {
     const ctx = await loadClaimForViewer(req, res);
     if (!ctx) return;
     const { claim, report, isOwner, isClaimant } = ctx;
+
+    // A claimant must not read the hidden description/photo while their claim is
+    // pending or rejected; the finder always can, and an approved claimant can.
+    if (!isOwner && claim.status !== 'approved') reportModel.maskHidden(report);
 
     res.render('claims/detail', {
       title: `Claim on ${claim.reference_no}`,

@@ -2,7 +2,9 @@
 <%
   const _href = '/reports/' + report.reference_no;
   const _desc = (report.description || '');
-  const _snip = _desc.slice(0, 100) + (_desc.length > 100 ? '…' : '');
+  const _snip = report.details_hidden
+    ? 'Details hidden to protect the owner.'
+    : _desc.slice(0, 100) + (_desc.length > 100 ? '…' : '');
   const _date = fmtDate(report.occurred_on);
   const _held = typeof report.days_held !== 'undefined' ? Number(report.days_held) : null;
   const _LIMIT = 90;

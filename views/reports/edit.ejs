@@ -76,6 +76,24 @@
       <% if (errors.holding_location) { %><p class="field-error" id="err-hold"><%= errors.holding_location %></p><% } %>
     </div>
 
+    <% if (report.kind === 'found') { %>
+      <div class="field protect-box" data-protect-block>
+        <label class="check">
+          <input type="checkbox" name="protect_details" value="1" <%= values.protect_details ? 'checked' : '' %>>
+          <span><strong>Protect this item's details</strong></span>
+        </label>
+        <p class="field-hint">Hides the description and photo from everyone except you. Claimants must answer your question.</p>
+        <div class="field" data-protect-question>
+          <label for="verification_question">Question for claimants</label>
+          <input id="verification_question" name="verification_question" class="input" type="text" maxlength="200"
+                 placeholder="e.g. What is on the lock screen?"
+                 value="<%= values.verification_question || '' %>"
+                 <%- errors.verification_question ? 'aria-invalid="true" aria-describedby="err-vq"' : '' %>>
+          <% if (errors.verification_question) { %><p class="field-error" id="err-vq"><%= errors.verification_question %></p><% } %>
+        </div>
+      </div>
+    <% } %>
+
     <fieldset class="fieldset" <%= errors.tag_ids ? 'aria-describedby="err-tags"' : '' %>>
       <legend>Tags (optional)</legend>
       <p class="field-hint">Pick up to 3. Used to filter and to help people

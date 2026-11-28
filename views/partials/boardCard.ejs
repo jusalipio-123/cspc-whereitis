@@ -37,7 +37,7 @@
   <div class="custody__body">
     <p class="custody__cat"><span><%= report.category_name %></span><code><%= report.reference_no %></code></p>
     <h3 class="custody__title"><a href="<%= _href %>"><%= report.title %></a></h3>
-    <p class="custody__desc"><%= _desc.slice(0, 110) %><%= _desc.length > 110 ? '…' : '' %></p>
+    <p class="custody__desc"><% if (report.details_hidden) { %>Details hidden to protect the owner.<% } else { %><%= _desc.slice(0, 110) %><%= _desc.length > 110 ? '…' : '' %><% } %></p>
 
     <dl class="custody__facts">
       <div><dt><%= _isLost ? 'Last seen' : 'Found at' %></dt><dd><%= report.location_name %></dd></div>
