@@ -16,7 +16,7 @@
 
   <article class="detail">
     <div class="detail__top">
-      <figure class="detail__photo">
+      <figure class="detail__photo" data-zoom>
         <img src="<%= report.photo_url || '/img/placeholder.svg' %>" alt="<%= report.photo_url ? 'Photo of ' + report.title : 'No photo provided' %>" fetchpriority="high" referrerpolicy="no-referrer"
              onerror="if(this.getAttribute('src')!=='/img/placeholder.svg'){this.onerror=null;this.src='/img/placeholder.svg';}">
       </figure>
