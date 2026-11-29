@@ -51,6 +51,25 @@ function canView(report, identity) {
   return !!identity && !!report.user_id && report.user_id === identity.userId;
 }
 
+// maskHidden: claim verification. When a finder protects a found item
+// (hide_details = 1) its description and photo must never reach a public
+// page, a search result, the Nexus scanner or a match card. Call this on any
+// row that is about to be shown to someone other than the finder. It mutates
+// and returns the row; `details_hidden` tells the views to show a notice.
+// (verification_question is left alone: only the claim form ever prints it.)
+function maskHidden(row) {
+  if (row && Number(row.hide_details) === 1) {
+    row.description = '';
+    row.photo_url = null;
+    row.details_hidden = true;
+  }
+  return row;
+}
+function maskAll(rows) {
+  rows.forEach(maskHidden);
+  return rows;
+}
+
 // Fixed fragment, only appended when a tag filter is active.
 const TAG_JOIN = `
   JOIN report_tags rt ON rt.report_id = r.id
@@ -87,8 +106,9 @@ async function create(data) {
   const [result] = await pool.query(
     `INSERT INTO reports (
        reference_no, user_id, kind, category_id, category_other, location_id, location_other,
-       title, description, occurred_on, holding_location, photo_url
-     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       title, description, occurred_on, holding_location, photo_url,
+       hide_details, verification_question
+     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       referenceNo,
       data.user_id,
@@ -101,7 +121,9 @@ async function create(data) {
       data.description,
       data.occurred_on,
       data.holding_location || null,
-      data.photo_url || null
+      data.photo_url || null,
+      data.hide_details ? 1 : 0,
+      data.hide_details ? (data.verification_question || null) : null
     ]
   );
   return findByReference(referenceNo);
@@ -142,7 +164,9 @@ async function list(filters = {}) {
   if (tag_slug) { where.push('tg.slug = ?'); params.push(tag_slug); }
   if (q) {
     // '%q%' is a bound parameter, never interpolated into the SQL string.
-    where.push('(r.title LIKE ? OR r.description LIKE ?)');
+    // A protected report's description is private, so it is not searchable
+    // (otherwise a search for "cracked" would reveal which hidden items are cracked).
+    where.push('(r.title LIKE ? OR (r.hide_details = 0 AND r.description LIKE ?))');
     params.push(`%${q}%`, `%${q}%`);
   }
 
@@ -176,6 +200,7 @@ async function list(filters = {}) {
     [...params, String(safePerPage), String(offset)]
   );
   await attachTags(rows);
+  maskAll(rows);
 
   return {
     rows,
@@ -194,7 +219,8 @@ async function updateWhileOpen(id, userId, data) {
     `UPDATE reports
      SET title = ?, description = ?, category_id = ?, category_other = ?,
          location_id = ?, location_other = ?,
-         occurred_on = ?, holding_location = ?, photo_url = ?, updated_at = NOW()
+         occurred_on = ?, holding_location = ?, photo_url = ?,
+         hide_details = ?, verification_question = ?, updated_at = NOW()
      WHERE id = ? AND user_id = ? AND status = 'open'`,
     [
       data.title,
@@ -206,6 +232,8 @@ async function updateWhileOpen(id, userId, data) {
       data.occurred_on,
       data.holding_location || null,
       data.photo_url || null,
+      data.hide_details ? 1 : 0,
+      data.hide_details ? (data.verification_question || null) : null,
       id,
       userId
     ]
@@ -339,7 +367,20 @@ async function latestN(n) {
     `${DETAIL_SELECT} WHERE ${APPROVED} ORDER BY r.created_at DESC LIMIT ?`,
     [String(safeN)]
   );
-  return attachTags(rows);
+  return attachTags(maskAll(rows));
+}
+
+// latestOpenByKind: newest OPEN reports of one kind ('lost' | 'found'), for the
+// phone-only swipe rows on the home page. `kind` is checked against a fixed
+// list (never concatenated from input) and the limit is clamped like latestN.
+async function latestOpenByKind(kind, n = 8) {
+  const safeKind = kind === 'found' ? 'found' : 'lost';
+  const safeN = Math.min(Math.max(Number(n) || 8, 1), 20);
+  const [rows] = await pool.execute(
+    `${DETAIL_SELECT} WHERE ${APPROVED} AND r.kind = ? AND r.status = 'open' ORDER BY r.created_at DESC LIMIT ?`,
+    [safeKind, String(safeN)]
+  );
+  return attachTags(maskAll(rows));
 }
 
 // latestReturned: most recently returned items, for the home page's
@@ -357,7 +398,7 @@ async function latestReturned(limit = 4) {
      LIMIT ?`,
     [String(safeLimit)]
   );
-  return attachTags(rows);
+  return attachTags(maskAll(rows));
 }
 
 // countByStatus: one row per status, reshaped into a plain object.
@@ -401,7 +442,7 @@ async function findForMatching(reportId, windowDays) {
        AND ABS(DATEDIFF(r.occurred_on, ?)) <= ?`,
     [oppositeKind, report.category_id, report.id, report.occurred_on, windowDays]
   );
-  return rows;
+  return maskAll(rows);
 }
 
 // overview: numbers for the All-reports dashboard. One query, reshaped.
@@ -454,7 +495,7 @@ async function expiringSoon(minDays = 60, limit = 4) {
      ORDER BY r.occurred_on ASC LIMIT ?`,
     [String(minDays), String(limit)]
   );
-  return attachTags(rows);
+  return attachTags(maskAll(rows));
 }
 
 // listForModeration: guest-only review queue. `view` is already allow-listed
@@ -610,6 +651,70 @@ async function createGuest(data) {
   return findByReference(referenceNo);
 }
 
+// scanCorpus: newest open/matched reports the Nexus scanner may score against.
+// Public fields only are selected via DETAIL_SELECT; guest contact columns
+// exist on the row but the API route must never send them to the client.
+// opts.kind / opts.category_id / opts.location_id narrow the pool in SQL, so
+// the row limit is spent on reports that can actually match instead of being
+// used up by newer, irrelevant ones.
+async function scanCorpus(limit = 120, opts = {}) {
+  const safeN = Math.min(Math.max(Number(limit) || 120, 1), 200);
+  const where = [APPROVED, "r.status IN ('open', 'matched')"];
+  const params = [];
+  if (opts.kind === 'lost' || opts.kind === 'found') {
+    where.push('r.kind = ?');
+    params.push(opts.kind);
+  }
+  const categoryId = Number.parseInt(opts.category_id, 10);
+  if (categoryId > 0) {
+    where.push('r.category_id = ?');
+    params.push(categoryId);
+  }
+  const locationId = Number.parseInt(opts.location_id, 10);
+  if (locationId > 0) {
+    where.push('r.location_id = ?');
+    params.push(locationId);
+  }
+  params.push(String(safeN));
+  const [rows] = await pool.execute(
+    `${DETAIL_SELECT}
+     WHERE ${where.join(' AND ')}
+     ORDER BY r.created_at DESC
+     LIMIT ?`,
+    params
+  );
+  // Nexus returns "why it matched" reasons built from the description, so the
+  // hidden text must be blanked BEFORE scoring, not just before display.
+  return maskAll(rows);
+}
+
+// radarByLocation: open/matched counts per public location, for the Nexus campus radar.
+async function radarByLocation() {
+  const [rows] = await pool.execute(
+    `SELECT
+       l.id AS location_id,
+       l.name,
+       COALESCE(NULLIF(l.zone, ''), 'Campus') AS zone,
+       SUM(CASE WHEN r.id IS NOT NULL AND r.kind = 'lost'  AND r.status IN ('open','matched') THEN 1 ELSE 0 END) AS lost_n,
+       SUM(CASE WHEN r.id IS NOT NULL AND r.kind = 'found' AND r.status IN ('open','matched') THEN 1 ELSE 0 END) AS found_n
+     FROM locations l
+     LEFT JOIN reports r
+       ON r.location_id = l.id
+      AND r.moderation_status = 'approved'
+      AND ${NOT_WITHDRAWN}
+     WHERE l.is_public = 1
+     GROUP BY l.id, l.name, l.zone
+     ORDER BY zone ASC, name ASC`
+  );
+  return rows.map((row) => ({
+    location_id: row.location_id,
+    name: row.name,
+    zone: row.zone,
+    lost_n: Number(row.lost_n) || 0,
+    found_n: Number(row.found_n) || 0,
+  }));
+}
+
 module.exports = {
   create,
   findByReference,
@@ -625,6 +730,7 @@ module.exports = {
   archive,
   findByUser,
   latestN,
+  latestOpenByKind,
   latestReturned,
   countByStatus,
   itemsAgingOver,
@@ -638,4 +744,7 @@ module.exports = {
   countRecentGuestByIp,
   findDuplicateGuestTitle,
   createGuest,
+  scanCorpus,
+  radarByLocation,
+  maskHidden,
 };

@@ -39,6 +39,14 @@ async function listByUser(userId) {
      ORDER BY b.created_at DESC`,
     [userId]
   );
+  // Protected found items stay masked in someone else's bookmarks grid.
+  rows.forEach((r) => {
+    if (Number(r.hide_details) === 1 && r.user_id !== userId) {
+      r.description = '';
+      r.photo_url = null;
+      r.details_hidden = true;
+    }
+  });
   return rows;
 }
 

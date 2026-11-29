@@ -20,9 +20,12 @@
     document.documentElement.setAttribute('data-theme', t);
   })();
   </script>
-  <link rel="stylesheet" href="/css/style.css?v=20261122">
-  <link rel="stylesheet" href="/css/style.css">
-  <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/css/style.css?v=20261129a">
+  <link rel="stylesheet" href="/css/admin.css?v=20261127">
+  <link rel="stylesheet" href="/css/futura.css?v=glass22">
+  <link rel="stylesheet" href="/css/lightbox.css?v=1">
+  <link rel="stylesheet" href="/css/mobile.css?v=2">
+  <% if (typeof extraCss !== 'undefined') { %><link rel="stylesheet" href="<%= extraCss %>"><% } %>
   <!-- "Refining" detector: runs before first paint. When the page you are leaving is the SAME page (same path,
        e.g. /reports -> /reports?status=open: status tab, sort, filter, pagination), mark <html class="nav-refine">.
        The stylesheet then swaps the full page-change animation for a still, short cross-fade and app.js skips the
@@ -115,7 +118,7 @@
     {"href_matches":"/*"},
     {"not":{"href_matches":[{"pathname":"/sign-in"},{"pathname":"/sign-out"},{"pathname":"/register"},
       {"pathname":"/forgot-password"},{"pathname":"/reset-password"},{"pathname":"/set-password"},
-      {"pathname":"/check-email"},{"pathname":"/verify-email"},{"pathname":"/my-reports*"},
+      {"pathname":"/check-email"},{"pathname":"/verify-email"},{"pathname":"/verify-code*"},{"pathname":"/register/*"},{"pathname":"/my-reports*"},
       {"pathname":"/claims*"},{"pathname":"/admin*"},
       {"pathname":"/notifications*"},{"pathname":"/messages*"},{"pathname":"/reports/new"},
       {"pathname":"/reports/*/*"},{"pathname":"/health"}]}},

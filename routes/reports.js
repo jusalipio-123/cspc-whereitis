@@ -18,6 +18,7 @@ const { requireIdentity } = require('../middleware/identity');
 const upload = require('../middleware/upload');
 const userModel = require('../models/userModel');
 const antispam = require('../lib/antispam');
+const quality = require('../lib/reportQuality');
 
 const MATCH_WINDOW_DAYS = Number(process.env.MATCH_WINDOW_DAYS) || 30;
 const MAX_TAGS = 3;
@@ -101,6 +102,12 @@ function validateReportFields(body, allTags, lookups) {
   )(body.title);
   values.title = titleResult.value;
   if (!titleResult.ok) errors.title = titleResult.error;
+  // Quality gate: only runs once the basic length rules pass, so a person
+  // never sees two different title errors at the same time.
+  if (titleResult.ok) {
+    const titleQuality = quality.checkTitle(titleResult.value);
+    if (!titleQuality.ok) errors.title = titleQuality.error;
+  }
 
   const descriptionResult = validate.compose(
     validate.required('Description'),
@@ -109,6 +116,10 @@ function validateReportFields(body, allTags, lookups) {
   )(body.description);
   values.description = descriptionResult.value;
   if (!descriptionResult.ok) errors.description = descriptionResult.error;
+  if (descriptionResult.ok) {
+    const descQuality = quality.checkDescription(descriptionResult.value);
+    if (!descQuality.ok) errors.description = descQuality.error;
+  }
 
   const occurredOnResult = validate.compose(
     validate.isIsoDate('Date'),
@@ -127,6 +138,23 @@ function validateReportFields(body, allTags, lookups) {
     if (!holdingResult.ok) errors.holding_location = holdingResult.error;
   } else {
     values.holding_location = '';
+  }
+
+  // Claim verification (found items only). Ticking "protect" hides the description
+  // and photo from every public page and requires one question that only the real
+  // owner could answer. The answer is NOT stored: the finder judges it by looking
+  // at the item. Lost reports always ignore these fields.
+  values.protect_details = kindResult.value === 'found'
+    && (body.protect_details === '1' || body.protect_details === 'on');
+  values.verification_question = '';
+  if (values.protect_details) {
+    const qResult = validate.compose(
+      validate.required('Verification question'),
+      validate.minLen(8, 'Verification question'),
+      validate.maxLen(200, 'Verification question')
+    )(body.verification_question);
+    values.verification_question = qResult.value;
+    if (!qResult.ok) errors.verification_question = qResult.error;
   }
 
   const tagResult = validateTags(body.tag_ids, allTags);
@@ -420,6 +448,8 @@ router.post('/', requireIdentity, upload.parsePhoto, async (req, res, next) => {
       holding_location: values.holding_location || null,
       tag_ids: tagIds,
       photo_url: upload.hasPhoto(req) ? await upload.savePhoto(req.file) : null,
+      hide_details: values.protect_details,
+      verification_question: values.verification_question || null,
     });
 
     // 303 (not 302/307) guarantees the browser follows up with a GET, so
@@ -456,6 +486,11 @@ router.get('/:reference', async (req, res, next) => {
     if (!reportModel.canView(report, req.identity)) {
       return res.status(404).render('errors/404', { title: 'Not found' });
     }
+
+    // Claim verification: a protected found item shows its description and photo
+    // to the finder only. Everyone else (signed in or not) gets the masked version.
+    const isFinder = !!req.identity && !!report.user_id && report.user_id === req.identity.userId;
+    if (!isFinder) reportModel.maskHidden(report);
 
     const [comments, possibleMatches, claims] = await Promise.all([
       commentModel.listByReport(report.id),
@@ -519,7 +554,7 @@ router.get('/:reference/edit', requireIdentity, async (req, res, next) => {
       locations,
       allTags,
       selectedTagIds: (report.tags || []).map((t) => t.id),
-      values: report,
+      values: { ...report, protect_details: Number(report.hide_details) === 1 },
       errors: {},
       report,
     });
@@ -598,6 +633,8 @@ router.post('/:reference/edit', requireIdentity, upload.parsePhoto, async (req, 
   occurred_on: values.occurred_on,
   holding_location: values.holding_location || null,
   photo_url: values.photo_url || null,
+  hide_details: values.protect_details,
+  verification_question: values.verification_question || null,
 });
 
     if (report.photo_url && report.photo_url !== finalPhoto) await upload.removePhoto(report.photo_url);
@@ -711,7 +748,7 @@ router.post('/:reference/returned', requireIdentity, async (req, res, next) => {
     }
 
     await reportModel.markReturned(report.id, returnedToResult.value, req.identity.userId);
-    res.redirect(303, back + '?flash=ok:Marked%20as%20returned');
+    res.redirect(303, back + '?flash=yay:Marked%20as%20returned.%20Item%20reunited%20with%20its%20owner.');
   } catch (err) {
     next(err);
   }

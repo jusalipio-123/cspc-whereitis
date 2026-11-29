@@ -7,6 +7,21 @@
     return String(n || '?').trim().split(/\s+/).slice(0, 2).map(function (s) { return s.charAt(0); }).join('').toUpperCase() || '?';
   };
   const timeOnly = function (d) { return fmtDateTime(d, { month: undefined, day: undefined, year: undefined }); };
+  // Who the other person is in this conversation (the report's poster, or the person who wrote to them).
+  const otherIsPoster = conv.owner_user_id !== me;
+  const otherRole = otherIsPoster
+    ? (conv.report_kind === 'found' ? 'Finder' : 'Owner')
+    : (conv.report_kind === 'found' ? 'Claimant' : 'Finder');
+  const otherAvatar = conv.owner_user_id === me ? conv.starter_avatar : conv.owner_avatar;
+  const STATUS_LABELS = { open: 'Open', matched: 'Matched', claimed: 'Claimed', returned: 'Returned', archived: 'Archived' };
+  const statusLabel = STATUS_LABELS[conv.report_status] || '';
+  const REACTION_UI = [
+    { key: 'like',  emoji: '👍', label: 'Like' },
+    { key: 'heart', emoji: '❤️', label: 'Love' },
+    { key: 'haha',  emoji: '😆', label: 'Haha' },
+    { key: 'angry', emoji: '😠', label: 'Angry' }
+  ];
+  const emojiOf = function (k) { const r = REACTION_UI.find(function (x) { return x.key === k; }); return r ? r.emoji : ''; };
   let _prevDay = null;
   let _prevSender = null;
 %>
@@ -21,12 +36,10 @@
       <a class="chat__back" href="/messages" aria-label="Back to all messages" title="All messages">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
       </a>
-      <span class="avatar avatar--lg" aria-hidden="true"><%= initials(other) %></span>
+      <%- include('../partials/avatar', { person: other, photo: otherAvatar, cls: 'avatar--lg' }) %>
       <div class="chat__who">
         <strong class="chat__name"><%= other %></strong>
-        <a class="chat__about" href="/reports/<%= conv.reference_no %>">
-          <%= conv.report_title %> &middot; <code><%= conv.reference_no %></code>
-        </a>
+        <span class="chat__role"><%= otherRole %></span>
       </div>
     </header>
 
@@ -37,7 +50,8 @@
         <strong><%= conv.report_title %></strong>
         <span class="muted"><%= conv.report_kind === 'lost' ? 'Lost item' : 'Found item' %> &middot; <code><%= conv.reference_no %></code></span>
       </span>
-      <span class="chat__item-cta">View report</span>
+      <% if (statusLabel) { %><span class="chat__chip chat__chip--<%= conv.report_status %>"><%= statusLabel %></span><% } %>
+      <svg class="chat__item-go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
     </a>
 
     <ol class="chat__log" id="chat-log" aria-live="polite">
@@ -54,24 +68,30 @@
         <% if (newDay) { %>
           <li class="chat__day" role="separator"><span><%= fmtDate(m.created_at) %></span></li>
         <% } %>
-        <li class="msg<%= mine ? ' msg--me' : ' msg--them' %><%= cont ? ' msg--cont' : '' %>">
+        <% const rx = m.reactions || { counts: {}, total: 0, mine: null }; %>
+        <li class="msg<%= mine ? ' msg--me' : ' msg--them' %><%= cont ? ' msg--cont' : '' %><%= rx.total ? ' msg--reacted' : '' %>" id="msg-<%= m.id %>" data-msg-id="<%= m.id %>">
           <% if (!mine) { %>
-            <span class="avatar avatar--sm<%= cont ? ' avatar--ghost' : '' %>" aria-hidden="true"><%= initials(m.sender_name) %></span>
+            <%- include('../partials/avatar', { person: m.sender_name, photo: m.sender_avatar, cls: 'avatar--sm' + (cont ? ' avatar--ghost' : '') }) %>
           <% } %>
           <div class="msg__bubble">
-            <% if (idx === 0) { %>
-              <a class="msg__quote" href="/reports/<%= conv.reference_no %>">
-                <img class="item-thumb item-thumb--quote" src="<%= conv.report_photo || '/img/placeholder.svg' %>" alt="" referrerpolicy="no-referrer"
-                     onerror="if(this.getAttribute('src')!=='/img/placeholder.svg'){this.onerror=null;this.src='/img/placeholder.svg';}">
-                <span class="msg__quote-text">
-                  <strong><%= conv.report_title %></strong>
-                  <small><%= conv.report_kind === 'lost' ? 'Lost item' : 'Found item' %> &middot; <%= conv.reference_no %></small>
-                </span>
-              </a>
-            <% } %>
             <p class="msg__body"><%= m.body %></p>
             <time class="msg__time" datetime="<%= new Date(m.created_at).toISOString() %>"><%= timeOnly(m.created_at) %></time>
+            <%# Reactions already on this message (rebuilt by chat.js after a tap). %>
+            <span class="msg__chips" data-chips<%- rx.total ? '' : ' hidden' %>>
+              <% REACTION_UI.forEach(function (r) { if (rx.counts[r.key]) { %><span class="msg__chip-emoji"><%= r.emoji %></span><% } }); %>
+              <% if (rx.total > 1) { %><span class="msg__chip-count"><%= rx.total %></span><% } %>
+            </span>
           </div>
+          <details class="msg__react" data-react>
+            <summary class="msg__react-btn" aria-label="React to this message" title="React">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.2a4.2 4.2 0 0 0 7 0"/><path d="M9 9.5h.01M15 9.5h.01"/></svg>
+            </summary>
+            <form class="msg__picker" method="post" action="/messages/<%= conv.id %>/messages/<%= m.id %>/react" role="group" aria-label="Choose a reaction">
+              <% REACTION_UI.forEach(function (r) { %>
+                <button type="submit" name="reaction" value="<%= r.key %>" class="msg__pick<%= rx.mine === r.key ? ' is-mine' : '' %>" aria-label="<%= r.label %>" aria-pressed="<%= rx.mine === r.key ? 'true' : 'false' %>" title="<%= r.label %>"><%= r.emoji %></button>
+              <% }); %>
+            </form>
+          </details>
         </li>
       <% }); %>
       <li id="latest" class="chat__end" aria-hidden="true"></li>

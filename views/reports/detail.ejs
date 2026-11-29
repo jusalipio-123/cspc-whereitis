@@ -16,7 +16,7 @@
 
   <article class="detail">
     <div class="detail__top">
-      <figure class="detail__photo">
+      <figure class="detail__photo" data-zoom>
         <img src="<%= report.photo_url || '/img/placeholder.svg' %>" alt="<%= report.photo_url ? 'Photo of ' + report.title : 'No photo provided' %>" fetchpriority="high" referrerpolicy="no-referrer"
              onerror="if(this.getAttribute('src')!=='/img/placeholder.svg'){this.onerror=null;this.src='/img/placeholder.svg';}">
       </figure>
@@ -24,6 +24,19 @@
         <header class="detail__head">
           <p class="detail__ref">Reference: <code><%= report.reference_no %></code></p>
           <h1><%= report.title %></h1>
+          <aside class="beacon" data-beacon data-ref="<%= report.reference_no %>"
+                 data-title="<%= report.title %>"
+                 data-url="<%= (typeof currentPath !== 'undefined' ? currentPath : '/reports/' + report.reference_no) %>">
+            <div class="beacon__sigil" data-beacon-grid aria-hidden="true"></div>
+            <div class="beacon__copy">
+              <h3>Handover beacon</h3>
+              <p>Show <code><%= report.reference_no %></code> at pickup. The sigil is unique to this report.</p>
+            </div>
+            <div class="beacon__actions">
+              <button type="button" class="btn btn--ghost btn--sm" data-beacon-copy>Copy link</button>
+              <button type="button" class="btn btn--ghost btn--sm" data-beacon-share>Share</button>
+            </div>
+          </aside>
           <p class="detail__pills">
             <span class="pill pill--<%= report.kind %>"><%= report.kind === 'lost' ? 'Lost' : 'Found' %></span>
             <span class="pill pill--<%= report.status %>"><%= report.status %></span>
@@ -42,7 +55,18 @@
           <% } %>
         </header>
         <section class="detail__body">
-          <p><%= report.description %></p>
+          <% if (report.details_hidden) { %>
+            <p class="protected-note" role="note"><strong>Details hidden.</strong>
+              The finder is keeping this item's description and photo private so only its real owner can claim it.
+              If it is yours, file a claim and answer the finder's question.</p>
+          <% } else { %>
+            <p><%= report.description %></p>
+            <% if (Number(report.hide_details) === 1) { %>
+              <p class="protected-note protected-note--owner" role="note"><strong>Protected.</strong>
+                Only you can see this description and photo. Claimants are asked:
+                &ldquo;<%= report.verification_question %>&rdquo;</p>
+            <% } %>
+          <% } %>
           <dl class="detail__meta">
             <dt>Category</dt><dd><%= report.category_name %></dd>
             <dt>Location</dt><dd><%= report.location_name %></dd>
@@ -66,9 +90,11 @@
                 </a> to file a claim.
               </p>
             <% } %>
-            <a class="btn btn--primary" href="/claims/new?report=<%= report.reference_no %>">
-              This is mine &mdash; file a claim
-            </a>
+            <div class="detail__cta-bar">
+              <a class="btn btn--primary detail__cta" href="/claims/new?report=<%= report.reference_no %>">
+                <span class="detail__cta-label">This is mine<span class="detail__cta-sep"> &mdash; </span><span class="detail__cta-sub">file a claim</span></span>
+              </a>
+            </div>
           <% } %>
           <% if (_identity && _identity.userId === report.user_id) { %>
             <% if (report.status === 'open') { %>
@@ -86,10 +112,14 @@
                 <a href="/sign-in?next=<%= encodeURIComponent('/reports/' + report.reference_no) %>">Sign in</a> to contact the owner.
               </p>
             <% } else { %>
-              <form method="post" action="/messages/found" class="inline">
-                <input type="hidden" name="report_reference" value="<%= report.reference_no %>">
-                <button class="btn btn--primary" type="submit">I found this</button>
-              </form>
+              <div class="detail__cta-bar">
+                <form method="post" action="/messages/found" class="inline detail__cta">
+                  <input type="hidden" name="report_reference" value="<%= report.reference_no %>">
+                  <button class="btn btn--primary" type="submit">
+                    <span class="detail__cta-label">I found this</span>
+                  </button>
+                </form>
+              </div>
             <% } %>
           <% } %>
           <% if (report.user_id && _identity && _identity.userId !== report.user_id) { %>

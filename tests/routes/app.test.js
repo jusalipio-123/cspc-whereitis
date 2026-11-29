@@ -2,6 +2,7 @@
 const request = require('supertest');
 const app = require('../../app');
 const { pool } = require('../../db');
+const hmac = require('../../lib/hmac');
 
 afterAll(async () => { await pool.end(); });
 
@@ -19,6 +20,16 @@ function signIn(agent, email, password, extra = {}) {
       email, password, _csrf: token, ...extra,
     })
   );
+}
+
+// Registration is verify-first now: /register/details is only reachable with a
+// signed OTP cookie. Mint one the same way routes/myReports.js does so the
+// test can exercise the Staff gate directly.
+function verifiedOtpCookie(email) {
+  const b64 = Buffer.from(email, 'utf8').toString('base64url');
+  const expires = Date.now() + 30 * 60 * 1000;
+  const sig = hmac.sign(`otpstate.${b64}.register.verified.${expires}`);
+  return `whereitis_otp=${b64}.register.verified.${expires}.${sig}`;
 }
 
 describe('public routes and security gates', () => {
@@ -51,15 +62,25 @@ describe('public routes and security gates', () => {
     expect(res.text).toContain('&lt;script&gt;');
   });
 
-  it('POST /register with Staff but no valid code is rejected', async () => {
-    const agent = request.agent(app);
-    const token = await csrfFor(agent, '/register');
-    const res = await agent.post('/register').type('form').send({
-      full_name: 'Test Student', role: 'staff', student_no: 'TEST-00099',
-      email: 'test00099@my.cspc.edu.ph', password: 'StrongPass123!',
-      password_confirm: 'StrongPass123!', agree: 'on', staff_code: 'wrong-code',
-      _csrf: token,
-    });
+  it('POST /register/details with Staff but no valid code is rejected', async () => {
+    const otpCookie = verifiedOtpCookie('test00099@my.cspc.edu.ph');
+    const page = await request(app).get('/register/details').set('Cookie', otpCookie);
+    expect(page.status).toBe(200);
+    const token = page.text.match(/name="_csrf"\s+value="([^"]+)"/)[1];
+    const csrfCookie = page.headers['set-cookie']
+      .find((c) => c.startsWith('whereitis_csrf='))
+      .split(';')[0];
+
+    const res = await request(app)
+      .post('/register/details')
+      .set('Cookie', `${otpCookie}; ${csrfCookie}`)
+      .type('form')
+      .send({
+        full_name: 'Test Student', role: 'staff', student_no: 'TEST-00099',
+        email: 'test00099@my.cspc.edu.ph', password: 'StrongPass123!',
+        password_confirm: 'StrongPass123!', agree: 'on', staff_code: 'wrong-code',
+        _csrf: token,
+      });
     expect(res.status).toBe(422);
     expect(res.text).toContain('Staff accounts need the access code');
   });
