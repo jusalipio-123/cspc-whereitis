@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> &middot; CSPC WhereITis</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/qr-sticker.css">
+  <style>
+    body { background: #f1f5f9; color: #0f172a; margin: 0; padding: 24px; }
+    .print-sheet { max-width: 720px; margin: 0 auto; }
+    .print-bar {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+      margin-bottom: 20px; padding: 14px 16px; background: #fff; border: 1px solid #cbd5e1; border-radius: 14px;
+    }
+    .print-grid {
+      display: grid; grid-template-columns: 1fr; gap: 20px; justify-items: center;
+    }
+    .sticker-cut {
+      padding: 12px; border: 1.5px dashed #94a3b8; border-radius: 20px; background: #fff;
+      width: min(360px, 100%);
+    }
+    .sticker-cut--mini {
+      width: 240px; padding: 8px;
+    }
+    .sticker-cut--mini .sticker-card {
+      padding: .9rem .8rem;
+    }
+    .sticker-cut--mini .sticker-card__qr-img {
+      width: 124px; height: 124px;
+    }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .print-bar { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="print-sheet">
+    <div class="print-bar no-print">
+      <div>
+        <strong>CSPC WhereITis &middot; Printable QR Sticker Sheet</strong>
+        <div class="muted" style="font-size:.86rem"><%= itemTitle %> (<code><%= code %></code>)</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <a class="btn btn--ghost" href="/qr/<%= encodeURIComponent(code) %>/sticker">Back</a>
+        <button class="btn btn--primary" type="button" data-print-page>Print Sticker Sheet</button>
+      </div>
+    </div>
+    <div class="print-grid">
+      <div class="sticker-cut">
+        <div class="sticker-card" style="border:0;box-shadow:none">
+          <div class="sticker-card__org">
+            <img class="sticker-card__seal" src="/img/logo.png" alt="CSPC seal"
+                 onerror="this.onerror=null;this.src='/img/cspc-seal.jpg'">
+            <span>CSPC Campus Lost &amp; Found</span>
+          </div>
+          <h1 class="sticker-card__item"><%= itemTitle %></h1>
+          <p class="sticker-card__code"><%= code %></p>
+          <div class="sticker-card__qr-frame">
+            <img class="sticker-card__qr-img" src="/qr/<%= encodeURIComponent(code) %>/image.svg" alt="QR code for <%= code %>" width="176" height="176">
+          </div>
+          <p class="sticker-card__cta">Scan with phone if found</p>
+          <p class="sticker-card__hint">Attach this sticker to your item to help a finder contact you.</p>
+        </div>
+      </div>
+      <div class="sticker-cut sticker-cut--mini">
+        <div class="sticker-card" style="border:0;box-shadow:none">
+          <div class="sticker-card__org" style="font-size:.66rem">
+            <span>CSPC Lost &amp; Found</span>
+          </div>
+          <div class="sticker-card__item" style="font-size:1rem"><%= itemTitle %></div>
+          <div class="sticker-card__code" style="font-size:.74rem;margin-bottom:.55rem"><%= code %></div>
+          <div class="sticker-card__qr-frame" style="padding:.5rem">
+            <img class="sticker-card__qr-img" src="/qr/<%= encodeURIComponent(code) %>/image.svg" alt="Mini QR code for <%= code %>" width="124" height="124">
+          </div>
+          <p class="sticker-card__cta" style="font-size:.72rem;margin-top:.6rem">Scan with phone if found</p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script src="/js/qr-sticker.js" defer></script>
+</body>
+</html>

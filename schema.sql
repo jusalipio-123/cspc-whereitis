@@ -21,6 +21,8 @@ USE whereitis;
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS belonging_alerts;
+DROP TABLE IF EXISTS belongings;
 DROP TABLE IF EXISTS messages;
 DROP TABLE IF EXISTS conversations;
 DROP TABLE IF EXISTS notifications;
@@ -473,7 +475,7 @@ INSERT IGNORE INTO tags (slug, label, sort_order) VALUES
 CREATE TABLE IF NOT EXISTS notifications (
   id          INT AUTO_INCREMENT PRIMARY KEY,
   user_id     INT NOT NULL,
-  type        ENUM('claim_filed','claim_decided','status_changed','message_received','comment_added') NOT NULL,
+   type        ENUM('claim_filed','claim_decided','status_changed','message_received','comment_added','belonging_found') NOT NULL,
   report_id   INT NULL,
   body        VARCHAR(255) NOT NULL,
   link        VARCHAR(200) NOT NULL,
@@ -543,4 +545,58 @@ CREATE TABLE IF NOT EXISTS email_otps (
   sent_at     DATETIME     NOT NULL,
   UNIQUE KEY uq_email_otps (purpose, email),
   INDEX idx_email_otps_expires (expires_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------
+-- belongings + belonging_alerts (Register Belonging & Digital QR Stickers)
+-- Users can register personal items ahead of time and generate a unique
+-- digital QR code sticker (e.g. CSPC-LF-2026-5T3D8). Scanning the sticker
+-- reveals only safe item details and lets a finder message the owner
+-- without exposing private contact details.
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS belongings (
+  id                INT AUTO_INCREMENT PRIMARY KEY,
+  user_id           INT NOT NULL,
+  tag_code          VARCHAR(28) NOT NULL,
+  title             VARCHAR(120) NOT NULL,
+  category_id       INT NOT NULL,
+  category_other    VARCHAR(60) NULL,
+  brand_model       VARCHAR(120) NULL,
+  serial_or_mark    VARCHAR(160) NULL,
+  public_note       VARCHAR(500) NULL,
+  photo_url         VARCHAR(500) NULL,
+  show_photo_public TINYINT(1) NOT NULL DEFAULT 0,
+  status            ENUM('safe','lost','retired') NOT NULL DEFAULT 'safe',
+  linked_report_id  INT NULL,
+  created_at        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at        TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uniq_belongings_tag_code (tag_code),
+  CONSTRAINT fk_belongings_user
+    FOREIGN KEY (user_id)          REFERENCES users(id)      ON DELETE CASCADE,
+  CONSTRAINT fk_belongings_category
+    FOREIGN KEY (category_id)      REFERENCES categories(id) ON DELETE RESTRICT,
+  CONSTRAINT fk_belongings_report
+    FOREIGN KEY (linked_report_id) REFERENCES reports(id)    ON DELETE SET NULL,
+  INDEX idx_belongings_user (user_id, status, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS belonging_alerts (
+  id              INT AUTO_INCREMENT PRIMARY KEY,
+  belonging_id    INT NOT NULL,
+  sender_user_id  INT NULL,
+  finder_name     VARCHAR(120) NULL,
+  finder_contact  VARCHAR(160) NULL,
+  found_location  VARCHAR(160) NULL,
+  message         VARCHAR(1000) NOT NULL,
+  sender_ip_hash  CHAR(64) NULL,
+  is_read         TINYINT(1) NOT NULL DEFAULT 0,
+  owner_reply     VARCHAR(1000) NULL,
+  replied_at      DATETIME NULL,
+  created_at      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_belonging_alerts_belonging
+    FOREIGN KEY (belonging_id)   REFERENCES belongings(id) ON DELETE CASCADE,
+  CONSTRAINT fk_belonging_alerts_sender
+    FOREIGN KEY (sender_user_id) REFERENCES users(id)      ON DELETE SET NULL,
+  INDEX idx_belonging_alerts_belonging (belonging_id, created_at),
+  INDEX idx_belonging_alerts_ip (sender_ip_hash, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
