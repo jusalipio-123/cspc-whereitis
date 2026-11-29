@@ -220,8 +220,11 @@
       clearTimeout(matchTimer);
       matchTimer = setTimeout(function () {
         fetchLiveMatches(titleInput.value.trim());
-      }, 450);
+      }, 350);
     });
+    if (titleInput.value.trim().length >= 3) {
+      fetchLiveMatches(titleInput.value.trim());
+    }
   }
 
   // 7. QR Smart Tag / Homepage Pre-fill (?tag=...&item=...&kind=...&title=...)
