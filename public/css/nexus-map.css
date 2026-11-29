@@ -33,31 +33,31 @@
   transform-origin: 50% 50%; will-change: transform;
   background: conic-gradient(from 0deg,
     rgba(56,189,248,0) 0deg, rgba(56,189,248,0) 280deg,
-    rgba(56,189,248,.42) 356deg, rgba(186,230,253,.85) 360deg);
+    rgba(56,189,248,.22) 356deg, rgba(186,230,253,.5) 360deg);
 }
 
-.nxmap-ping { position: relative; display: block; width: 72px; height: 72px; box-sizing: border-box; border-radius: 50%; border: 5px solid currentColor; color: #2563eb; opacity: 0; pointer-events: none; box-shadow: 0 0 18px 4px currentColor, inset 0 0 14px 2px currentColor; }
-.nxmap-ping::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: currentColor; opacity: .3; }
+.nxmap-ping { position: relative; display: block; width: 72px; height: 72px; box-sizing: border-box; border-radius: 50%; border: 3px solid currentColor; color: #2563eb; opacity: 0; pointer-events: none; box-shadow: 0 0 10px 1px currentColor, inset 0 0 8px 1px currentColor; }
+.nxmap-ping::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: currentColor; opacity: .12; }
 .nxmap-ping--lost  { color: #f01414; }
 .nxmap-ping--found { color: #ff8a00; }
 .nxmap-ping--none  { color: #1d4ed8; }
 .nxmap-ping.is-on { animation: nxmap-ping 1.3s ease-out; }
 @keyframes nxmap-ping {
-  0%   { transform: scale(.7); opacity: 1; }
-  45%  { opacity: .95; }
+  0%   { transform: scale(.7); opacity: .6; }
+  45%  { opacity: .5; }
   100% { transform: scale(1.4); opacity: 0; }
 }
 
 /* The shape lights up for about two seconds when the beam hits it. The colour never turns white. */
 path.nxmap-poly.nxmap-hit { animation: nxmap-hit-poly 1.4s ease-out; }
 @keyframes nxmap-hit-poly {
-  0%   { fill-opacity: 1; stroke-width: 5; filter: drop-shadow(0 0 4px var(--hit)) drop-shadow(0 0 14px var(--hit)); }
-  60%  { fill-opacity: .95; filter: drop-shadow(0 0 10px var(--hit)); }
+  0%   { fill-opacity: .65; stroke-width: 3; filter: drop-shadow(0 0 3px var(--hit)) drop-shadow(0 0 7px var(--hit)); }
+  60%  { fill-opacity: .5; filter: drop-shadow(0 0 5px var(--hit)); }
 }
 path.nxmap-pin.nxmap-hit { animation: nxmap-hit-pin 1.4s ease-out; }
 @keyframes nxmap-hit-pin {
-  0%   { filter: drop-shadow(0 0 5px var(--hit)) drop-shadow(0 0 16px var(--hit)); }
-  60%  { filter: drop-shadow(0 0 10px var(--hit)); }
+  0%   { filter: drop-shadow(0 0 3px var(--hit)) drop-shadow(0 0 8px var(--hit)); }
+  60%  { filter: drop-shadow(0 0 5px var(--hit)); }
 }
 
 .nxmap__toggle { margin-left: auto; padding: .2rem .65rem; border: 1px solid var(--border, rgba(0,0,0,.2)); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: .82rem; cursor: pointer; }
