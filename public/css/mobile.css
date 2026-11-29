@@ -1,0 +1,26 @@
+/* public/css/mobile.css — phone-only refinements. Every rule is inside a max-width query,
+   so desktop and tablet layouts are untouched. Delete this file (and its <link> in head.ejs)
+   to undo everything. */
+
+@media (max-width: 860px) {
+  /* Current page in the bottom bar */
+  .glass-dock a[aria-current="page"] { color: var(--brand); }
+  .glass-dock a[aria-current="page"] span { font-weight: 800; }
+  .glass-dock a { min-height: 44px; justify-content: center; }
+  .glass-dock .glass-dock__plus { min-height: 52px; }
+
+  /* Sticky main action on an item page ("This is mine" / "I found this") */
+  .detail__cta {
+    position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(88px + env(safe-area-inset-bottom));
+    z-index: 54; width: min(440px, calc(100vw - 1.2rem));
+    margin: 0; display: block;
+  }
+  .detail__cta.btn, .detail__cta .btn {
+    width: 100%; min-height: 48px; justify-content: center; text-align: center;
+    box-shadow: 0 10px 24px -10px rgba(0, 0, 0, .45);
+  }
+  body:has(.detail__cta) { padding-bottom: 156px; }
+  body:has(.detail__cta) .concierge-fab { bottom: 10.6rem; }
+  body:has(.detail__cta) .concierge { bottom: 14.4rem; }
+}
