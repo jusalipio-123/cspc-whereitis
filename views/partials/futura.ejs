@@ -6,6 +6,7 @@
   const _dp = (typeof currentPath !== 'undefined' ? currentPath : '/').split('#')[0].split('?')[0];
   const _dockOn = function (match) { return match ? ' aria-current="page"' : ''; };
   const _dockMe = (typeof identity !== 'undefined' && identity) ? true : false;
+  const _dockUnread = (typeof unreadCount !== 'undefined' && unreadCount > 0) ? unreadCount : 0;
 %>
 <nav class="glass-dock" aria-label="Quick jump">
   <a href="/" title="Home"<%- _dockOn(_dp === '/') %>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
@@ -13,7 +14,7 @@
   <a class="glass-dock__plus" href="/reports/new" title="Report an item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="visually-hidden">Report an item</span></a>
   <a href="/nexus" title="Nexus"<%- _dockOn(_dp.indexOf('/nexus') === 0) %>><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/></svg><span>Nexus</span></a>
   <% if (_dockMe) { %>
-  <a href="/my-reports" title="My reports"<%- _dockOn(_dp.indexOf('/my-reports') === 0) %>><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span>Me</span></a>
+  <a href="/notifications" title="Inbox" aria-label="Inbox<%= _dockUnread ? ', ' + _dockUnread + ' unread' : '' %>"<%- _dockOn(_dp.indexOf('/notifications') === 0 || _dp.indexOf('/messages') === 0) %>><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span>Inbox</span><% if (_dockUnread) { %><i class="glass-dock__badge" aria-hidden="true"><%= _dockUnread > 99 ? '99+' : _dockUnread %></i><% } %></a>
   <% } else { %>
   <a href="/sign-in" title="Sign in"<%- _dockOn(_dp === '/sign-in') %>><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span>Sign in</span></a>
   <% } %>
