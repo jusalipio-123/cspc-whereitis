@@ -128,16 +128,21 @@
     }
 
     function ping(t) {
-      restart(t.ring, 'is-on');                                                       // glowing ring
+      var m = t.marker && t.marker.getElement && t.marker.getElement();
+      restart(m && m.firstChild, 'is-on');                                            // glowing ring
       restart(t.shape && t.shape.getElement && t.shape.getElement(), 'nxmap-hit');    // the shape flashes
+    }
+
+    // The first time the map is on screen every place reacts at once, so the colours announce themselves.
+    function bootPing() {
+      if (booted || !visible || !targets.length) return;
+      booted = true;
+      targets.forEach(ping);
     }
 
     function frame(now) {
       window.requestAnimationFrame(frame);
-      if (visible && targets.length && !booted) {
-        booted = true;                    // first time the map is on screen: every place reacts at once
-        targets.forEach(ping);
-      }
+      bootPing();
       if (!scanning || !visible || !targets.length) { lastFrame = null; return; }
       var dt = lastFrame === null ? 0 : Math.min(now - lastFrame, 100);
       lastFrame = now;
@@ -211,9 +216,14 @@
       return box;
     }
 
+    var pendingFit = null;        // bounds to fit once the map box has a real size
+    var drawnSig = null;          // what is currently drawn, so an unchanged refresh does not redraw
+
+    function sigOf(places) {
+      return places.map(function (p) { return [p.id, p.lost, p.found, p.placed ? 1 : 0, p.lat, p.lng].join(':'); }).join('|');
+    }
+
     function draw(places) {
-      layer.clearLayers();
-      targets = [];
       var bounds = [];
       var placed = 0;
       var missing = 0;
@@ -221,26 +231,61 @@
       places.forEach(function (p) {
         if (!p.placed) { missing += 1; return; }
         placed += 1;
+        if (p.outline && p.outline.length >= 3) p.outline.forEach(function (pt) { bounds.push(pt); });
+        else bounds.push([p.lat, p.lng]);
+      });
+
+      if (!placed) {
+        layer.clearLayers();
+        targets = [];
+        mapEl.hidden = true;
+        say('The campus map is being set up. Check back soon.');
+        return false;
+      }
+      mapEl.hidden = false;
+
+      // Give the map its view BEFORE any shape is made. Leaflet holds back every shape added to a map that has
+      // no view yet, so drawing first meant the colours, glow rings and flashes did not exist until a later
+      // redraw. With the view set first, every place is on the map the moment it is created.
+      if (!fitted && bounds.length) {
+        map.invalidateSize();
+        var box = L.latLngBounds(bounds);
+        var size = map.getSize();
+        if (size.x > 0 && size.y > 0) {
+          map.fitBounds(box, { padding: [30, 30], maxZoom: SAT_NATIVE_ZOOM, animate: false });
+        } else {
+          map.setView(box.getCenter(), SAT_NATIVE_ZOOM - 1, { animate: false });   // still show everything now,
+          pendingFit = box;                                                         // and fit properly once sized
+        }
+        fitted = true;
+      }
+
+      layer.clearLayers();
+      targets = [];
+
+      places.forEach(function (p) {
+        if (!p.placed) return;
         var total = p.lost + p.found;
         var t = tone(p);
         var center = [p.lat, p.lng];
-        var shape;
+        var isPoly = !!(p.outline && p.outline.length >= 3);
+        var shape = isPoly
+          ? L.polygon(p.outline, { color: t.color, weight: 3, fillColor: t.color, fillOpacity: 0.75 })
+          : L.circleMarker(center, { radius: 12, weight: 2, color: '#fff', fillColor: t.color, fillOpacity: 1 });
 
-        if (p.outline && p.outline.length >= 3) {
-          shape = L.polygon(p.outline, { color: t.color, weight: 3, fillColor: t.color, fillOpacity: 0.75 });
-          p.outline.forEach(function (pt) { bounds.push(pt); });
-        } else {
-          shape = L.circleMarker(center, { radius: 12, weight: 2, color: '#fff', fillColor: t.color, fillOpacity: 1 });
-          bounds.push(center);
-        }
         shape.bindTooltip(p.name, { sticky: true, className: 'nxmap-tip' });
         shape.bindPopup(function () { return popupFor(p); });
-        shape.addTo(layer);
-        var shapeEl = shape.getElement && shape.getElement();
-        if (shapeEl) {
+
+        // Tag the drawn shape for the flash animation whenever it is (re)added to the map.
+        function decorate() {
+          var shapeEl = shape.getElement && shape.getElement();
+          if (!shapeEl) return;
           shapeEl.style.setProperty('--hit', t.color);
-          shapeEl.classList.add(p.outline && p.outline.length >= 3 ? 'nxmap-poly' : 'nxmap-pin');
+          shapeEl.classList.add(isPoly ? 'nxmap-poly' : 'nxmap-pin');
         }
+        shape.on('add', decorate);
+        shape.addTo(layer);
+        decorate();
 
         // The ring the radar sets off when its beam passes this place.
         var pingMarker = L.marker(center, {
@@ -248,8 +293,7 @@
           keyboard: false,
           icon: L.divIcon({ className: '', html: '<span class="nxmap-ping nxmap-ping--' + t.key + '"></span>', iconSize: [72, 72], iconAnchor: [36, 36] })
         }).addTo(layer);
-        var pingEl = pingMarker.getElement();
-        targets.push({ lat: p.lat, lng: p.lng, shape: shape, ring: pingEl ? pingEl.firstChild : null });
+        targets.push({ lat: p.lat, lng: p.lng, shape: shape, marker: pingMarker });
 
         if (total > 0) {
           L.marker(center, {
@@ -260,18 +304,17 @@
         }
       });
 
-      if (!placed) {
-        mapEl.hidden = true;
-        say('The campus map is being set up. Check back soon.');
-        return false;
-      }
-      mapEl.hidden = false;
-      if (!fitted && bounds.length) {
-        map.fitBounds(L.latLngBounds(bounds), { padding: [30, 30], maxZoom: SAT_NATIVE_ZOOM });
-        fitted = true;
-      }
       say(missing ? missing + ' place' + (missing === 1 ? ' is' : 's are') + ' not on the map yet.' : '');
+      placeRadar();
+      bootPing();                 // colours light up immediately, without waiting for the next animation frame
       return true;
+    }
+
+    function render(places) {
+      var sig = sigOf(places);
+      if (sig === drawnSig) return;           // nothing changed: leave the map (and its animation) alone
+      if (draw(places)) { drawnSig = sig; map.invalidateSize(); placeRadar(); }
+      else drawnSig = null;
     }
 
     function load() {
@@ -280,10 +323,7 @@
           if (!res.ok) throw new Error('Could not load the map (' + res.status + ').');
           return res.json();
         })
-        .then(function (data) {
-          var ok = draw(data.places || []);
-          if (ok) { map.invalidateSize(); placeRadar(); }
-        })
+        .then(function (data) { render(data.places || []); })
         .catch(function (err) { say(err.message); });
     }
 
@@ -294,13 +334,18 @@
       var dataNode = document.getElementById('nxmap-data');
       inline = dataNode ? JSON.parse(dataNode.textContent) : null;
     } catch (e) { inline = null; }
-    if (inline && inline.length !== undefined) {
-      if (draw(inline)) { map.invalidateSize(); placeRadar(); }
-    } else {
-      load();
-    }
+    if (inline && inline.length !== undefined) render(inline);
+    else load();
+
     if ('ResizeObserver' in window) {
-      new window.ResizeObserver(function () { map.invalidateSize(); placeRadar(); }).observe(mapEl);
+      new window.ResizeObserver(function () {
+        map.invalidateSize();
+        if (pendingFit && map.getSize().x > 0 && map.getSize().y > 0) {
+          map.fitBounds(pendingFit, { padding: [30, 30], maxZoom: SAT_NATIVE_ZOOM, animate: false });
+          pendingFit = null;
+        }
+        placeRadar();
+      }).observe(mapEl);
     }
     // Keep the open counts fresh without moving the map.
     window.setInterval(function () { if (!document.hidden) load(); }, 60000);
