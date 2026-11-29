@@ -56,3 +56,29 @@
     font: 800 .65rem/1 system-ui, sans-serif; font-style: normal;
   }
 }
+
+/* ---------- Bottom dock: stays perfectly still ----------
+   1) It gets its own view-transition name, so it is no longer part of the page snapshot that fades and
+      rises by 6px on every navigation (that rise is what made the bar "jump" when you opened a page).
+   2) It is centred with insets + auto margins instead of translateX(-50%) and 100vw, so it can never be
+      pushed sideways by content that is wider than the screen. */
+.glass-dock { view-transition-name: glass-dock; }
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(glass-dock) { animation-duration: .2s; }
+  ::view-transition-old(glass-dock) { animation: none; opacity: 0; }
+  ::view-transition-new(glass-dock) { animation: none; }
+}
+
+@media (max-width: 860px) {
+  .glass-dock {
+    left: max(.6rem, env(safe-area-inset-left)); right: max(.6rem, env(safe-area-inset-right));
+    width: auto; max-width: 440px; margin-inline: auto; transform: none;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  }
+  /* Last line of every page clears the dock, including on phones with a home-indicator bar */
+  body { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+  /* Nothing may make the page wider than the screen (that is what makes the view zoom out and pan sideways) */
+  html, body { max-width: 100%; }
+  @supports (overflow-x: clip) { body { overflow-x: clip; } }
+}

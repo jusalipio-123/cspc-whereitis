@@ -2,7 +2,7 @@
 <%- include('../partials/head', { title: 'Nexus' }) %>
 <%- include('../partials/nav') %>
 <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
-<link rel="stylesheet" href="/css/nexus-map.css?v=7">
+<link rel="stylesheet" href="/css/nexus-map.css?v=8">
 
 <main id="main" class="nexus">
   <div class="container nexus-body">
@@ -12,8 +12,8 @@
       <p class="nexus-kicker">CSPC Nabua · live command centre</p>
       <h1 id="nexus-h">Nexus</h1>
       <p class="nexus-lede">
-        Watch the campus pulse, scan for explainable matches, and jump anywhere
-        with <kbd>Ctrl</kbd>+<kbd>K</kbd>. Every score still comes with a reason
+        Watch the campus pulse, scan for explainable matches<span class="nexus-lede__kbd">, and jump anywhere
+        with <kbd>Ctrl</kbd>+<kbd>K</kbd></span>. Every score still comes with a reason
         &mdash; no black box.
       </p>
       <dl class="nexus-hud" aria-label="Live system readout">
@@ -48,12 +48,13 @@
         </header>
         <div class="nxmap" data-nxmap>
           <div id="nxmap" class="nxmap__map" role="application" aria-label="CSPC campus map"></div>
+          <p class="nxmap__hint" aria-hidden="true">Use two fingers to move and zoom the map.</p>
           <p class="nxmap__status muted" data-nxmap-status aria-live="polite">Loading the map&hellip;</p>
           <ul class="nxmap__legend">
             <li aria-hidden="true"><span class="nxmap__sw nxmap__sw--busy"></span> Lost item open</li>
             <li aria-hidden="true"><span class="nxmap__sw nxmap__sw--some"></span> Found item open</li>
             <li aria-hidden="true"><span class="nxmap__sw nxmap__sw--quiet"></span> Nothing open</li>
-            <li class="nxmap__toggle-wrap" style="margin-left:auto"><button type="button" class="nxmap__toggle" data-nxmap-sweep aria-pressed="true">Radar sweep: on</button></li>
+            <li class="nxmap__toggle-wrap"><button type="button" class="nxmap__toggle" data-nxmap-sweep aria-pressed="true">Radar sweep: on</button></li>
           </ul>
         </div>
       </section>
@@ -134,6 +135,6 @@
 
 <script type="application/json" id="nxmap-data"><%- mapJson %></script>
 <script src="/vendor/leaflet/leaflet.js" defer></script>
-<script src="/js/nexus-map.js?v=7" defer></script>
+<script src="/js/nexus-map.js?v=8" defer></script>
 <script src="/js/nexus.js" defer></script>
 <%- include('../partials/foot') %>
