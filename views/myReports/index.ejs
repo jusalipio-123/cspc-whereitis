@@ -54,6 +54,21 @@
       @media (max-width: 640px) {
         .my-hero__actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
         .my-hero__actions .my-action { height: 44px; min-width: 0; }
+
+      }
+      .my-swipe__count { display: none; }
+      @media (max-width: 640px) {
+        .my-swipe {
+          display: flex !important; grid-template-columns: none !important; gap: .75rem;
+          overflow-x: auto; overflow-y: hidden; padding: .25rem .25rem .6rem; margin: 0 -.25rem !important;
+          scroll-snap-type: x mandatory; scroll-padding-left: .25rem;
+          -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; scrollbar-width: none;
+        }
+        .my-swipe::-webkit-scrollbar { display: none; }
+        .my-swipe > li { flex: 0 0 78%; max-width: 78%; min-width: 0; scroll-snap-align: start; }
+        .my-swipe > li:only-child { flex-basis: 100%; max-width: 100%; }
+        .my-swipe > li > .report-card { height: 100%; }
+        .my-swipe__count { display: block; margin: .2rem 0 0; text-align: center; font-size: .82rem; color: var(--muted); }
       }
     </style>
   </header>
@@ -76,11 +91,12 @@
         <a class="btn btn--primary" href="/reports/new">Report an item</a>
       </div>
     <% } else { %>
-      <ul class="card-grid card-grid--compact">
+      <ul class="card-grid card-grid--compact my-swipe" data-swipe>
         <% reports.forEach(function (r) { %>
           <li><%- include('../partials/reportCard', { report: r }) %></li>
         <% }); %>
       </ul>
+      <p class="my-swipe__count" data-swipe-count aria-live="polite"></p>
     <% } %>
   </section>
 
@@ -145,4 +161,28 @@
 </main>
 
 <script src="/js/avatar.js?v=4" defer></script>
+<script>
+  // Phones: "1 of N" under the swipeable list of my reports.
+  (function () {
+    var list = document.querySelector('[data-swipe]');
+    var out = document.querySelector('[data-swipe-count]');
+    if (!list || !out) return;
+    var n = list.children.length, queued = false;
+    function update() {
+      queued = false;
+      if (n < 2 || list.scrollWidth <= list.clientWidth + 2) { out.textContent = ''; return; }
+      var cs = getComputedStyle(list);
+      var gap = parseFloat(cs.columnGap || cs.gap) || 0;
+      var step = list.children[0].getBoundingClientRect().width + gap;
+      var i = Math.round(list.scrollLeft / step);
+      if (list.scrollLeft + list.clientWidth >= list.scrollWidth - 4) i = n - 1;
+      i = Math.max(0, Math.min(n - 1, i));
+      out.textContent = (i === 0 ? 'Swipe to see more \u00b7 ' : '') + (i + 1) + ' of ' + n;
+    }
+    function queue() { if (!queued) { queued = true; requestAnimationFrame(update); } }
+    list.addEventListener('scroll', queue, { passive: true });
+    window.addEventListener('resize', queue);
+    update();
+  })();
+</script>
 <%- include('../partials/foot') %>
