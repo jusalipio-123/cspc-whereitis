@@ -18,3 +18,37 @@
 .nxmap-pop li { display: flex; justify-content: space-between; gap: .6rem; padding: .12rem 0; }
 .nxmap-pop .nxmap-pop__quiet { color: #667; }
 .nxmap-pop a { font-weight: 600; }
+
+/* ---- radar overlay: rings, rotating sweep, and the ping each pin gives when scanned ---- */
+.nxmap-radar { position: absolute; left: 0; top: 0; overflow: hidden; pointer-events: none; }
+.nxmap-rings {
+  position: absolute; inset: 0;
+  background:
+    linear-gradient(rgba(125,211,252,.22), rgba(125,211,252,.22)) center / 1px 100% no-repeat,
+    linear-gradient(rgba(125,211,252,.22), rgba(125,211,252,.22)) center / 100% 1px no-repeat,
+    repeating-radial-gradient(circle at 50% 50%, transparent 0, transparent 89px, rgba(125,211,252,.28) 90px, transparent 91px);
+}
+.nxmap-sweep {
+  position: absolute; left: 50%; top: 50%; border-radius: 50%;
+  transform-origin: 50% 50%; will-change: transform;
+  background: conic-gradient(from 0deg,
+    rgba(56,189,248,0) 0deg, rgba(56,189,248,0) 280deg,
+    rgba(56,189,248,.34) 356deg, rgba(186,230,253,.75) 360deg);
+}
+
+.nxmap-ping { display: block; width: 44px; height: 44px; box-sizing: border-box; border-radius: 50%; border: 3px solid #2563eb; opacity: 0; pointer-events: none; }
+.nxmap-ping--lost  { border-color: #dc2626; }
+.nxmap-ping--found { border-color: #f59e0b; }
+.nxmap-ping--none  { border-color: #2563eb; }
+.nxmap-ping.is-on { animation: nxmap-ping 1.5s ease-out; }
+@keyframes nxmap-ping {
+  0%   { transform: scale(.3); opacity: .95; }
+  100% { transform: scale(1.7); opacity: 0; }
+}
+
+.nxmap__toggle { margin-left: auto; padding: .2rem .65rem; border: 1px solid var(--border, rgba(0,0,0,.2)); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: .82rem; cursor: pointer; }
+.nxmap__toggle[aria-pressed="true"] { border-color: #38bdf8; }
+
+@media (prefers-reduced-motion: reduce) {
+  .nxmap-ping.is-on { animation-duration: .01s; }
+}
