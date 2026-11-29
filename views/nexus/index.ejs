@@ -40,72 +40,21 @@
       </dl>
     </section>
 
-    <section class="nexus-panel nexus-panel--map" aria-labelledby="nxmap-h">
-      <header class="nexus-panel__head">
-        <h2 id="nxmap-h">Campus map</h2>
-        <p>Tap a building to see what is still open there. Buildings with open reports are highlighted.</p>
-      </header>
-      <div class="nxmap" data-nxmap>
-        <div id="nxmap" class="nxmap__map" role="application" aria-label="CSPC campus map"></div>
-        <p class="nxmap__status muted" data-nxmap-status aria-live="polite">Loading the map&hellip;</p>
-        <ul class="nxmap__legend" aria-hidden="true">
-          <li><span class="nxmap__sw nxmap__sw--quiet"></span> Nothing open</li>
-          <li><span class="nxmap__sw nxmap__sw--some"></span> Some open</li>
-          <li><span class="nxmap__sw nxmap__sw--busy"></span> Busy</li>
-        </ul>
-      </div>
-    </section>
-
     <div class="nexus-layout">
-      <section class="nexus-panel nexus-panel--radar" aria-labelledby="radar-h">
+      <section class="nexus-panel nexus-panel--map" aria-labelledby="nxmap-h">
         <header class="nexus-panel__head">
-          <h2 id="radar-h">Campus radar</h2>
-          <p>Open reports, grouped by zone. Brighter nodes are busier.</p>
+          <h2 id="nxmap-h">Campus map</h2>
+          <p>Open reports by building. Tap a building to see what is still open there. Brighter colours are busier.</p>
         </header>
-        <div class="radar" data-radar>
-          <div class="radar__field" aria-hidden="true">
-            <span class="radar__ring"></span>
-            <span class="radar__ring"></span>
-            <span class="radar__ring"></span>
-            <span class="radar__sweep"></span>
-          </div>
-          <ul class="radar__nodes">
-            <% if (!zones.length) { %>
-              <li class="radar__empty">No public locations yet. Radar is standing by.</li>
-            <% } %>
-            <% zones.forEach(function (z, i) { %>
-              <% const heat = Math.min(1, (z.lost + z.found) / 8); %>
-              <li class="radar__node" style="--i: <%= i %>; --heat: <%= heat.toFixed(2) %>"
-                  data-zone="<%= z.zone %>" data-lost="<%= z.lost %>" data-found="<%= z.found %>">
-                <button type="button" class="radar__pin" aria-expanded="false"
-                        aria-controls="radar-panel-<%= i %>">
-                  <span class="radar__blip"></span>
-                  <span class="radar__label"><%= z.zone %></span>
-                  <span class="radar__n"><%= z.lost + z.found %></span>
-                </button>
-                <div class="radar__pop" id="radar-panel-<%= i %>" hidden>
-                  <p><strong><%= z.zone %></strong></p>
-                  <p><%= z.lost %> lost · <%= z.found %> found still open</p>
-                  <ul>
-                    <% z.locations.filter(function (l) { return l.lost + l.found > 0; }).slice(0, 6).forEach(function (l) { %>
-                      <li>
-                        <a href="/reports?location_id=<%= l.id %>"><%= l.name %></a>
-                        <span><%= l.lost + l.found %></span>
-                      </li>
-                    <% }); %>
-                  </ul>
-                  <% if (z.locations.every(function (l) { return l.lost + l.found === 0; })) { %>
-                    <p class="muted">Quiet sector — nothing open here.</p>
-                  <% } %>
-                </div>
-              </li>
-            <% }); %>
+        <div class="nxmap" data-nxmap>
+          <div id="nxmap" class="nxmap__map" role="application" aria-label="CSPC campus map"></div>
+          <p class="nxmap__status muted" data-nxmap-status aria-live="polite">Loading the map&hellip;</p>
+          <ul class="nxmap__legend" aria-hidden="true">
+            <li><span class="nxmap__sw nxmap__sw--quiet"></span> Nothing open</li>
+            <li><span class="nxmap__sw nxmap__sw--some"></span> Some open</li>
+            <li><span class="nxmap__sw nxmap__sw--busy"></span> Busy</li>
           </ul>
         </div>
-        <ul class="radar__legend" aria-hidden="true">
-          <li><span class="radar__dot radar__dot--lost"></span> Lost</li>
-          <li><span class="radar__dot radar__dot--found"></span> Found</li>
-        </ul>
       </section>
 
       <section class="nexus-panel nexus-panel--scan" aria-labelledby="scan-h">
