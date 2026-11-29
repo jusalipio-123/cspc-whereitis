@@ -68,10 +68,41 @@ function groupRadar(rows) {
   return [...zones.values()].sort((a, b) => (b.lost + b.found) - (a.lost + a.found));
 }
 
+// buildMapPlaces: public places (pin / roof outline) plus open lost / found counts.
+// A building's count includes its rooms.
+function buildMapPlaces(places, radarRows) {
+  const counts = new Map(radarRows.map((r) => [r.location_id, { lost: r.lost_n, found: r.found_n }]));
+  const countOf = (id) => counts.get(id) || { lost: 0, found: 0 };
+  return places.map((p) => {
+    const own = countOf(p.id);
+    const rooms = p.rooms.map((r) => ({ id: r.id, name: r.name, ...countOf(r.id) }));
+    return {
+      id: p.id,
+      name: p.name,
+      zone: p.zone,
+      placed: p.placed,
+      lat: p.lat,
+      lng: p.lng,
+      outline: p.outline,
+      lost: own.lost + rooms.reduce((a, r) => a + r.lost, 0),
+      found: own.found + rooms.reduce((a, r) => a + r.found, 0),
+      rooms,
+    };
+  });
+}
+
+// JSON that is safe to put inside a <script> tag.
+function inlineJson(value) {
+  return JSON.stringify(value)
+    .replace(/</g, '\\u003c')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
+}
+
 // GET /nexus
 router.get('/nexus', async (req, res, next) => {
   try {
-    const [radarRows, latest, categories, locations, counts, openLostResult, openFoundResult] = await Promise.all([
+    const [radarRows, latest, categories, locations, counts, openLostResult, openFoundResult, mapPlaces] = await Promise.all([
       reportModel.radarByLocation(),
       reportModel.latestN(8),
       categoryModel.list(),
@@ -79,6 +110,7 @@ router.get('/nexus', async (req, res, next) => {
       reportModel.countByStatus(),
       reportModel.list({ kind: 'lost', status: 'open', page: 1, perPage: 1 }),
       reportModel.list({ kind: 'found', status: 'open', page: 1, perPage: 1 }),
+      locationModel.mapPlaces().catch(() => []),
     ]);
 
     const zones = groupRadar(radarRows);
@@ -101,6 +133,7 @@ router.get('/nexus', async (req, res, next) => {
         openFound,
       },
       scannedAt: phTime.fmtDateTime(new Date()),
+      mapJson: inlineJson(buildMapPlaces(mapPlaces, radarRows)),
     });
   } catch (err) {
     next(err);
@@ -163,34 +196,15 @@ router.get('/api/nexus/radar', async (req, res, next) => {
   }
 });
 
-// GET /api/nexus/map — public campus map: every public building/place with its pin or roof
-// outline, plus open lost/found counts (a building's count includes its rooms).
+// GET /api/nexus/map — same data as the map embedded in /nexus, used to refresh the counts.
 router.get('/api/nexus/map', async (req, res, next) => {
   try {
     if (tooMany(req.ip, 60, 60 * 1000)) {
       return res.status(429).json({ error: 'Too many requests. Try again in a minute.' });
     }
     const [places, radar] = await Promise.all([locationModel.mapPlaces(), reportModel.radarByLocation()]);
-    const counts = new Map(radar.map((r) => [r.location_id, { lost: r.lost_n, found: r.found_n }]));
-    const countOf = (id) => counts.get(id) || { lost: 0, found: 0 };
-    const out = places.map((p) => {
-      const own = countOf(p.id);
-      const rooms = p.rooms.map((r) => ({ id: r.id, name: r.name, ...countOf(r.id) }));
-      return {
-        id: p.id,
-        name: p.name,
-        zone: p.zone,
-        placed: p.placed,
-        lat: p.lat,
-        lng: p.lng,
-        outline: p.outline,
-        lost: own.lost + rooms.reduce((a, r) => a + r.lost, 0),
-        found: own.found + rooms.reduce((a, r) => a + r.found, 0),
-        rooms,
-      };
-    });
     res.set('Cache-Control', 'no-store');
-    res.json({ ok: true, places: out });
+    res.json({ ok: true, places: buildMapPlaces(places, radar) });
   } catch (err) {
     next(err);
   }
