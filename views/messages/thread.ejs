@@ -12,6 +12,7 @@
   const otherRole = otherIsPoster
     ? (conv.report_kind === 'found' ? 'Finder' : 'Owner')
     : (conv.report_kind === 'found' ? 'Claimant' : 'Finder');
+  const otherAvatar = conv.owner_user_id === me ? conv.starter_avatar : conv.owner_avatar;
   const STATUS_LABELS = { open: 'Open', matched: 'Matched', claimed: 'Claimed', returned: 'Returned', archived: 'Archived' };
   const statusLabel = STATUS_LABELS[conv.report_status] || '';
   let _prevDay = null;
@@ -28,7 +29,7 @@
       <a class="chat__back" href="/messages" aria-label="Back to all messages" title="All messages">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
       </a>
-      <span class="avatar avatar--lg" aria-hidden="true"><%= initials(other) %></span>
+      <%- include('../partials/avatar', { person: other, photo: otherAvatar, cls: 'avatar--lg' }) %>
       <div class="chat__who">
         <strong class="chat__name"><%= other %></strong>
         <span class="chat__role"><%= otherRole %></span>
@@ -62,7 +63,7 @@
         <% } %>
         <li class="msg<%= mine ? ' msg--me' : ' msg--them' %><%= cont ? ' msg--cont' : '' %>">
           <% if (!mine) { %>
-            <span class="avatar avatar--sm<%= cont ? ' avatar--ghost' : '' %>" aria-hidden="true"><%= initials(m.sender_name) %></span>
+            <%- include('../partials/avatar', { person: m.sender_name, photo: m.sender_avatar, cls: 'avatar--sm' + (cont ? ' avatar--ghost' : '') }) %>
           <% } %>
           <div class="msg__bubble">
             <p class="msg__body"><%= m.body %></p>

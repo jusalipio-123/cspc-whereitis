@@ -33,7 +33,8 @@ async function findExisting(reportId, starterId) {
 const CONV_SELECT = `
   SELECT c.*, r.reference_no, r.title AS report_title,
          CASE WHEN r.hide_details = 1 THEN NULL ELSE r.photo_url END AS report_photo, r.kind AS report_kind, r.status AS report_status,
-         ou.full_name AS owner_name, su.full_name AS starter_name
+         ou.full_name AS owner_name, su.full_name AS starter_name,
+         ou.avatar_url AS owner_avatar, su.avatar_url AS starter_avatar
   FROM conversations c
   JOIN reports r ON r.id = c.report_id
   JOIN users ou  ON ou.id = c.owner_user_id
@@ -66,7 +67,7 @@ async function listForUser(userId) {
 
 async function listMessages(conversationId) {
   const [rows] = await pool.execute(
-    `SELECT m.id, m.sender_user_id, m.body, m.created_at, u.full_name AS sender_name
+    `SELECT m.id, m.sender_user_id, m.body, m.created_at, u.full_name AS sender_name, u.avatar_url AS sender_avatar
      FROM messages m JOIN users u ON u.id = m.sender_user_id
      WHERE m.conversation_id = ? ORDER BY m.id ASC`,
     [conversationId]

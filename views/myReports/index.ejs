@@ -2,6 +2,7 @@
 <%
   const _name = (typeof profileName !== 'undefined' && profileName) ? profileName : identity.studentNo;
   const _initials = _name.split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w.charAt(0); }).join('').toUpperCase() || 'U';
+  const _avatar = (typeof profileAvatar !== 'undefined' && profileAvatar) ? profileAvatar : '';
   const _unread = (typeof unreadCount !== 'undefined' && unreadCount > 0) ? unreadCount : 0;
   const _pendingIncoming = incomingClaims.filter(function (c) { return c.status === 'pending'; }).length;
   const _pillFor = function (st) { return st === 'approved' ? 'returned' : st === 'rejected' ? 'archived' : 'open'; };
@@ -14,11 +15,30 @@
 
   <header class="my-hero card">
     <div class="my-hero__who">
-      <span class="my-hero__avatar" aria-hidden="true"><%= _initials %></span>
+      <form method="post" action="/my-reports/avatar" enctype="multipart/form-data" class="avatar-edit" id="profile-photo" data-avatar-form>
+        <div class="avatar-edit__pic">
+          <span class="my-hero__avatar" data-avatar-preview>
+            <span class="my-hero__ini" aria-hidden="true"><%= _initials %></span>
+            <% if (_avatar) { %><img src="<%= _avatar %>" alt="Your profile picture" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()"><% } %>
+          </span>
+          <label class="avatar-edit__btn" title="<%= _avatar ? 'Change profile picture' : 'Add a profile picture' %>">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>
+            <span class="sr-only"><%= _avatar ? 'Change profile picture' : 'Add a profile picture' %></span>
+            <input class="sr-only" type="file" name="photo" accept="image/jpeg,image/png,image/webp,image/gif" data-avatar-input>
+          </label>
+        </div>
+        <div class="avatar-edit__bar" data-avatar-bar>
+          <button type="submit" class="btn btn--primary btn--sm" data-avatar-save>Save photo</button>
+          <button type="button" class="btn btn--ghost btn--sm" data-avatar-cancel>Cancel</button>
+        </div>
+        <p class="avatar-edit__msg" data-avatar-msg role="status" hidden></p>
+        <noscript><style>.avatar-edit__bar{display:flex!important}</style></noscript>
+      </form>
       <div>
         <p class="page-head__eyebrow">My Reports</p>
         <h1 class="my-hero__name"><%= _name %></h1>
-        <p class="my-hero__sub muted">Student no. <%= identity.studentNo %></p>
+        <div class="my-hero__sub muted">Student no. <%= identity.studentNo %><% if (_avatar) { %> &middot;
+          <form method="post" action="/my-reports/avatar/remove" class="inline" data-confirm="Remove your profile picture?"><button type="submit" class="avatar-edit__remove">Remove photo</button></form><% } %></div>
       </div>
     </div>
     <div class="my-hero__actions">
@@ -117,4 +137,5 @@
   </section>
 </main>
 
+<script src="/js/avatar.js" defer></script>
 <%- include('../partials/foot') %>
