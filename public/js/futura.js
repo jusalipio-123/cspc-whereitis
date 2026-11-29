@@ -68,7 +68,7 @@
 
   var COMMANDS = [
     { id: 'home', label: 'Home', hint: 'Campus overview', href: '/', keys: 'home start' },
-    { id: 'nexus', label: 'Nexus', hint: 'Radar · scanner · pulse', href: '/nexus', keys: 'nexus radar scan pulse' },
+    { id: 'nexus', label: 'Nexus', hint: 'Map · scanner · pulse', href: '/nexus', keys: 'nexus radar scan pulse' },
     { id: 'reports', label: 'All reports', hint: 'Browse the board', href: '/reports', keys: 'reports list board' },
     { id: 'lost', label: 'Lost items', hint: 'Open lost reports', href: '/reports?kind=lost', keys: 'lost missing' },
     { id: 'found', label: 'Found items', hint: 'Open found reports', href: '/reports?kind=found', keys: 'found recovered' },
@@ -204,7 +204,7 @@
       say: 'Matching is a fixed rubric, not AI: same category, same location, close dates, overlapping words. Open Nexus to scan a description. Every point comes with a reason.',
       links: [{ href: '/nexus', text: 'Open Nexus' }] },
     { test: /\b(nexus|radar|pulse)\b/i,
-      say: 'Nexus is the campus command centre: a radar of open reports by zone, a match scanner, and a live pulse. Press Ctrl+K and type Nexus from any page.',
+      say: 'Nexus is the campus command centre: a campus map of open reports by building, a match scanner, and a live pulse. Press Ctrl+K and type Nexus from any page.',
       links: [{ href: '/nexus', text: 'Open Nexus' }] },
     { test: /\b(forgot|reset)\b[^.?!]*\bpassword\b|\bpassword\b[^.?!]*\b(forgot|reset)\b/i,
       say: 'Use Forgot password on the sign-in page and we will email a 6-digit code. Type it with your new password. If it does not arrive, check spam, then see the IT office with your student ID.',
