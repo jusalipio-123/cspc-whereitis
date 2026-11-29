@@ -206,23 +206,6 @@
         </div>
       <% } %>
     </section>
-
-    <section class="futura-hud" aria-label="Quick report launcher" style="margin-top: 2rem;">
-      <link rel="stylesheet" href="/css/futura-report.css">
-      <div class="futura-hud__header">
-        <h2 class="futura-hud__title">
-          <span>⚡</span> Quick Report Launcher
-          <span class="futura-hud__badge">Fast Pre-Fill</span>
-        </h2>
-      </div>
-      <p class="futura-hud__status">Pick Lost or Found, type an item or tap a preset, then click Fill Report. Nothing is submitted until you press Submit report on the next page.</p>
-      <form action="/reports/new" method="get" style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;">
-        <label class="futura-chip"><input type="radio" name="kind" value="lost" checked> 🔍 I lost something</label>
-        <label class="futura-chip"><input type="radio" name="kind" value="found"> 📍 I found something</label>
-        <input type="text" name="title" class="futura-smart-input" placeholder="e.g. Blue Aquaflask, Student ID, Black Wallet..." style="min-width:220px;">
-        <button type="submit" class="futura-smart-apply">Fill Report →</button>
-      </form>
-    </section>
   </div>
 </main>
 
