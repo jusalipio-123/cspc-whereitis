@@ -51,10 +51,11 @@
     }
 
     /* ---------- radar overlay (rings + rotating sweep) ---------- */
-    // It lives in its own pane between the shapes and the pins, so pins and popups stay on top.
+    // It lives in its own pane above the map photos but below the coloured shapes, so the beam
+    // never tints a place's red / orange / blue.
 
     var pane = map.createPane('nxsweep');
-    pane.style.zIndex = 450;
+    pane.style.zIndex = 300;
     pane.style.pointerEvents = 'none';
 
     var radarEl = document.createElement('div');
@@ -113,12 +114,21 @@
       }).observe(mapEl);
     }
 
+    function restart(node, cls) {
+      if (!node) return;
+      node.classList.remove(cls);
+      void node.getBoundingClientRect();   // restart the animation
+      node.classList.add(cls);
+    }
+
     function ping(t) {
-      var ring = t.ring;
-      if (!ring) return;
-      ring.classList.remove('is-on');
-      void ring.offsetWidth;        // restart the animation
-      ring.classList.add('is-on');
+      restart(t.ring, 'is-on');                       // big glowing ring around the pin
+      restart(t.shape && t.shape.getElement && t.shape.getElement(), 'nxmap-hit');   // the shape itself flashes
+      if (t.key !== 'none' && t.shape) {              // name tag for places that have something open
+        t.shape.openTooltip([t.lat, t.lng]);
+        window.clearTimeout(t.timer);
+        t.timer = window.setTimeout(function () { t.shape.closeTooltip(); }, 1800);
+      }
     }
 
     function frame(now) {
@@ -208,24 +218,26 @@
         var shape;
 
         if (p.outline && p.outline.length >= 3) {
-          shape = L.polygon(p.outline, { color: t.color, weight: 2, fillColor: t.color, fillOpacity: 0.34 });
+          shape = L.polygon(p.outline, { color: t.color, weight: 3, fillColor: t.color, fillOpacity: 0.5 });
           p.outline.forEach(function (pt) { bounds.push(pt); });
         } else {
-          shape = L.circleMarker(center, { radius: 10, weight: 3, color: '#fff', fillColor: t.color, fillOpacity: 1 });
+          shape = L.circleMarker(center, { radius: 11, weight: 3, color: '#fff', fillColor: t.color, fillOpacity: 1 });
           bounds.push(center);
         }
         shape.bindTooltip(p.name, { sticky: true, className: 'nxmap-tip' });
         shape.bindPopup(function () { return popupFor(p); });
         shape.addTo(layer);
+        var shapeEl = shape.getElement && shape.getElement();
+        if (shapeEl) shapeEl.style.setProperty('--hit', t.color);
 
         // The ring the radar sets off when its beam passes this place.
         var pingMarker = L.marker(center, {
           interactive: false,
           keyboard: false,
-          icon: L.divIcon({ className: '', html: '<span class="nxmap-ping nxmap-ping--' + t.key + '"></span>', iconSize: [44, 44], iconAnchor: [22, 22] })
+          icon: L.divIcon({ className: '', html: '<span class="nxmap-ping nxmap-ping--' + t.key + '"></span>', iconSize: [72, 72], iconAnchor: [36, 36] })
         }).addTo(layer);
         var pingEl = pingMarker.getElement();
-        targets.push({ lat: p.lat, lng: p.lng, ring: pingEl ? pingEl.firstChild : null });
+        targets.push({ lat: p.lat, lng: p.lng, key: t.key, shape: shape, ring: pingEl ? pingEl.firstChild : null, timer: null });
 
         if (total > 0) {
           L.marker(center, {
