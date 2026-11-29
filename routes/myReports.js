@@ -32,6 +32,7 @@ const limiter = require('../lib/loginLimiter');
 const mailer = require('../lib/mailer');
 const otp = require('../lib/otp');
 const sessionStore = require('../lib/sessionStore');
+const upload = require('../middleware/upload');
 
 const COOKIE_NAME = 'whereitis_id';
 const COOKIE_MAX_AGE_MS = 30 * 60 * 1000; // 30 minutes
@@ -241,6 +242,44 @@ async function myReportsIndexHandler(req, res, next) {
     });
   } catch (err) {
     next(err);
+  }
+}
+
+// ---------------------------------------------------------------------
+// Profile picture. The browser shrinks the photo to a small square before sending it
+// (public/js/avatar.js); the server still checks everything itself: real image bytes
+// (JPG/PNG/GIF/WebP), at most 2 MB, stored in the database like report photos.
+// ---------------------------------------------------------------------
+const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
+
+// POST /my-reports/avatar
+async function avatarUploadHandler(req, res, next) {
+  const back = (kind, msg) => res.redirect(303, '/my-reports?flash=' + kind + ':' + encodeURIComponent(msg));
+  try {
+    if (!upload.hasPhoto(req) && !req.uploadError) return back('err', 'Choose a photo first.');
+    const problem = upload.checkPhoto(req);
+    if (problem) return back('err', problem.replace('That photo is larger than 5 MB', 'That photo is too large'));
+    if (req.file.size > AVATAR_MAX_BYTES) return back('err', 'That photo is larger than 2 MB. Choose a smaller image.');
+
+    const previous = await userModel.getAvatar(req.identity.userId);
+    const url = await upload.savePhoto(req.file);
+    await userModel.setAvatar(req.identity.userId, url);
+    if (previous) await upload.removePhoto(previous);   // best effort; never blocks the change
+    return back('ok', 'Profile picture updated.');
+  } catch (err) {
+    return next(err);
+  }
+}
+
+// POST /my-reports/avatar/remove
+async function avatarRemoveHandler(req, res, next) {
+  try {
+    const previous = await userModel.getAvatar(req.identity.userId);
+    await userModel.setAvatar(req.identity.userId, null);
+    if (previous) await upload.removePhoto(previous);
+    return res.redirect(303, '/my-reports?flash=ok:' + encodeURIComponent('Profile picture removed.'));
+  } catch (err) {
+    return next(err);
   }
 }
 
@@ -870,6 +909,8 @@ async function signOutHandler(req, res) {
 // the same named handler above.
 // ---------------------------------------------------------------------
 router.get('/my-reports', requireIdentity, myReportsIndexHandler);
+router.post('/my-reports/avatar', requireIdentity, upload.parsePhoto, avatarUploadHandler);
+router.post('/my-reports/avatar/remove', requireIdentity, avatarRemoveHandler);
 
 router.get('/my-reports/sign-in', signInFormHandler);
 router.get('/sign-in', signInFormHandler);

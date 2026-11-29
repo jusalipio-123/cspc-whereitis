@@ -41,10 +41,11 @@
     <ul class="convo-list">
       <% conversations.forEach(function (c) {
            const other = c.owner_user_id === me ? c.starter_name : c.owner_name;
+           const otherAvatar = c.owner_user_id === me ? c.starter_avatar : c.owner_avatar;
            const unread = Number(c.unread); %>
         <li class="convo<%= unread ? ' convo--unread' : '' %>">
           <a class="convo__link" href="/messages/<%= c.id %>">
-            <span class="avatar avatar--lg" aria-hidden="true"><%= initials(other) %></span>
+            <%- include('../partials/avatar', { person: other, photo: otherAvatar, cls: 'avatar--lg' }) %>
             <span class="convo__main">
               <span class="convo__top">
                 <strong class="convo__name"><%= other %></strong>
