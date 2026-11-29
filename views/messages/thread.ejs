@@ -82,16 +82,12 @@
               <% if (rx.total > 1) { %><span class="msg__chip-count"><%= rx.total %></span><% } %>
             </span>
           </div>
-          <details class="msg__react" data-react>
-            <summary class="msg__react-btn" aria-label="React to this message" title="React">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.2a4.2 4.2 0 0 0 7 0"/><path d="M9 9.5h.01M15 9.5h.01"/></svg>
-            </summary>
-            <form class="msg__picker" method="post" action="/messages/<%= conv.id %>/messages/<%= m.id %>/react" role="group" aria-label="Choose a reaction">
-              <% REACTION_UI.forEach(function (r) { %>
-                <button type="submit" name="reaction" value="<%= r.key %>" class="msg__pick<%= rx.mine === r.key ? ' is-mine' : '' %>" aria-label="<%= r.label %>" aria-pressed="<%= rx.mine === r.key ? 'true' : 'false' %>" title="<%= r.label %>"><%= r.emoji %></button>
-              <% }); %>
-            </form>
-          </details>
+          <%# Reaction picker: hidden until the message is right-clicked (laptop) or long-pressed (phone). chat.js opens it. %>
+          <form class="msg__picker" method="post" action="/messages/<%= conv.id %>/messages/<%= m.id %>/react" role="group" aria-label="Choose a reaction" hidden>
+            <% REACTION_UI.forEach(function (r) { %>
+              <button type="submit" name="reaction" value="<%= r.key %>" class="msg__pick<%= rx.mine === r.key ? ' is-mine' : '' %>" aria-label="<%= r.label %>" aria-pressed="<%= rx.mine === r.key ? 'true' : 'false' %>" title="<%= r.label %>"><%= r.emoji %></button>
+            <% }); %>
+          </form>
         </li>
       <% }); %>
       <li id="latest" class="chat__end" aria-hidden="true"></li>
