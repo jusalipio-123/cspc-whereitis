@@ -19,8 +19,9 @@
     : { open: 'Awaiting owner', matched: 'Matched', returned: 'Returned', archived: 'Archived' };
   const _flag = _FLAGS[_status] || (String(_status).charAt(0).toUpperCase() + String(_status).slice(1));
 
-  // Found items are kept for 90 days; Lost items just count the days they have been missing.
-  const _LIMIT = 90;
+  // Found items are kept for the configured holding period (HOLDING_PERIOD_DAYS);
+  // Lost items just count the days they have been missing.
+  const _LIMIT = typeof holdingPeriodDays !== 'undefined' ? Number(holdingPeriodDays) || 90 : 90;
   const _pct = _held === null ? 0 : Math.min(100, Math.round((_held / _LIMIT) * 100));
   const _left = _held === null ? null : Math.max(0, _LIMIT - _held);
   const _tone = _held === null ? 'fresh' : (_held <= 14 ? 'fresh' : _held <= 60 ? 'warm' : _held <= 89 ? 'old' : 'stale');

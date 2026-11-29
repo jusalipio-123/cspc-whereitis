@@ -62,6 +62,15 @@
           <% if (_errors.role) { %><p class="field-error" id="err-role"><%= _errors.role %></p><% } %>
         </div>
 
+        <div class="field field--wide" data-staff-only hidden>
+          <label for="staff_code">Staff access code</label>
+          <input id="staff_code" name="staff_code" class="input input--lg" type="password" maxlength="128"
+                 autocomplete="off" spellcheck="false" placeholder="Required only for Staff accounts"
+                 <%- _bad('staff_code') %>>
+          <% if (_errors.staff_code) { %><p class="field-error" id="err-staff_code"><%= _errors.staff_code %></p><% } %>
+          <p class="field-hint">Staff accounts are for CSPC personnel. Ask your department head for the code.</p>
+        </div>
+
         <div class="field">
           <label for="student_no">Student / Staff ID number</label>
           <input id="student_no" name="student_no" class="input input--lg" type="text" maxlength="20"

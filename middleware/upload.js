@@ -12,6 +12,7 @@ const multer = require('multer');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const csrf = require('./csrf');
 
 const UPLOAD_DIR = path.join(__dirname, '..', 'public', 'uploads');
 const URL_PREFIX = '/uploads/';
@@ -26,12 +27,17 @@ const parser = multer({
 // on req.uploadError so the route can re-render the form with a friendly message.
 function parsePhoto(req, res, next) {
   parser(req, res, function (err) {
+    // The hidden CSRF input is now in req.body. Check it before the route can
+    // change anything, including writing an uploaded file to disk.
+    if (req.csrfDeferred && !csrf.verifyAfterUpload(req)) {
+      return csrf.reject(res);
+    }
     if (err) {
       req.uploadError = err.code === 'LIMIT_FILE_SIZE'
         ? 'That photo is larger than 5 MB. Choose a smaller image.'
         : 'We could not read that file. Try a different image.';
     }
-    next();
+    return next();
   });
 }
 

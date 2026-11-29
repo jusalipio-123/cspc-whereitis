@@ -71,7 +71,8 @@ These demo accounts were created with a 4-digit PIN. Each one can sign in **once
 | `DB_USER` | Yes | `root` | MySQL user for the connection pool. |
 | `DB_PASSWORD` | Yes | `changeme` | MySQL password — never commit a real value. |
 | `DB_NAME` | Yes | `whereitis` | Database created by `schema.sql`. |
-| `PROCESS_SECRET` | Yes | `<64 random hex chars>` | HMAC key signing the `whereitis_id` cookie. Generate with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` and NEVER commit the real value. |
+| `PROCESS_SECRET` | Yes | `<64 random hex chars>` | HMAC key signing the `whereitis_id` cookie and CSRF tokens. Generate with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` and NEVER commit the real value. |
+| `STAFF_INVITE_CODE` | Recommended | _(empty = disabled)_ | Code required when the public registration form selects Staff. Without it, arbitrary users cannot gain staff privileges. Share only with the department head. |
 | `MATCH_WINDOW_DAYS` | No | `30` | Day window the matching engine (FR-09) searches for candidates. |
 | `GUEST_REPORTS_PER_DAY` | No | `3` | Most guest reports one connection may send in 24 hours. |
 | `HOLDING_PERIOD_DAYS` | No | `90` | Default days before a found item may be archived as unclaimed (FR-15). |
@@ -130,7 +131,7 @@ The schema has fourteen tables:
 | GET | `/reports/:reference/edit` | Owner only | Edit form (status must be `open`) |
 | POST | `/reports/:reference/edit` | Owner only | Update a report |
 | POST | `/reports/:reference/withdraw` | Owner only | Withdraw (soft-archive) a report |
-| POST | `/reports/:reference/comments` | Owner only | Add a comment |
+| POST | `/reports/:reference/comments` | Signed-in viewers who can see the report | Add a comment |
 | POST | `/reports/:reference/bookmark` | Identity required | Toggle a bookmark |
 | GET | `/claims/new` | Identity required | Claim form for a found report |
 | POST | `/claims` | Identity required | File a claim |
@@ -152,13 +153,13 @@ The schema has fourteen tables:
 | GET, POST | `/set-password` | Old PIN accounts only | Choose a new password right after the one-time PIN sign-in |
 | POST | `/my-reports/sign-out` (`/sign-out`) | Identity required | Clear the signed cookie |
 | GET | `/register` | Public | Create an account (student, staff or teacher; admin is never self-assignable) |
-| POST | `/register` | Public | Register, then send a verification email |
+| POST | `/register` | Public | Register, then send a verification email. Staff requires `STAFF_INVITE_CODE` |
 | GET | `/check-email`, `/check-email/status` | Public | "Check your inbox" page and its polling endpoint |
 | GET | `/verify-email` | Public | Verify an account from the emailed link |
 | POST | `/resend-verification` | Public | Send a fresh verification link |
 | GET, POST | `/forgot-password` | Public | Email a password-reset link |
 | GET, POST | `/reset-password` | Public | Choose a new password after the emailed link |
-| GET, POST | `/admin/login` | Public | Staff/admin sign-in |
+| GET, POST | `/admin/login` | Public | Compatibility redirect to `/sign-in?next=%2Fadmin` (all roles use one sign-in page) |
 | GET | `/admin` | Admin only | Dashboard, CSV export link, bulk update and lookup management links |
 | GET | `/admin/staff` | Staff or admin | Pending claims and aging found items |
 | GET | `/admin/export.csv` | Admin only | CSV export of this month's reports |
@@ -265,7 +266,7 @@ WhereITis follows the Data Privacy Act of 2012 (RA 10173): transparency (every c
 
 ## Testing (manual, this midterm)
 
-There is no full route/integration suite yet, but `npm run check` parses every `.js` file and compiles every EJS template without needing a database. Run it before every commit — it catches the "a router has a syntax error so the feature silently 404s" class of bug. The manual cases below are re-run before every merge to `main`.
+`npm test` now runs a Vitest + SuperTest route/integration suite against the isolated `campus_system_test` database. Separately, `npm run check` parses every `.js` file and compiles every EJS template without needing a database — run it before every commit because it catches the "a router has a syntax error so the feature silently 404s" class of bug. The manual cases below are still re-run before every merge to `main`.
 
 | # | Test case | Expected result |
 |---|---|---|
@@ -276,7 +277,7 @@ There is no full route/integration suite yet, but `npm run check` parses every `
 | 5 | File a valid claim | Claim created with status `pending`, redirect to claim detail |
 | 6 | File a duplicate claim | Second claim by the same user on the same report is rejected with a friendly message |
 | 7 | Claim with too-short proof | 422, form re-rendered, values preserved, error next to the field |
-| 8 | Approve a claim | Claim → `approved`, every sibling pending claim → `rejected`, report → `claimed`, all in one transaction |
+| 8 | Approve a claim | Claim → `approved`, every sibling pending claim → `rejected`, report → `returned`, all in one transaction |
 | 9 | Reject a claim | Claim → `rejected` with a note, report status untouched |
 | 10 | Sign in with valid password | `whereitis_id` cookie set, redirect to `/my-reports` |
 | 11 | Sign in with wrong password | 401, generic "do not match our records" message, no hint whether the student number exists |
@@ -292,10 +293,12 @@ There is no full route/integration suite yet, but `npm run check` parses every `
 - Passwords must be 10+ characters, are checked against common/guessable passwords and the person's own name, student number and email, and are stored with scrypt (`lib/passwords.js`).
 - Sign-in is rate-limited in memory (`lib/loginLimiter.js`): 5 wrong attempts pause that student number for 15 minutes, 20 from one IP pause that address. Counters reset when the server restarts. Guest submissions use a DB-backed per-IP quota instead.
 - There is no "change password" page for a signed-in user yet (the reset flow covers forgotten passwords).
-- No CSRF tokens on forms. Cookies use `SameSite=Lax` and a same-origin check on state-changing requests, but a per-form token is still the recommended hardening (Week 12).
-- No external WCAG 2.2 AA audit has been performed (Week 13).
-- No automated test suite — Vitest/SuperTest are Week 15 additions.
-- Local-only deployment; nothing is hosted yet (Week 16).
+- CSRF tokens are now injected into every POST form and verified before any state change (`middleware/csrf.js`); `SameSite=Lax` and the Origin check remain as defence in depth. Tokens last 12 hours and are reused across tabs.
+- Helmet now supplies CSP, HSTS (production only), `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` and related headers (`app.js`). Inline styles are still allowed because progress-bar widths are server-generated numbers.
+- `npm audit --audit-level=high` passes after `npm audit fix`; two moderate advisories remain only in the dev-only `nodemon → minimatch` chain and do not ship to production.
+- No external WCAG 2.2 AA audit has been performed (Week 13); see `docs/ACCESSIBILITY_CHECKS.md` for the self-check record.
+- Automated Vitest + SuperTest suite runs with `npm test` against `campus_system_test` (24 tests passing at this build); `npm run check` remains the dependency-free syntax/compile gate.
+- The live site is hosted at `https://whereitis.xyz` by Hostinger. Redeploys must be triggered by the hosting-account owner; see `docs/DEPLOYMENT_AND_TURNOVER.md`.
 - Very long report titles truncate visually on narrow report cards.
 - The bulk-update screen loads only the 100 most-recent reports by design, to keep the page fast and the form manageable.
 
@@ -331,20 +334,35 @@ There is no full route/integration suite yet, but `npm run check` parses every `
 | Roles and DB-backed staff/admin guards | **Done** | `middleware/roles.js`; admin/moderation routers are mounted in `app.js` |
 | Guest found-item reports with anti-spam and staff approval | **Done** | `POST /reports/guest`, `lib/antispam.js`, `/admin/moderation` |
 | Optional DB session store | **Done (opt-in)** | Set `SESSION_STORE=db`; default remains the signed cookie |
-| Same-origin check on state-changing requests | **Done** | Rejects cross-origin POSTs; not a replacement for per-form tokens |
+| Same-origin check on state-changing requests | **Done** | Rejects cross-origin POSTs; defence in depth behind CSRF tokens |
+| CSRF tokens on every POST form | **Done** | `middleware/csrf.js`; multipart forms verified after multer |
+| helmet() + Content-Security-Policy | **Done** | Nonce-based script CSP in `app.js`; style-src still allows inline numeric widths |
+| Staff privilege gate | **Done** | `STAFF_INVITE_CODE`; empty value disables public Staff signup |
+| Guest reports hidden from public matches until approved | **Done** | `lib/matching.js` filters `moderation_status` |
 | Shared (Redis) sign-in rate limiting | Remaining | Sign-in limits are in memory today; guest quotas are already in MySQL |
-| CSRF tokens on every POST form | Remaining | Same-origin + `SameSite=Lax` today; a token is still preferable |
-| helmet() + Content-Security-Policy | Remaining | Currently no security-header middleware |
-| Automated HTML-escaping audit | Remaining | EJS auto-escapes, but there is no automated check |
-| External WCAG 2.2 AA audit | Remaining | Self-tested only |
-| Usability heuristic evaluation | Remaining | Designed to Nielsen's heuristics, not externally reviewed |
-| Automated tests (Vitest / SuperTest) | Remaining | Manual test table above |
-| Mutation testing on the matching engine | Remaining | Not yet |
-| Source code inspection report | Remaining | Not yet |
-| Deployment (Fly.io or similar) | Remaining | Local only this term |
-| Managed MySQL + backups | Remaining | Local MySQL only |
-| User guide on a deployed URL | Remaining | Written, not hosted |
-| Turnover note | Remaining | Not yet written |
+| External WCAG 2.2 AA audit | Remaining | Self-tested only; see `docs/ACCESSIBILITY_CHECKS.md` |
+| Usability heuristic evaluation | Evidence template | See `docs/USABILITY_EVALUATION.md` |
+| Automated tests (Vitest / SuperTest) | **Done** | `npm test` → 24 passing against `campus_system_test` |
+| Source code inspection report | Evidence template | See `docs/SOURCE_INSPECTION.md` |
+| Deployment record + turnover note | **Done** | `docs/DEPLOYMENT_AND_TURNOVER.md`; live Hostinger URL needs owner redeploy |
+| UAT with intended users | Template only | See `docs/UAT_REPORT.md` — must be filled in by real observers |
+| Critique-to-change table | **Done** | `docs/CRITIQUE_TO_CHANGE.md` |
+
+## Course evidence (Weeks 4–18)
+
+| Artefact | Location |
+|---|---|
+| Requirements, stakeholders, measurable NFRs, use cases, inclusivity | [docs/REQUIREMENTS.md](./docs/REQUIREMENTS.md) |
+| AI-assisted development log | [docs/AI_ASSISTED_DEVELOPMENT.md](./docs/AI_ASSISTED_DEVELOPMENT.md) |
+| Manual test cases, mutation checks, defect flow | [docs/TEST_PLAN.md](./docs/TEST_PLAN.md) |
+| Defect log with the fixed security findings | [docs/DEFECT_LOG.md](./docs/DEFECT_LOG.md) |
+| Accessibility self-check | [docs/ACCESSIBILITY_CHECKS.md](./docs/ACCESSIBILITY_CHECKS.md) |
+| Usability heuristic evaluation template | [docs/USABILITY_EVALUATION.md](./docs/USABILITY_EVALUATION.md) |
+| Source inspection self-check / counterpart template | [docs/SOURCE_INSPECTION.md](./docs/SOURCE_INSPECTION.md) |
+| Deployment record, incident response, turnover | [docs/DEPLOYMENT_AND_TURNOVER.md](./docs/DEPLOYMENT_AND_TURNOVER.md) |
+| UAT report template (must be filled by real observers) | [docs/UAT_REPORT.md](./docs/UAT_REPORT.md) |
+| Round 1 → Round 2 critique-to-change | [docs/CRITIQUE_TO_CHANGE.md](./docs/CRITIQUE_TO_CHANGE.md) |
+| Screenshot checklist | [screenshots/README.md](./screenshots/README.md) |
 
 ## License
 
