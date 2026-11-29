@@ -119,13 +119,52 @@
           </div>
         </div>
       <% } else { %>
-        <ul class="card-grid card-grid--compact">
-          <% latestReports.forEach(function (r) { %>
-            <li><%- include('partials/reportCard', { report: r }) %></li>
-          <% }); %>
-        </ul>
+        <%# On phones this list becomes a swipe row (one card per swipe, see swipe.js + futura.css). %>
+        <div class="swipe" data-swipe>
+          <ul class="card-grid card-grid--compact swipe-track" tabindex="0" aria-label="Latest reports, swipe sideways to browse">
+            <% latestReports.forEach(function (r) { %>
+              <li><%- include('partials/reportCard', { report: r }) %></li>
+            <% }); %>
+            <li class="swipe-more"><a class="swipe-more__card" href="/reports"><strong>See all reports</strong><span>Browse every lost and found report</span></a></li>
+          </ul>
+        </div>
       <% } %>
     </section>
+
+    <%# ===== PHONE ONLY: separate Found and Lost swipe rows (hidden on larger screens by CSS) ===== %>
+    <% if (typeof latestFound !== 'undefined' && latestFound.length) { %>
+    <section class="phone-only" aria-labelledby="found-h">
+      <div class="section-header">
+        <h2 id="found-h">Found Items</h2>
+        <a class="section-header__link" href="/reports?kind=found&amp;status=open">View all found</a>
+      </div>
+      <div class="swipe" data-swipe>
+        <ul class="card-grid swipe-track" tabindex="0" aria-label="Found items, swipe sideways to browse">
+          <% latestFound.forEach(function (r) { %>
+            <li><%- include('partials/reportCard', { report: r }) %></li>
+          <% }); %>
+          <li class="swipe-more"><a class="swipe-more__card" href="/reports?kind=found&amp;status=open"><strong>See all found items</strong><span>Browse every found report</span></a></li>
+        </ul>
+      </div>
+    </section>
+    <% } %>
+
+    <% if (typeof latestLost !== 'undefined' && latestLost.length) { %>
+    <section class="phone-only" aria-labelledby="lost-h">
+      <div class="section-header">
+        <h2 id="lost-h">Lost Items</h2>
+        <a class="section-header__link" href="/reports?kind=lost&amp;status=open">View all lost</a>
+      </div>
+      <div class="swipe" data-swipe>
+        <ul class="card-grid swipe-track" tabindex="0" aria-label="Lost items, swipe sideways to browse">
+          <% latestLost.forEach(function (r) { %>
+            <li><%- include('partials/reportCard', { report: r }) %></li>
+          <% }); %>
+          <li class="swipe-more"><a class="swipe-more__card" href="/reports?kind=lost&amp;status=open"><strong>See all lost items</strong><span>Browse every lost report</span></a></li>
+        </ul>
+      </div>
+    </section>
+    <% } %>
 
     <section aria-labelledby="returned-h">
       <div class="section-header">

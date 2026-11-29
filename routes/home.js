@@ -23,6 +23,8 @@ router.get('/', async (req, res, next) => {
       latestReports,
       recentlyReturned,
       categories,
+      latestFound,
+      latestLost,
     ] = await Promise.all([
       // "Open Lost" / "Open Found" come from narrow list() calls
       // (perPage: 1) because list() already returns the total for us.
@@ -33,6 +35,9 @@ router.get('/', async (req, res, next) => {
       reportModel.latestN(10),
       reportModel.latestReturned(4),
       categoryModel.list(),
+      // Phone-only swipe rows (hidden by CSS on larger screens).
+      reportModel.latestOpenByKind('found', 8),
+      reportModel.latestOpenByKind('lost', 8),
     ]);
 
     const counts = {
@@ -48,6 +53,8 @@ router.get('/', async (req, res, next) => {
       latestReports,
       recentlyReturned,
       categories,
+      latestFound,
+      latestLost,
     });
   } catch (err) {
     next(err);
