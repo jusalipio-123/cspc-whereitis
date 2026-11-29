@@ -25,17 +25,17 @@
 
   // ---------- styles (injected once, so no stylesheet needs to be edited or re-cached) ----------
   var css = '' +
-    '.avc{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:1rem;background:rgba(8,12,20,.6);overflow:auto}' +
+    '.avc{position:fixed;top:0;right:0;bottom:0;left:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:1rem;background:rgba(8,12,20,.6);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}' +
     '.avc.is-open{display:flex}' +
-    '.avc__panel{width:min(26rem,100%);background:var(--card,#fff);color:var(--ink,inherit);border:1px solid var(--border,#d9dee7);border-radius:16px;box-shadow:0 24px 60px -20px rgba(0,0,0,.5);padding:1rem 1.1rem 1.1rem;display:flex;flex-direction:column;gap:.85rem}' +
+    '.avc__panel{width:min(26rem,100%);background:var(--card,#fff);color:var(--ink,inherit);border:1px solid var(--border,#d9dee7);border-radius:16px;box-shadow:0 24px 60px -20px rgba(0,0,0,.5);padding:1rem 1.1rem 1.1rem;display:flex;flex-direction:column;gap:.85rem;margin:auto;max-height:100%;overflow-y:auto;box-sizing:border-box}' +
     '.avc__head{display:flex;align-items:center;justify-content:space-between;gap:.5rem}' +
     '.avc__head h2{margin:0;font-size:1.1rem}' +
     '.avc__x{width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:inherit;font-size:1.5rem;line-height:1;cursor:pointer}' +
     '.avc__x:hover{background:var(--brand-050,rgba(0,0,0,.06))}' +
-    '.avc__stage{position:relative;width:min(20rem,100%);aspect-ratio:1;margin:0 auto;border-radius:12px;overflow:hidden;background:#fff;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}' +
+    '.avc__stage{position:relative;flex:none;width:20rem;max-width:100%;height:20rem;margin:0 auto;border-radius:12px;overflow:hidden;background:#fff;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}' +
     '.avc__stage.is-drag{cursor:grabbing}' +
     '.avc__stage canvas{display:block;width:100%;height:100%}' +
-    '.avc__mask{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px rgba(0,0,0,.55),inset 0 0 0 2px rgba(255,255,255,.85);pointer-events:none}' +
+    '.avc__mask{position:absolute;top:0;right:0;bottom:0;left:0;border-radius:50%;box-shadow:0 0 0 999px rgba(0,0,0,.55),inset 0 0 0 2px rgba(255,255,255,.85);pointer-events:none}' +
     '.avc__hint{margin:0;text-align:center;font-size:.82rem;color:var(--muted,#667085)}' +
     '.avc__zoom{display:flex;align-items:center;gap:.6rem}' +
     '.avc__zoom input{flex:1;min-width:0;accent-color:var(--brand,#1d4ed8)}' +
@@ -48,7 +48,10 @@
     '.avc__chip{border:1px solid var(--border,#d9dee7);background:transparent;color:inherit;border-radius:999px;padding:.4rem .9rem;font:inherit;font-size:.85rem;cursor:pointer}' +
     '.avc__chip:hover{border-color:var(--brand,#1d4ed8)}' +
     '.avc__err{margin:0;text-align:center;font-size:.85rem;color:var(--accent-red,#c0392b)}' +
-    '.avc__foot{display:flex;justify-content:flex-end;gap:.5rem;padding-top:.25rem}' +
+    '.avc__foot{display:flex;justify-content:flex-end;gap:.5rem;padding:.5rem 0 0;position:sticky;bottom:-1px;background:var(--card,#fff)}' +
+    '@media (max-width:520px){.avc{padding:0;align-items:flex-end}.avc__panel{width:100%;border-radius:16px 16px 0 0;border-left:0;border-right:0;border-bottom:0;padding-bottom:calc(1rem + env(safe-area-inset-bottom,0px));margin:0}.avc__foot .btn{flex:1;height:46px}.avc__zbtn{width:40px;height:40px}.avc__x{width:42px;height:42px}}' +
+    '@media (pointer:coarse){.avatar-edit__btn{width:40px!important;height:40px!important}.avatar-edit__btn svg{width:20px!important;height:20px!important}}' +
+    '[data-avatar-form] .my-hero__avatar{cursor:pointer}' +
     '@media (prefers-reduced-motion:no-preference){.avc.is-open .avc__panel{animation:avcIn .18s ease-out}}' +
     '@keyframes avcIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}';
   var styleEl = document.createElement('style');
@@ -97,6 +100,17 @@
   var saveBtn = $('[data-avc-save]');
   var cancelBtn = $('[data-avc-cancel]');
   var modeBtns = root.querySelectorAll('[data-avc-mode]');
+
+  // Keep the stage square and small enough that the controls and Save button stay on screen.
+  function sizeStage() {
+    var vh = window.innerHeight || document.documentElement.clientHeight || 700;
+    var panelW = root.querySelector('.avc__panel').clientWidth || 320;
+    var avail = Math.min(320, panelW - 36, Math.max(176, vh - 330));
+    stage.style.width = avail + 'px';
+    stage.style.height = avail + 'px';
+  }
+  window.addEventListener('resize', function () { if (root.classList.contains('is-open')) sizeStage(); });
+  window.addEventListener('orientationchange', function () { setTimeout(function () { if (root.classList.contains('is-open')) sizeStage(); }, 200); });
 
   // ---------- state ----------
   var img = null, objectUrl = null, saving = false;
@@ -160,6 +174,7 @@
     setMode('fill');
     root.classList.add('is-open');
     document.body.style.overflow = 'hidden';
+    sizeStage();
     saving = false;
     saveBtn.disabled = false; saveBtn.textContent = 'Save';
     cancelBtn.disabled = false;
@@ -267,6 +282,9 @@
   });
 
   // ---------- choosing a file ----------
+  var pic = form.querySelector('.my-hero__avatar');
+  if (pic) pic.addEventListener('click', function () { input.click(); });
+
   input.addEventListener('change', function () {
     say('');
     var file = input.files && input.files[0];
