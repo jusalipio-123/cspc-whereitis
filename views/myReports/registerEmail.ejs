@@ -48,6 +48,7 @@
                  <%- _errors.email ? 'aria-invalid="true" aria-describedby="auth-alert"' : '' %>>
         </div>
 
+        <%- include('../partials/captcha') %>
         <button type="submit" class="btn btn--primary auth-submit" data-submit data-busy-label="Sending&hellip;">Send me a code</button>
       </form>
 
