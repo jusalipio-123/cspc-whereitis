@@ -1,15 +1,58 @@
 <!-- CSPC WhereITis — views/notifications/index.ejs -->
+<%
+  // Icon + label per notification type. Unknown types fall back to a bell, so a new type never breaks the page.
+  const TYPES = {
+    claim_filed:      { label: 'Claim filed',   tone: 'b', icon: '<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/>' },
+    claim_decided:    { label: 'Claim decision', tone: 'g', icon: '<circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.4 2.4 4.6-5"/>' },
+    message_received: { label: 'Message',       tone: 'b', icon: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>' },
+    status_changed:   { label: 'Status update', tone: 'a', icon: '<path d="M20 11a8 8 0 0 0-14.9-3M4 5v4h4"/><path d="M4 13a8 8 0 0 0 14.9 3M20 19v-4h-4"/>' },
+    comment_added:    { label: 'New comment',   tone: 'b', icon: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>' }
+  };
+  const FALLBACK = { label: 'Update', tone: 'b', icon: '<path d="M6 9a6 6 0 1 1 12 0c0 6 2 7 2 7H4s2-1 2-7"/><path d="M10 20a2 2 0 0 0 4 0"/>' };
+
+  const today = todayISO();
+  const yesterday = isoDate(new Date(Date.now() - 86400000));
+  const groupOf = function (d) {
+    const day = isoDate(d);
+    return day === today ? 'Today' : (day === yesterday ? 'Yesterday' : 'Earlier');
+  };
+  const shortWhen = function (d) {
+    return isoDate(d) === today
+      ? fmtDateTime(d, { month: undefined, day: undefined, year: undefined })
+      : fmtDate(d, { year: undefined });
+  };
+
+  // Group in order (the list is already newest first).
+  const groups = [];
+  notifications.forEach(function (n) {
+    const g = groupOf(n.created_at);
+    if (!groups.length || groups[groups.length - 1].name !== g) groups.push({ name: g, items: [] });
+    groups[groups.length - 1].items.push(n);
+  });
+%>
 <%- include('../partials/head', { title: title }) %>
 <%- include('../partials/nav') %>
 
-<main id="main" class="container">
+<main id="main" class="container inbox">
   <%- include('../partials/flash') %>
 
-  <h1>Inbox</h1>
-  <nav class="mod-tabs" aria-label="Inbox">
-    <a class="mod-tab" href="/notifications" aria-current="page">Notifications<% if (unreadCount) { %> <span class="mod-count"><%= unreadCount %></span><% } %></a>
-    <a class="mod-tab" href="/messages">Messages</a>
-    <a class="mod-tab mod-tab--end" href="/my-reports">&larr; My reports</a>
+  <a class="inbox__back" href="/my-reports">&larr; My reports</a>
+
+  <header class="inbox__head">
+    <div>
+      <h1>Inbox</h1>
+      <p class="inbox__sub"><%= unreadNotifs ? unreadNotifs + ' unread' : 'You’re all caught up' %></p>
+    </div>
+    <% if (unreadNotifs) { %>
+      <form method="post" action="/notifications/read-all" class="inline">
+        <button class="inbox__action" type="submit">Mark all read</button>
+      </form>
+    <% } %>
+  </header>
+
+  <nav class="inbox-tabs" aria-label="Inbox">
+    <a class="inbox-tab" href="/notifications" aria-current="page">Notifications<% if (unreadNotifs) { %> <span class="mod-count"><%= unreadNotifs %></span><% } %></a>
+    <a class="inbox-tab" href="/messages">Messages<% if (unreadMessages) { %> <span class="mod-count"><%= unreadMessages %></span><% } %></a>
   </nav>
 
   <% if (notifications.length === 0) { %>
@@ -18,27 +61,44 @@
       <p>We'll tell you here when someone files a claim on your report, your claim is decided, or you get a message.</p>
     </div>
   <% } else { %>
-    <% if (unreadCount) { %>
-      <form method="post" action="/notifications/read-all" class="inline">
-        <button class="btn btn--ghost btn--sm" type="submit">Mark all as read</button>
-      </form>
-    <% } %>
-    <ul class="notif-list">
-      <% notifications.forEach(function (n) { %>
-        <li class="notif<%= n.is_read ? '' : ' notif--unread' %>">
-          <div class="notif__main">
-            <a href="<%= n.link %>"><%= n.body %></a>
-            <span class="muted"><%= fmtDateTime(n.created_at) %></span>
-          </div>
-          <% if (!n.is_read) { %>
-            <form method="post" action="/notifications/<%= n.id %>/read" class="inline">
-              <button class="btn btn--ghost btn--sm" type="submit">Mark read</button>
-            </form>
-          <% } %>
-        </li>
-      <% }); %>
-    </ul>
+    <% groups.forEach(function (g) { %>
+      <h2 class="inbox__group"><%= g.name %></h2>
+      <ul class="inbox-list">
+        <% g.items.forEach(function (n) {
+             const t = TYPES[n.type] || FALLBACK; %>
+          <li>
+            <a class="inbox-row<%= n.is_read ? '' : ' is-unread' %>" href="<%= n.link %>"<% if (!n.is_read) { %> data-read-url="/notifications/<%= n.id %>/read"<% } %>>
+              <span class="inbox-ic inbox-ic--<%= t.tone %>" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><%- t.icon %></svg>
+              </span>
+              <span class="inbox-row__main">
+                <span class="inbox-row__title"><%= n.body %></span>
+                <span class="inbox-row__meta"><%= t.label %></span>
+              </span>
+              <time class="inbox-row__time" datetime="<%= new Date(n.created_at).toISOString() %>"><%= shortWhen(n.created_at) %></time>
+              <% if (!n.is_read) { %><span class="inbox-row__dot" aria-label="Unread"></span><% } %>
+            </a>
+          </li>
+        <% }); %>
+      </ul>
+    <% }); %>
   <% } %>
+
+  <section class="inbox-pref" aria-label="Email alerts">
+    <div class="inbox-pref__text">
+      <strong>Email alerts</strong>
+      <span><%= emailPref
+        ? 'On. We email you about claims, messages, and decisions.'
+        : 'Off. You will only see updates here.' %></span>
+    </div>
+    <form method="post" action="/notifications/email-preference" class="inline">
+      <input type="hidden" name="enabled" value="<%= emailPref ? '0' : '1' %>">
+      <button class="inbox-switch<%= emailPref ? ' is-on' : '' %>" type="submit" role="switch" aria-checked="<%= emailPref ? 'true' : 'false' %>" aria-label="Email alerts">
+        <span></span>
+      </button>
+    </form>
+  </section>
 </main>
 
+<script src="/js/inbox.js" defer></script>
 <%- include('../partials/foot') %>

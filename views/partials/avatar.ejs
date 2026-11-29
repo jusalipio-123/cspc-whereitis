@@ -1,0 +1,8 @@
+<%
+  // Round avatar: the person's photo when they have one, otherwise their initials.
+  // Pass: person (display name), photo (path, optional), cls (optional, e.g. 'avatar--lg avatar--ghost').
+  const _an = (typeof person !== 'undefined' && person) ? person : '?';
+  const _au = (typeof photo !== 'undefined' && photo) ? photo : '';
+  const _ac = (typeof cls !== 'undefined' && cls) ? cls : '';
+  const _ai = String(_an).trim().split(/\s+/).slice(0, 2).map(function (s) { return s.charAt(0); }).join('').toUpperCase() || '?';
+%><span class="avatar <%= _ac %>" aria-hidden="true"><span class="avatar__ini"><%= _ai %></span><% if (_au) { %><img src="<%= _au %>" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()"><% } %></span>

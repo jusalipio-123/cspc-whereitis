@@ -68,6 +68,7 @@ app.use(helmet({
 const phTime = require('./lib/time');
 app.locals.fmtDate = phTime.fmtDate;
 app.locals.fmtDateTime = phTime.fmtDateTime;
+app.locals.phParts = phTime.parts;
 app.locals.todayISO = phTime.todayISO;
 app.locals.isoDate = phTime.isoDate;
 // Configurable holding period (env var was documented but previously unused).
@@ -78,10 +79,20 @@ app.locals.holdingPeriodDays = Number(process.env.HOLDING_PERIOD_DAYS) > 0
 // ---------------------------------------------------------------------
 // Body parsing + static assets
 // ---------------------------------------------------------------------
+
 app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
+// Uploaded report photos live in the database (see middleware/upload.js).
+app.get('/uploads/:name', require('./middleware/upload').serveUpload);
 
+
+// Dynamic pages depend on the login cookie: never let a CDN/browser cache them.
+app.use((req, res, next) => {
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.setHeader('Vary', 'Cookie');
+  next();
+});
 // ---------------------------------------------------------------------
 // Global middleware — logger, flash, identity, unread badge.
 //
@@ -131,12 +142,15 @@ app.use((req, res, next) => {
 // /admin/moderation mount comes before /admin so it wins on prefix match.
 // ---------------------------------------------------------------------
 app.use('/', require('./routes/home'));
+app.use('/', require('./routes/nexus'));
+app.use('/', require('./routes/assistant'));
 app.use('/auth/google', require('./routes/googleAuth'));
 app.use('/reports', require('./routes/reports'));
 app.use('/claims', require('./routes/claims'));
 app.use('/', require('./routes/myReports'));
 
 app.use('/admin', require('./routes/adminManage'));
+app.use('/admin/map', require('./routes/adminMap'));
 app.use('/admin/login', require('./routes/adminAuth'));
 app.use('/admin/moderation', require('./routes/moderation'));
 app.use('/admin', require('./routes/admin'));
@@ -168,6 +182,9 @@ app.get('/health', async (req, res) => {
 // nothing above matched. Renders a real page, never a stack trace.
 // ---------------------------------------------------------------------
 app.use((req, res) => {
+  if (String(req.originalUrl || '').startsWith('/api/')) {
+    return res.status(404).json({ error: 'Not found' });
+  }
   res.status(404).render('errors/404', { title: 'Not found' });
 });
 
@@ -180,6 +197,9 @@ app.use((req, res) => {
 app.use((err, req, res, next) => {
   const refId = crypto.randomUUID();
   console.error(`[error] ref=${refId} ${req.method} ${req.originalUrl}`, err.stack);
+  if (String(req.originalUrl || '').startsWith('/api/')) {
+    return res.status(500).json({ error: 'Something went wrong', refId });
+  }
   res.status(500).render('errors/500', {
     title: 'Something went wrong',
     refId,

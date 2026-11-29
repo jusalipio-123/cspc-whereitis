@@ -23,9 +23,9 @@ const DETAIL_SELECT = `
 async function create(data) {
   try {
     const [result] = await pool.execute(
-      `INSERT INTO claims (report_id, claimant_user_id, proof_text, distinguishing_features, status)
-       VALUES (?, ?, ?, ?, 'pending')`,
-      [data.report_id, data.claimant_user_id, data.proof_text, data.distinguishing_features]
+      `INSERT INTO claims (report_id, claimant_user_id, proof_text, distinguishing_features, verification_answer, status)
+       VALUES (?, ?, ?, ?, ?, 'pending')`,
+      [data.report_id, data.claimant_user_id, data.proof_text, data.distinguishing_features, data.verification_answer || null]
     );
     return findById(result.insertId);
   } catch (err) {

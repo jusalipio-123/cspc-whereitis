@@ -21,21 +21,30 @@
         </p>
 
         <div class="hero__actions">
-          <a class="btn btn--primary" href="/reports/new?kind=lost">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Report lost item
-          </a>
-          <a class="btn btn--ghost" href="/reports/new?kind=found">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Report found item
-          </a>
+          <div class="hero__action">
+            <a class="btn btn--primary" href="/reports?kind=found">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>I lost something
+            </a>
+          </div>
+          <div class="hero__action">
+            <a class="btn btn--ghost" href="/reports/new?kind=found">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>I found something
+            </a>
+          </div>
         </div>
 
-        <form class="hero__search" method="get" action="/reports" role="search">
+        <form class="hero__search" method="get" action="/reports" role="search" data-live-search>
           <label for="hero-q" class="visually-hidden">Search lost and found items</label>
           <svg class="hero__search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
           <input id="hero-q" class="hero__search-input" type="search" name="q"
-                 placeholder="Search lost and found items">
+                 placeholder="Search items" autocomplete="off"
+                 aria-autocomplete="list" aria-controls="hero-suggest" aria-expanded="false">
+          <button type="button" class="hero__mic" data-voice-search hidden aria-label="Search by voice" title="Search by voice">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+          </button>
           <kbd class="hero__search-kbd" aria-hidden="true" title="Press / to search">/</kbd>
           <button class="hero__search-btn" type="submit">Search<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+          <ul id="hero-suggest" class="suggest" data-suggest hidden role="listbox" aria-label="Matching reports"></ul>
         </form>
       </div>
     </div>
@@ -121,18 +130,57 @@
           <h3>No reports yet</h3>
           <p>Wala pang naka-report dito &mdash; ikaw ba ang una?</p>
           <div class="empty-state__actions">
-            <a class="btn btn--primary" href="/reports/new?kind=lost">Report lost item</a>
-            <a class="btn btn--ghost" href="/reports/new?kind=found">Report found item</a>
+            <a class="btn btn--primary" href="/reports?kind=found">I lost something</a>
+            <a class="btn btn--ghost" href="/reports/new?kind=found">I found something</a>
           </div>
         </div>
       <% } else { %>
-        <ul class="card-grid card-grid--compact">
-          <% latestReports.forEach(function (r) { %>
-            <li><%- include('partials/reportCard', { report: r }) %></li>
-          <% }); %>
-        </ul>
+        <%# On phones this list becomes a swipe row (one card per swipe, see swipe.js + futura.css). %>
+        <div class="swipe" data-swipe>
+          <ul class="card-grid card-grid--compact swipe-track" tabindex="0" aria-label="Latest reports, swipe sideways to browse">
+            <% latestReports.forEach(function (r) { %>
+              <li><%- include('partials/reportCard', { report: r }) %></li>
+            <% }); %>
+            <li class="swipe-more"><a class="swipe-more__card" href="/reports"><strong>See all reports</strong><span>Browse every lost and found report</span></a></li>
+          </ul>
+        </div>
       <% } %>
     </section>
+
+    <%# ===== PHONE ONLY: separate Found and Lost swipe rows (hidden on larger screens by CSS) ===== %>
+    <% if (typeof latestFound !== 'undefined' && latestFound.length) { %>
+    <section class="phone-only" aria-labelledby="found-h">
+      <div class="section-header">
+        <h2 id="found-h">Found Items</h2>
+        <a class="section-header__link" href="/reports?kind=found&amp;status=open">View all found</a>
+      </div>
+      <div class="swipe" data-swipe>
+        <ul class="card-grid swipe-track" tabindex="0" aria-label="Found items, swipe sideways to browse">
+          <% latestFound.forEach(function (r) { %>
+            <li><%- include('partials/reportCard', { report: r }) %></li>
+          <% }); %>
+          <li class="swipe-more"><a class="swipe-more__card" href="/reports?kind=found&amp;status=open"><strong>See all found items</strong><span>Browse every found report</span></a></li>
+        </ul>
+      </div>
+    </section>
+    <% } %>
+
+    <% if (typeof latestLost !== 'undefined' && latestLost.length) { %>
+    <section class="phone-only" aria-labelledby="lost-h">
+      <div class="section-header">
+        <h2 id="lost-h">Lost Items</h2>
+        <a class="section-header__link" href="/reports?kind=lost&amp;status=open">View all lost</a>
+      </div>
+      <div class="swipe" data-swipe>
+        <ul class="card-grid swipe-track" tabindex="0" aria-label="Lost items, swipe sideways to browse">
+          <% latestLost.forEach(function (r) { %>
+            <li><%- include('partials/reportCard', { report: r }) %></li>
+          <% }); %>
+          <li class="swipe-more"><a class="swipe-more__card" href="/reports?kind=lost&amp;status=open"><strong>See all lost items</strong><span>Browse every lost report</span></a></li>
+        </ul>
+      </div>
+    </section>
+    <% } %>
 
     <section aria-labelledby="returned-h">
       <div class="section-header">
@@ -147,11 +195,15 @@
           <p>Items that get returned to their owners will appear here.</p>
         </div>
       <% } else { %>
-        <ul class="card-grid">
-          <% recentlyReturned.forEach(function (r) { %>
-            <li><%- include('partials/reportCard', { report: r }) %></li>
-          <% }); %>
-        </ul>
+        <%# Phone: swipe row like the others. Larger screens keep the normal grid. %>
+        <div class="swipe" data-swipe>
+          <ul class="card-grid swipe-track" tabindex="0" aria-label="Recently returned items, swipe sideways to browse">
+            <% recentlyReturned.forEach(function (r) { %>
+              <li><%- include('partials/reportCard', { report: r }) %></li>
+            <% }); %>
+            <li class="swipe-more"><a class="swipe-more__card" href="/reports?status=returned"><strong>See all returned items</strong><span>Browse every returned report</span></a></li>
+          </ul>
+        </div>
       <% } %>
     </section>
   </div>

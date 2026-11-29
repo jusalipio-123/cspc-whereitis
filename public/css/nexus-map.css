@@ -1,0 +1,63 @@
+/* CSPC WhereITis — public Nexus campus map */
+.nxmap { display: flex; flex-direction: column; gap: .5rem; }
+.nxmap__map { height: min(68vh, 560px); min-height: 360px; border: 1px solid var(--border, rgba(0,0,0,.15)); border-radius: 12px; overflow: hidden; background: var(--bg, #eef1f5); }
+.nxmap__status { margin: 0; min-height: 1.3em; font-size: .9rem; }
+.nxmap__legend { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: 0; padding: 0; list-style: none; font-size: .85rem; color: var(--muted, #667); }
+.nxmap__sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: .3rem; vertical-align: -1px; border: 2px solid; }
+.nxmap__sw--quiet { background: rgba(37,99,235,.3); border-color: #2563eb; }
+.nxmap__sw--some  { background: rgba(245,158,11,.35); border-color: #f59e0b; }
+.nxmap__sw--busy  { background: rgba(220,38,38,.35); border-color: #dc2626; }
+
+.nxmap-badge { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 999px; background: #111; color: #fff; font: 700 12px/1 system-ui, sans-serif; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
+.nxmap-tip { font-weight: 600; }
+
+.nxmap-pop { min-width: 190px; max-width: 260px; font-size: .9rem; }
+.nxmap-pop h3 { margin: 0 0 .15rem; font-size: 1rem; }
+.nxmap-pop p { margin: 0 0 .4rem; }
+.nxmap-pop ul { margin: 0 0 .4rem; padding: 0; list-style: none; }
+.nxmap-pop li { display: flex; justify-content: space-between; gap: .6rem; padding: .12rem 0; }
+.nxmap-pop .nxmap-pop__quiet { color: #667; }
+.nxmap-pop a { font-weight: 600; }
+
+/* ---- radar overlay: rings, rotating sweep, and the ping each pin gives when scanned ---- */
+.nxmap-radar { position: absolute; left: 0; top: 0; overflow: hidden; pointer-events: none; }
+.nxmap-rings {
+  position: absolute; inset: 0;
+  background:
+    linear-gradient(rgba(125,211,252,.22), rgba(125,211,252,.22)) center / 1px 100% no-repeat,
+    linear-gradient(rgba(125,211,252,.22), rgba(125,211,252,.22)) center / 100% 1px no-repeat,
+    repeating-radial-gradient(circle at 50% 50%, transparent 0, transparent 89px, rgba(125,211,252,.28) 90px, transparent 91px);
+}
+.nxmap-sweep {
+  position: absolute; left: 50%; top: 50%; border-radius: 50%;
+  transform-origin: 50% 50%; will-change: transform;
+  background: conic-gradient(from 0deg,
+    rgba(56,189,248,0) 0deg, rgba(56,189,248,0) 280deg,
+    rgba(56,189,248,.42) 356deg, rgba(186,230,253,.85) 360deg);
+}
+
+.nxmap-ping { position: relative; display: block; width: 72px; height: 72px; box-sizing: border-box; border-radius: 50%; border: 5px solid currentColor; color: #2563eb; opacity: 0; pointer-events: none; box-shadow: 0 0 18px 4px currentColor, inset 0 0 14px 2px currentColor; }
+.nxmap-ping::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: currentColor; opacity: .3; }
+.nxmap-ping--lost  { color: #ff2d2d; }
+.nxmap-ping--found { color: #ffa400; }
+.nxmap-ping--none  { color: #3b82f6; }
+.nxmap-ping.is-on { animation: nxmap-ping 2s ease-out; }
+@keyframes nxmap-ping {
+  0%   { transform: scale(.25); opacity: 1; }
+  60%  { opacity: .95; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
+
+/* The shape itself lights up for about two seconds when the beam hits it. */
+path.nxmap-hit { animation: nxmap-hit 2s ease-out; }
+@keyframes nxmap-hit {
+  0%   { fill-opacity: 1;  stroke-width: 7; filter: drop-shadow(0 0 4px var(--hit)) drop-shadow(0 0 14px var(--hit)); }
+  55%  { fill-opacity: .9; stroke-width: 6; filter: drop-shadow(0 0 10px var(--hit)); }
+}
+
+.nxmap__toggle { margin-left: auto; padding: .2rem .65rem; border: 1px solid var(--border, rgba(0,0,0,.2)); border-radius: 999px; background: transparent; color: inherit; font: inherit; font-size: .82rem; cursor: pointer; }
+.nxmap__toggle[aria-pressed="true"] { border-color: #38bdf8; }
+
+@media (prefers-reduced-motion: reduce) {
+  .nxmap-ping.is-on, path.nxmap-hit { animation-duration: .01s; }
+}
