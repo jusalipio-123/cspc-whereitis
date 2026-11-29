@@ -4,6 +4,10 @@
   const _initials = _name.split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w.charAt(0); }).join('').toUpperCase() || 'U';
   const _avatar = (typeof profileAvatar !== 'undefined' && profileAvatar) ? profileAvatar : '';
   const _unread = (typeof unreadCount !== 'undefined' && unreadCount > 0) ? unreadCount : 0;
+  const _belongings = (typeof belongings !== 'undefined' && Array.isArray(belongings)) ? belongings : [];
+  const _unclaimedReports = (typeof reports !== 'undefined' && Array.isArray(reports))
+    ? reports.filter(function (r) { return r.status === 'open' || r.status === 'matched'; })
+    : [];
   const _pendingIncoming = incomingClaims.filter(function (c) { return c.status === 'pending'; }).length;
   const _pillFor = function (st) { return st === 'approved' ? 'returned' : st === 'rejected' ? 'archived' : 'open'; };
 %>
@@ -38,6 +42,13 @@
       </div>
     </div>
     <nav class="my-hero__actions" aria-label="Shortcuts">
+<<<<<<< HEAD
+=======
+      <a class="btn btn--primary btn--sm my-action" href="/belongings/new">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg>
+        <span>Register Belonging</span>
+      </a>
+>>>>>>> abf55e2 (Qr thingy)
       <a class="btn btn--ghost btn--sm my-action" href="/notifications">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
         <span>Notifications</span><% if (_unread) { %><span class="my-badge"><%= _unread %></span><% } %>
@@ -55,6 +66,8 @@
         .my-hero__actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
         .my-hero__actions .my-action { height: 44px; min-width: 0; }
 
+
+        .my-hero__actions .btn--primary { grid-column: 1 / -1; }
       }
       .my-swipe__count { display: none; }
       @media (max-width: 640px) {
@@ -74,11 +87,77 @@
   </header>
 
   <ul class="my-stats" aria-label="Summary">
+    <li><a href="#my-belongings-h"><strong><%= _belongings.length %></strong><span>Belongings vault</span></a></li>
     <li><a href="#my-reports-h"><strong><%= reports.length %></strong><span>My reports</span></a></li>
     <li><a href="#incoming-h"><strong><%= incomingClaims.length %></strong><span>Claims on my items<% if (_pendingIncoming) { %> <em><%= _pendingIncoming %> to review</em><% } %></span></a></li>
     <li><a href="#my-claims-h"><strong><%= claims.length %></strong><span>My claims</span></a></li>
     <li><a href="#my-bookmarks-h"><strong><%= bookmarks.length %></strong><span>Bookmarks</span></a></li>
   </ul>
+
+  <section class="my-section" aria-labelledby="my-belongings-h">
+    <div class="my-section__head">
+      <h2 id="my-belongings-h">Belongings vault &amp; QR stickers <span class="my-count"><%= _belongings.length %></span></h2>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+        <button class="btn btn--ghost btn--sm" type="button" data-open-qr-scanner>Scan QR</button>
+        <a class="btn btn--ghost btn--sm" href="/belongings">Open vault</a>
+        <a class="btn btn--primary btn--sm" href="/belongings/new">Register Belonging</a>
+      </div>
+    </div>
+    <% if (_belongings.length === 0 && _unclaimedReports.length === 0) { %>
+      <div class="empty-state">
+        <p>Register valuable items to generate printable Digital QR Code Stickers you can attach before anything goes missing.</p>
+        <a class="btn btn--primary" href="/belongings/new">Register Belonging</a>
+      </div>
+    <% } else { %>
+      <div class="vault-grid">
+        <% _belongings.forEach(function (b) { %>
+          <article class="belonging-card">
+            <div>
+              <div class="belonging-card__top">
+                <div>
+                  <span class="status-pill <%= b.status === 'lost' ? 'status-pill--lost' : 'status-pill--safe' %>">
+                    <%= b.status === 'lost' ? 'Marked lost' : 'Safe' %>
+                  </span>
+                  <% if (Number(b.unread_alerts || 0) > 0) { %>
+                    <span class="status-pill status-pill--alert"><%= b.unread_alerts %> scan<%= Number(b.unread_alerts) === 1 ? '' : 's' %></span>
+                  <% } %>
+                  <span class="belonging-card__code"><%= b.tag_code %></span>
+                </div>
+                <img class="belonging-card__qr-mini" src="/qr/<%= encodeURIComponent(b.tag_code) %>/image.svg" alt="QR preview" width="56" height="56">
+              </div>
+              <h3 class="belonging-card__title"><a href="/belongings/<%= encodeURIComponent(b.tag_code) %>"><%= b.title %></a></h3>
+              <p class="belonging-card__meta"><%= b.category_name %><% if (b.brand_model) { %> &middot; <%= b.brand_model %><% } %></p>
+            </div>
+            <div class="belonging-card__actions">
+              <a class="btn btn--primary" href="/qr/<%= encodeURIComponent(b.tag_code) %>/sticker"
+                 data-open-sticker data-sticker-code="<%= b.tag_code %>" data-sticker-title="<%= b.title %>">QR Sticker</a>
+              <a class="btn btn--ghost" href="/belongings/<%= encodeURIComponent(b.tag_code) %>">Manage</a>
+            </div>
+          </article>
+        <% }); %>
+        <% _unclaimedReports.slice(0, 4).forEach(function (r) { %>
+          <article class="belonging-card">
+            <div>
+              <div class="belonging-card__top">
+                <div>
+                  <span class="kind-badge kind-badge--<%= r.kind %>"><%= r.kind === 'lost' ? 'Unclaimed lost' : 'Unclaimed found' %></span>
+                  <span class="belonging-card__code"><%= r.reference_no %></span>
+                </div>
+                <img class="belonging-card__qr-mini" src="/qr/<%= encodeURIComponent(r.reference_no) %>/image.svg" alt="QR preview" width="56" height="56">
+              </div>
+              <h3 class="belonging-card__title"><a href="/reports/<%= encodeURIComponent(r.reference_no) %>"><%= r.title %></a></h3>
+              <p class="belonging-card__meta"><%= r.category_name %> &middot; <%= r.location_name %></p>
+            </div>
+            <div class="belonging-card__actions">
+              <a class="btn btn--primary" href="/qr/<%= encodeURIComponent(r.reference_no) %>/sticker"
+                 data-open-sticker data-sticker-code="<%= r.reference_no %>" data-sticker-title="<%= r.title %>">QR Sticker</a>
+              <a class="btn btn--ghost" href="/reports/<%= encodeURIComponent(r.reference_no) %>">Report</a>
+            </div>
+          </article>
+        <% }); %>
+      </div>
+    <% } %>
+  </section>
 
   <section class="my-section" aria-labelledby="my-reports-h">
     <div class="my-section__head">
@@ -185,4 +264,8 @@
     update();
   })();
 </script>
+<<<<<<< HEAD
 <%- include('../partials/foot') %>
+=======
+<%- include('../partials/foot') %>
+>>>>>>> abf55e2 (Qr thingy)
