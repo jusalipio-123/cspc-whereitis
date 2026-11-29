@@ -370,6 +370,19 @@ async function latestN(n) {
   return attachTags(maskAll(rows));
 }
 
+// latestOpenByKind: newest OPEN reports of one kind ('lost' | 'found'), for the
+// phone-only swipe rows on the home page. `kind` is checked against a fixed
+// list (never concatenated from input) and the limit is clamped like latestN.
+async function latestOpenByKind(kind, n = 8) {
+  const safeKind = kind === 'found' ? 'found' : 'lost';
+  const safeN = Math.min(Math.max(Number(n) || 8, 1), 20);
+  const [rows] = await pool.execute(
+    `${DETAIL_SELECT} WHERE ${APPROVED} AND r.kind = ? AND r.status = 'open' ORDER BY r.created_at DESC LIMIT ?`,
+    [safeKind, String(safeN)]
+  );
+  return attachTags(maskAll(rows));
+}
+
 // latestReturned: most recently returned items, for the home page's
 // "Recently Returned" section.
 async function latestReturned(limit = 4) {
@@ -717,6 +730,7 @@ module.exports = {
   archive,
   findByUser,
   latestN,
+  latestOpenByKind,
   latestReturned,
   countByStatus,
   itemsAgingOver,
