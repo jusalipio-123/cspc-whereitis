@@ -90,7 +90,7 @@
                 </a> to file a claim.
               </p>
             <% } %>
-            <a class="btn btn--primary" href="/claims/new?report=<%= report.reference_no %>">
+            <a class="btn btn--primary detail__cta" href="/claims/new?report=<%= report.reference_no %>">
               This is mine &mdash; file a claim
             </a>
           <% } %>
@@ -110,7 +110,7 @@
                 <a href="/sign-in?next=<%= encodeURIComponent('/reports/' + report.reference_no) %>">Sign in</a> to contact the owner.
               </p>
             <% } else { %>
-              <form method="post" action="/messages/found" class="inline">
+              <form method="post" action="/messages/found" class="inline detail__cta">
                 <input type="hidden" name="report_reference" value="<%= report.reference_no %>">
                 <button class="btn btn--primary" type="submit">I found this</button>
               </form>
