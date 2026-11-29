@@ -1,0 +1,20 @@
+/* CSPC WhereITis — public Nexus campus map */
+.nxmap { display: flex; flex-direction: column; gap: .5rem; }
+.nxmap__map { height: min(68vh, 560px); min-height: 360px; border: 1px solid var(--border, rgba(0,0,0,.15)); border-radius: 12px; overflow: hidden; background: var(--bg, #eef1f5); }
+.nxmap__status { margin: 0; min-height: 1.3em; font-size: .9rem; }
+.nxmap__legend { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: 0; padding: 0; list-style: none; font-size: .85rem; color: var(--muted, #667); }
+.nxmap__sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: .3rem; vertical-align: -1px; border: 2px solid; }
+.nxmap__sw--quiet { background: rgba(37,99,235,.3); border-color: #2563eb; }
+.nxmap__sw--some  { background: rgba(245,158,11,.35); border-color: #f59e0b; }
+.nxmap__sw--busy  { background: rgba(220,38,38,.35); border-color: #dc2626; }
+
+.nxmap-badge { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 999px; background: #111; color: #fff; font: 700 12px/1 system-ui, sans-serif; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.5); }
+.nxmap-tip { font-weight: 600; }
+
+.nxmap-pop { min-width: 190px; max-width: 260px; font-size: .9rem; }
+.nxmap-pop h3 { margin: 0 0 .15rem; font-size: 1rem; }
+.nxmap-pop p { margin: 0 0 .4rem; }
+.nxmap-pop ul { margin: 0 0 .4rem; padding: 0; list-style: none; }
+.nxmap-pop li { display: flex; justify-content: space-between; gap: .6rem; padding: .12rem 0; }
+.nxmap-pop .nxmap-pop__quiet { color: #667; }
+.nxmap-pop a { font-weight: 600; }
