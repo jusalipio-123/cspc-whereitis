@@ -6,7 +6,10 @@
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon server.js",
-    "check": "node scripts/check.js"
+    "check": "node scripts/check.js",
+    "pretest": "node scripts/setup-test-db.js",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "engines": {
     "node": ">=20"
@@ -15,11 +18,14 @@
     "dotenv": "^16.4.0",
     "ejs": "^3.1.0",
     "express": "^4.19.0",
+    "helmet": "^8.3.0",
     "multer": "^2.4.0",
     "mysql2": "^3.11.0"
   },
   "devDependencies": {
-    "nodemon": "^3.1.0"
+    "nodemon": "^3.1.0",
+    "supertest": "^7.3.2",
+    "vitest": "^5.1.1"
   },
   "license": "MIT"
 }

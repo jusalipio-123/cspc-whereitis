@@ -19,6 +19,7 @@
 // shorter route definitions (UX aliases), not re-mounts of the same path.
 
 const express = require('express');
+const crypto = require('crypto');
 const router = express.Router();
 const userModel = require('../models/userModel');
 const reportModel = require('../models/reportModel');
@@ -307,6 +308,18 @@ const REGISTER_EMAIL_RE = /^[^@\s]+@(my\.)?cspc\.edu\.ph$/i;
 const SCHOOL_EMAIL_RE = /^[^@\s]+@(my\.)?cspc\.edu\.ph$/i;
 const PUBLIC_ROLE_MAP = { student: 'user', staff: 'staff', teacher: 'teacher' };
 
+// Public Staff signup is a privilege escalation risk: role='staff' passes
+// requireStaff and reaches moderation/admin queues. A deployment must set
+// STAFF_INVITE_CODE in .env (known only to the department head). With no code
+// configured, Staff registration is simply disabled — the safe default.
+const STAFF_INVITE_CODE = process.env.STAFF_INVITE_CODE || '';
+function staffCodeOk(submitted) {
+  if (!STAFF_INVITE_CODE || typeof submitted !== 'string') return false;
+  const a = Buffer.from(submitted);
+  const b = Buffer.from(STAFF_INVITE_CODE);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
 function renderRegister(res, status, values, errors, nextPath) {
   return res.status(status).render('myReports/register', {
     title: 'Create an account',
@@ -342,6 +355,11 @@ async function registerSubmitHandler(req, res, next) {
     const roleKey = String(req.body.role || '').toLowerCase();
     values.role = PUBLIC_ROLE_MAP[roleKey] ? roleKey : '';
     if (!values.role) errors.role = 'Please choose Student, Staff or Teacher.';
+    if (values.role === 'staff' && !staffCodeOk(req.body.staff_code)) {
+      errors.staff_code = STAFF_INVITE_CODE
+        ? 'Staff accounts need the access code issued by your department head.'
+        : 'Staff registration is not enabled on this site. Choose Student or Teacher.';
+    }
 
     const noR = validate.compose(
       validate.required('ID number'),
