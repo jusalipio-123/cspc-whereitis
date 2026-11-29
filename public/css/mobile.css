@@ -27,6 +27,8 @@
 
 /* Unread badge on the Inbox item of the bottom bar */
 @media (max-width: 860px) {
+  /* The inbox now lives in the bottom bar, so it is not repeated in the top bar (only on pages that have the bar). */
+  body:has(.glass-dock) .site-header .nav-icon { display: none !important; }
   .glass-dock a { position: relative; }
   .glass-dock__badge {
     position: absolute; top: 2px; left: 50%; margin-left: 6px; min-width: 18px; height: 18px; padding: 0 5px;
