@@ -85,7 +85,7 @@
 
   var map = L.map('mapadm-map', { maxZoom: 21 });
   var satellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-    maxZoom: 21, maxNativeZoom: 19,
+    maxZoom: 21, maxNativeZoom: 18,
     attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics'
   });
   var street = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {

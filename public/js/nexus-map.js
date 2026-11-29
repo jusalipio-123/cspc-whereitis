@@ -1,13 +1,21 @@
 /* CSPC WhereITis — public/js/nexus-map.js
-   Read-only campus map on the Nexus page. Pins and roof outlines are placed by admins in
-   /admin/map; this file only displays them. All text is inserted with textContent. */
+   Read-only campus map on the Nexus page, with a radar sweep that scans every pinned place.
+   Pins and roof outlines are placed by admins in /admin/map; this file only displays them.
+   Colours: red = a lost item is open, orange = found items only, blue = nothing open.
+   All text is inserted with textContent. */
 (function () {
   'use strict';
 
   var root = document.querySelector('[data-nxmap]');
   var mapEl = document.getElementById('nxmap');
   var statusEl = document.querySelector('[data-nxmap-status]');
+  var toggleEl = document.querySelector('[data-nxmap-sweep]');
   if (!root || !mapEl) return;
+
+  // Esri has no satellite photos past this zoom in many areas and serves a grey
+  // "Map data not yet available" tile instead. If you still see grey tiles, lower it to 17.
+  var SAT_NATIVE_ZOOM = 18;
+  var SWEEP_MS = 9000;          // one full turn of the radar
 
   function say(msg) { if (statusEl) statusEl.textContent = msg || ''; }
 
@@ -17,7 +25,7 @@
 
     var map = L.map(mapEl, { maxZoom: 21, scrollWheelZoom: false });
     var satellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-      maxZoom: 21, maxNativeZoom: 19, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics'
+      maxZoom: 21, maxNativeZoom: SAT_NATIVE_ZOOM, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics'
     });
     var street = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 21, maxNativeZoom: 19, attribution: '&copy; OpenStreetMap contributors'
@@ -32,12 +40,117 @@
 
     var layer = L.layerGroup().addTo(map);
     var fitted = false;
+    var targets = [];             // every pinned place the radar can ping
 
-    function tone(total) {
-      if (total >= 4) return { color: '#dc2626', fill: '#dc2626' };
-      if (total >= 1) return { color: '#f59e0b', fill: '#f59e0b' };
-      return { color: '#2563eb', fill: '#2563eb' };
+    /* ---------- colours: lost = red, found = orange, nothing = blue ---------- */
+
+    function tone(p) {
+      if (p.lost > 0) return { key: 'lost', color: '#dc2626' };
+      if (p.found > 0) return { key: 'found', color: '#f59e0b' };
+      return { key: 'none', color: '#2563eb' };
     }
+
+    /* ---------- radar overlay (rings + rotating sweep) ---------- */
+    // It lives in its own pane between the shapes and the pins, so pins and popups stay on top.
+
+    var pane = map.createPane('nxsweep');
+    pane.style.zIndex = 450;
+    pane.style.pointerEvents = 'none';
+
+    var radarEl = document.createElement('div');
+    radarEl.className = 'nxmap-radar';
+    radarEl.setAttribute('aria-hidden', 'true');
+    var ringsEl = document.createElement('span');
+    ringsEl.className = 'nxmap-rings';
+    var sweepEl = document.createElement('span');
+    sweepEl.className = 'nxmap-sweep';
+    radarEl.appendChild(ringsEl);
+    radarEl.appendChild(sweepEl);
+    pane.appendChild(radarEl);
+
+    // Keep the overlay pinned to the screen while the map pane slides under it.
+    function placeRadar() {
+      var s = map.getSize();
+      var pos = L.DomUtil.getPosition(map.getPane('mapPane')) || L.point(0, 0);
+      radarEl.style.width = s.x + 'px';
+      radarEl.style.height = s.y + 'px';
+      radarEl.style.transform = 'translate3d(' + (-pos.x) + 'px,' + (-pos.y) + 'px,0)';
+      var d = Math.ceil(Math.sqrt(s.x * s.x + s.y * s.y));
+      sweepEl.style.width = d + 'px';
+      sweepEl.style.height = d + 'px';
+      sweepEl.style.marginLeft = (-d / 2) + 'px';
+      sweepEl.style.marginTop = (-d / 2) + 'px';
+    }
+    map.on('move moveend zoom zoomend resize viewreset', placeRadar);
+    placeRadar();
+
+    var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var scanning = !reduceMotion;
+    var visible = true;
+    var startedAt = null;
+    var lastAngle = null;
+
+    function syncToggle() {
+      radarEl.style.display = scanning ? '' : 'none';
+      if (toggleEl) {
+        toggleEl.setAttribute('aria-pressed', scanning ? 'true' : 'false');
+        toggleEl.textContent = 'Radar sweep: ' + (scanning ? 'on' : 'off');
+      }
+    }
+    if (toggleEl) {
+      toggleEl.addEventListener('click', function () {
+        scanning = !scanning;
+        lastAngle = null;
+        syncToggle();
+      });
+    }
+    syncToggle();
+
+    if ('IntersectionObserver' in window) {
+      new window.IntersectionObserver(function (entries) {
+        visible = entries[0].isIntersecting;
+        lastAngle = null;
+      }).observe(mapEl);
+    }
+
+    function ping(t) {
+      var ring = t.ring;
+      if (!ring) return;
+      ring.classList.remove('is-on');
+      void ring.offsetWidth;        // restart the animation
+      ring.classList.add('is-on');
+    }
+
+    function frame(now) {
+      window.requestAnimationFrame(frame);
+      if (!scanning || !visible || !targets.length) return;
+      if (startedAt === null) startedAt = now;
+
+      placeRadar();
+      var size = map.getSize();
+      var cx = size.x / 2;
+      var cy = size.y / 2;
+      var angle = ((now - startedAt) % SWEEP_MS) / SWEEP_MS * 360;   // clockwise from the top
+      sweepEl.style.transform = 'rotate(' + angle.toFixed(2) + 'deg)';
+
+      if (lastAngle !== null) {
+        for (var i = 0; i < targets.length; i++) {
+          var t = targets[i];
+          var pt = map.latLngToContainerPoint([t.lat, t.lng]);
+          if (pt.x < 0 || pt.y < 0 || pt.x > size.x || pt.y > size.y) continue;
+          var bearing = Math.atan2(pt.x - cx, -(pt.y - cy)) * 180 / Math.PI;
+          if (bearing < 0) bearing += 360;
+          var crossed = lastAngle <= angle
+            ? (bearing > lastAngle && bearing <= angle)
+            : (bearing > lastAngle || bearing <= angle);
+          if (crossed) ping(t);
+        }
+      }
+      lastAngle = angle;
+    }
+    window.requestAnimationFrame(frame);
+
+    /* ---------- popups and drawing ---------- */
 
     function el(tag, text, cls) {
       var n = document.createElement(tag);
@@ -81,6 +194,7 @@
 
     function draw(places) {
       layer.clearLayers();
+      targets = [];
       var bounds = [];
       var placed = 0;
       var missing = 0;
@@ -89,20 +203,29 @@
         if (!p.placed) { missing += 1; return; }
         placed += 1;
         var total = p.lost + p.found;
-        var t = tone(total);
+        var t = tone(p);
         var center = [p.lat, p.lng];
         var shape;
 
         if (p.outline && p.outline.length >= 3) {
-          shape = L.polygon(p.outline, { color: t.color, weight: 2, fillColor: t.fill, fillOpacity: 0.32 });
+          shape = L.polygon(p.outline, { color: t.color, weight: 2, fillColor: t.color, fillOpacity: 0.34 });
           p.outline.forEach(function (pt) { bounds.push(pt); });
         } else {
-          shape = L.circleMarker(center, { radius: 10, weight: 3, color: '#fff', fillColor: t.fill, fillOpacity: 1 });
+          shape = L.circleMarker(center, { radius: 10, weight: 3, color: '#fff', fillColor: t.color, fillOpacity: 1 });
           bounds.push(center);
         }
         shape.bindTooltip(p.name, { sticky: true, className: 'nxmap-tip' });
         shape.bindPopup(function () { return popupFor(p); });
         shape.addTo(layer);
+
+        // The ring the radar sets off when its beam passes this place.
+        var pingMarker = L.marker(center, {
+          interactive: false,
+          keyboard: false,
+          icon: L.divIcon({ className: '', html: '<span class="nxmap-ping nxmap-ping--' + t.key + '"></span>', iconSize: [44, 44], iconAnchor: [22, 22] })
+        }).addTo(layer);
+        var pingEl = pingMarker.getElement();
+        targets.push({ lat: p.lat, lng: p.lng, ring: pingEl ? pingEl.firstChild : null });
 
         if (total > 0) {
           L.marker(center, {
@@ -120,7 +243,7 @@
       }
       mapEl.hidden = false;
       if (!fitted && bounds.length) {
-        map.fitBounds(L.latLngBounds(bounds), { padding: [30, 30], maxZoom: 19 });
+        map.fitBounds(L.latLngBounds(bounds), { padding: [30, 30], maxZoom: SAT_NATIVE_ZOOM });
         fitted = true;
       }
       say(missing ? missing + ' place' + (missing === 1 ? ' is' : 's are') + ' not on the map yet.' : '');
@@ -135,7 +258,7 @@
         })
         .then(function (data) {
           var ok = draw(data.places || []);
-          if (ok) map.invalidateSize();
+          if (ok) { map.invalidateSize(); placeRadar(); }
         })
         .catch(function (err) { say(err.message); });
     }
