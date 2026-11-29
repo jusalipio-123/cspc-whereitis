@@ -11,6 +11,7 @@ process.env.TZ = 'Asia/Manila';
 const express = require('express');
 const path = require('path');
 const crypto = require('crypto');
+const helmet = require('helmet');
 const db = require('./db');
 
 const app = express();
@@ -22,12 +23,53 @@ app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 app.locals.icons = require('./views/partials/icons.js');
 
+// ---------------------------------------------------------------------
+// Browser security headers (Week 12 OWASP checklist).
+// A fresh nonce is generated per request and injected into inline scripts by
+// middleware/csrf.js, so the CSP stays strict without 'unsafe-inline' for JS.
+// Inline style attributes are still allowed because several card partials
+// set progress-bar widths from server data; those values are numeric only.
+// ---------------------------------------------------------------------
+app.use((req, res, next) => {
+  res.locals.cspNonce = crypto.randomBytes(16).toString('base64');
+  next();
+});
+app.use(helmet({
+  contentSecurityPolicy: {
+    useDefaults: false,
+    directives: {
+      defaultSrc: ["'self'"],
+      baseUri: ["'self'"],
+      objectSrc: ["'none'"],
+      frameAncestors: ["'none'"],
+      formAction: ["'self'"],
+      scriptSrc: ["'self'", (req, res) => `'nonce-${res.locals.cspNonce}'`],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
+      fontSrc: ["'self'", 'data:'],
+      connectSrc: ["'self'"],
+      upgradeInsecureRequests: [],
+    },
+  },
+  hsts: process.env.NODE_ENV === 'production'
+    ? { maxAge: 15552000, includeSubDomains: true, preload: true }
+    : false,
+  referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+  frameguard: { action: 'deny' },
+  crossOriginEmbedderPolicy: false,
+  crossOriginOpenerPolicy: false,
+}));
+
 // Date helpers for every view (Philippine Standard Time).
 const phTime = require('./lib/time');
 app.locals.fmtDate = phTime.fmtDate;
 app.locals.fmtDateTime = phTime.fmtDateTime;
 app.locals.todayISO = phTime.todayISO;
 app.locals.isoDate = phTime.isoDate;
+// Configurable holding period (env var was documented but previously unused).
+app.locals.holdingPeriodDays = Number(process.env.HOLDING_PERIOD_DAYS) > 0
+  ? Number(process.env.HOLDING_PERIOD_DAYS)
+  : 90;
 
 // ---------------------------------------------------------------------
 // Body parsing + static assets
@@ -47,6 +89,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use(require('./middleware/logger'));
 app.use(require('./middleware/flash'));
 app.use(require('./middleware/identity').optionalIdentity);
+app.use(require('./middleware/csrf').middleware); // must run after identity (cookie jar) and after body parsing
 app.use(require('./middleware/unread'));
 
 // Expose req.identity to every view, plus the current path for the nav's
@@ -61,8 +104,8 @@ app.use((req, res, next) => {
 // Same-origin guard for state-changing requests. Browsers send Origin on
 // form POSTs; a value from another host means a cross-site attempt to use
 // the visitor's cookie. Requests without Origin (curl, health checks,
-// server-to-server calls) are unaffected. This is defence in depth with
-// SameSite=Lax — a per-form CSRF token is still the stronger fix.
+// server-to-server calls) are unaffected. This is defence in depth behind
+// the per-form CSRF token issued by middleware/csrf.js.
 // ---------------------------------------------------------------------
 app.use((req, res, next) => {
   if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return next();
