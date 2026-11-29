@@ -90,9 +90,11 @@
                 </a> to file a claim.
               </p>
             <% } %>
-            <a class="btn btn--primary detail__cta" href="/claims/new?report=<%= report.reference_no %>">
-              This is mine &mdash; file a claim
-            </a>
+            <div class="detail__cta-bar">
+              <a class="btn btn--primary detail__cta" href="/claims/new?report=<%= report.reference_no %>">
+                <span class="detail__cta-label">This is mine<span class="detail__cta-sep"> &mdash; </span><span class="detail__cta-sub">file a claim</span></span>
+              </a>
+            </div>
           <% } %>
           <% if (_identity && _identity.userId === report.user_id) { %>
             <% if (report.status === 'open') { %>
@@ -110,10 +112,14 @@
                 <a href="/sign-in?next=<%= encodeURIComponent('/reports/' + report.reference_no) %>">Sign in</a> to contact the owner.
               </p>
             <% } else { %>
-              <form method="post" action="/messages/found" class="inline detail__cta">
-                <input type="hidden" name="report_reference" value="<%= report.reference_no %>">
-                <button class="btn btn--primary" type="submit">I found this</button>
-              </form>
+              <div class="detail__cta-bar">
+                <form method="post" action="/messages/found" class="inline detail__cta">
+                  <input type="hidden" name="report_reference" value="<%= report.reference_no %>">
+                  <button class="btn btn--primary" type="submit">
+                    <span class="detail__cta-label">I found this</span>
+                  </button>
+                </form>
+              </div>
             <% } %>
           <% } %>
           <% if (report.user_id && _identity && _identity.userId !== report.user_id) { %>
