@@ -12,7 +12,6 @@
   var kindLost = document.getElementById('kind-lost');
   var kindFound = document.getElementById('kind-found');
   var statusEl = document.getElementById('futura-hud-status');
-  var locationChipsEl = document.getElementById('futura-location-chips');
 
   function setStatus(msg) {
     if (statusEl) statusEl.textContent = msg;
@@ -35,29 +34,26 @@
     return false;
   }
 
-  // 1. Populate Quick-Location Chips from #location_id
-  if (locationSelect && locationChipsEl) {
-    var locOpts = Array.prototype.slice.call(locationSelect.options)
-      .filter(function (o) { return o.value && o.text.toLowerCase().indexOf('other') === -1; })
-      .slice(0, 7);
-
-    locOpts.forEach(function (opt) {
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'futura-chip';
-      btn.textContent = opt.text;
-      btn.addEventListener('click', function () {
-        locationSelect.value = opt.value;
-        locationSelect.dispatchEvent(new Event('change', { bubbles: true }));
-        Array.prototype.forEach.call(locationChipsEl.children, function (c) {
-          c.classList.remove('is-active');
-        });
-        btn.classList.add('is-active');
-        setStatus('Location set to "' + opt.text + '".');
-      });
-      locationChipsEl.appendChild(btn);
+  // 1. Lost / Found Toggle in HUD
+  var kindBtns = document.querySelectorAll('[data-futura-kind]');
+  function syncKindButtons() {
+    var current = (kindFound && kindFound.checked) ? 'found' : (kindLost && kindLost.checked ? 'lost' : '');
+    Array.prototype.forEach.call(kindBtns, function (b) {
+      b.classList.toggle('is-active', b.getAttribute('data-futura-kind') === current);
     });
   }
+  Array.prototype.forEach.call(kindBtns, function (btn) {
+    btn.addEventListener('click', function () {
+      var val = btn.getAttribute('data-futura-kind');
+      if (val === 'lost' && kindLost) kindLost.checked = true;
+      if (val === 'found' && kindFound) kindFound.checked = true;
+      syncKindButtons();
+      setStatus('Report type set to "' + (val === 'found' ? 'I found something' : 'I lost something') + '".');
+    });
+  });
+  if (kindLost) kindLost.addEventListener('change', syncKindButtons);
+  if (kindFound) kindFound.addEventListener('change', syncKindButtons);
+  syncKindButtons();
 
   // 2. Quick-Item Presets
   var presetBtns = document.querySelectorAll('[data-futura-preset]');
@@ -228,14 +224,22 @@
     });
   }
 
-  // 7. QR Smart Tag Pre-fill (?tag=...&item=...)
+  // 7. QR Smart Tag / Homepage Pre-fill (?tag=...&item=...&kind=...&title=...)
   var params = new URLSearchParams(window.location.search);
   var tagParam = params.get('tag');
   var itemParam = params.get('item');
+  var titleParam = params.get('title');
   if (tagParam && titleInput && !titleInput.value) {
     titleInput.value = itemParam || ('Tagged Item #' + tagParam);
     if (kindFound) kindFound.checked = true;
     if (dateInput && !dateInput.value) dateInput.value = new Date().toISOString().slice(0, 10);
-    setStatus('Smart Tag #' + tagParam + ' scanned! Select the location and submit.');
+    syncKindButtons();
+    setStatus('Smart Tag #' + tagParam + ' scanned! Fill in the remaining details and press Submit report.');
+  } else if (titleParam && titleInput && !titleInput.value) {
+    titleInput.value = titleParam;
+    titleInput.dispatchEvent(new Event('input', { bubbles: true }));
+    if (dateInput && !dateInput.value) dateInput.value = new Date().toISOString().slice(0, 10);
+    syncKindButtons();
+    setStatus('Pre-filled "' + titleParam + '". Review the form below and press Submit report when ready.');
   }
 })();
