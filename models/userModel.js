@@ -39,10 +39,20 @@ async function studentNoExists(studentNo) {
 
 async function findById(id) {
   const [rows] = await db.pool.query(
-    'SELECT id, student_no, full_name, email, role, contact_no, email_verified_at FROM users WHERE id = ?',
+    'SELECT id, student_no, full_name, email, role, contact_no, email_verified_at, avatar_url FROM users WHERE id = ?',
     [id]
   );
   return rows[0] || null;
+}
+
+// setAvatar: stores the path of the user's profile picture (null removes it).
+async function setAvatar(userId, url) {
+  await pool.execute('UPDATE users SET avatar_url = ? WHERE id = ?', [url || null, userId]);
+}
+
+async function getAvatar(userId) {
+  const [rows] = await pool.query('SELECT avatar_url FROM users WHERE id = ?', [userId]);
+  return rows[0] ? rows[0].avatar_url : null;
 }
 
 function legacyPinMatches(row, pin) {
@@ -245,6 +255,8 @@ async function markEmailVerified(userId) {
 }
 
 module.exports = {
+  setAvatar,
+  getAvatar,
   PUBLIC_ROLES,
   RESEND_COOLDOWN_MS,
   RESET_RESEND_COOLDOWN_MS,
