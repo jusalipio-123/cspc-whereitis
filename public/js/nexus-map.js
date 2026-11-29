@@ -121,34 +121,9 @@
       node.classList.add(cls);
     }
 
-    var tagLayer = L.layerGroup().addTo(map);
-
-    function showTag(t) {
-      if (t.tag) { tagLayer.removeLayer(t.tag); t.tag = null; }
-      window.clearTimeout(t.timer);
-      var box = document.createElement('div');
-      box.className = 'nxmap-tag nxmap-tag--' + t.key;
-      var nm = document.createElement('strong');
-      nm.textContent = t.name;
-      var sub = document.createElement('span');
-      sub.textContent = t.key === 'none'
-        ? 'Nothing open'
-        : (t.lost ? t.lost + ' lost' : '') + (t.lost && t.found ? ' \u00b7 ' : '') + (t.found ? t.found + ' found' : '');
-      box.appendChild(nm);
-      box.appendChild(sub);
-      t.tag = L.marker([t.lat, t.lng], {
-        interactive: false, keyboard: false, pane: 'tooltipPane', zIndexOffset: 1000,
-        icon: L.divIcon({ className: '', html: box, iconSize: [0, 0] })
-      }).addTo(tagLayer);
-      t.timer = window.setTimeout(function () {
-        if (t.tag) { tagLayer.removeLayer(t.tag); t.tag = null; }
-      }, 2200);
-    }
-
     function ping(t) {
       restart(t.ring, 'is-on');                                                       // glowing ring
       restart(t.shape && t.shape.getElement && t.shape.getElement(), 'nxmap-hit');    // the shape flashes
-      showTag(t);                                                                     // building name
     }
 
     function frame(now) {
@@ -224,8 +199,6 @@
 
     function draw(places) {
       layer.clearLayers();
-      targets.forEach(function (t) { window.clearTimeout(t.timer); });
-      tagLayer.clearLayers();
       targets = [];
       var bounds = [];
       var placed = 0;
@@ -262,7 +235,7 @@
           icon: L.divIcon({ className: '', html: '<span class="nxmap-ping nxmap-ping--' + t.key + '"></span>', iconSize: [72, 72], iconAnchor: [36, 36] })
         }).addTo(layer);
         var pingEl = pingMarker.getElement();
-        targets.push({ lat: p.lat, lng: p.lng, key: t.key, name: p.name, lost: p.lost, found: p.found, shape: shape, ring: pingEl ? pingEl.firstChild : null, tag: null, timer: null });
+        targets.push({ lat: p.lat, lng: p.lng, shape: shape, ring: pingEl ? pingEl.firstChild : null });
 
         if (total > 0) {
           L.marker(center, {
