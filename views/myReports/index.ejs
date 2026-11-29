@@ -17,7 +17,7 @@
     <div class="my-hero__who">
       <form method="post" action="/my-reports/avatar" enctype="multipart/form-data" class="avatar-edit" id="profile-photo" data-avatar-form>
         <div class="avatar-edit__pic">
-          <span class="my-hero__avatar" data-avatar-preview>
+          <span class="my-hero__avatar">
             <span class="my-hero__ini" aria-hidden="true"><%= _initials %></span>
             <% if (_avatar) { %><img src="<%= _avatar %>" alt="Your profile picture" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()"><% } %>
           </span>
@@ -27,12 +27,8 @@
             <input class="sr-only" type="file" name="photo" accept="image/*" data-avatar-input>
           </label>
         </div>
-        <div class="avatar-edit__bar" data-avatar-bar>
-          <button type="submit" class="btn btn--primary btn--sm" data-avatar-save>Save photo</button>
-          <button type="button" class="btn btn--ghost btn--sm" data-avatar-cancel>Cancel</button>
-        </div>
         <p class="avatar-edit__msg" data-avatar-msg role="status" hidden></p>
-        <noscript><style>.avatar-edit__bar{display:flex!important}</style></noscript>
+        <noscript><button type="submit" class="btn btn--primary btn--sm">Save photo</button></noscript>
       </form>
       <div>
         <p class="page-head__eyebrow">My Reports</p>
