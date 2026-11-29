@@ -24,3 +24,14 @@
   body:has(.detail__cta) .concierge-fab { bottom: 10.6rem; }
   body:has(.detail__cta) .concierge { bottom: 14.4rem; }
 }
+
+/* Unread badge on the Inbox item of the bottom bar */
+@media (max-width: 860px) {
+  .glass-dock a { position: relative; }
+  .glass-dock__badge {
+    position: absolute; top: 2px; left: 50%; margin-left: 6px; min-width: 18px; height: 18px; padding: 0 5px;
+    display: grid; place-items: center; border-radius: 99px; border: 2px solid var(--card, #fff);
+    background: var(--accent-red); color: var(--on-brand);
+    font: 800 .65rem/1 system-ui, sans-serif; font-style: normal;
+  }
+}
