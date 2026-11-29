@@ -1,0 +1,103 @@
+<!-- CSPC WhereITis — views/partials/qrStickerModal.ejs -->
+<!-- Digital QR Code Stickers Modal + In-App QR Scanner Modal -->
+<div class="qr-modal" data-qr-sticker-modal role="dialog" aria-modal="true" aria-labelledby="qr-sticker-modal-title" hidden>
+  <div class="qr-modal__backdrop" data-sticker-close></div>
+  <div class="qr-modal__dialog">
+    <div class="qr-modal__head">
+      <div>
+        <h2 class="qr-modal__title" id="qr-sticker-modal-title">Digital QR Code Stickers</h2>
+        <p class="qr-modal__sub">Print or reopen a sticker for your registered belonging or unclaimed lost or found report.</p>
+      </div>
+      <button class="qr-modal__close" type="button" data-sticker-close aria-label="Close sticker dialog">&times;</button>
+    </div>
+    <div class="sticker-card" data-sticker-card>
+      <div class="sticker-card__org">
+        <img class="sticker-card__seal" src="/img/logo.png" alt="CSPC seal"
+             onerror="this.onerror=null;this.src='/img/cspc-seal.jpg'">
+        <span>CSPC Campus Lost &amp; Found</span>
+      </div>
+      <h3 class="sticker-card__item" data-sticker-title>Registered Item</h3>
+      <p class="sticker-card__code" data-sticker-code>CSPC-LF-2026-00000</p>
+      <div class="sticker-card__qr-frame">
+        <img class="sticker-card__qr-img" data-sticker-qr src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="Scannable QR code" width="176" height="176">
+      </div>
+      <p class="sticker-card__cta">Scan with phone if found</p>
+      <p class="sticker-card__hint">Attach this sticker to your item to help a finder contact you.</p>
+    </div>
+    <div class="sticker-callouts">
+      <div class="sticker-callout sticker-callout--how">
+        <svg class="sticker-callout__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>
+        </svg>
+        <div>
+          <strong>How it works:</strong> A finder can scan the sticker to see safe item details and send you a message without seeing your private contact details.
+        </div>
+      </div>
+      <div class="sticker-callout sticker-callout--why">
+        <svg class="sticker-callout__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+        <div>
+          <strong>Why it's useful:</strong> Reopen or print a replacement sticker from your belongings vault whenever you need one.
+        </div>
+      </div>
+    </div>
+    <div class="qr-modal__actions">
+      <button class="btn btn--ghost" type="button" data-sticker-close>Close</button>
+      <button class="btn btn--ghost" type="button" data-sticker-open-scan>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="4" height="4" rx=".5"/><rect x="13" y="7" width="4" height="4" rx=".5"/><rect x="7" y="13" width="4" height="4" rx=".5"/><path d="M14 14h3v3h-3z"/>
+        </svg>
+        Scan QR Code
+      </button>
+      <button class="btn btn--primary" type="button" data-sticker-print>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>
+        </svg>
+        Print Sticker
+      </button>
+    </div>
+    <p class="qr-modal__tip">
+      Tip: this button is just for testing. A finder can skip it entirely and scan the sticker with their phone's own Camera app
+    </p>
+    <a class="qr-modal__sheet-link" data-sticker-print-link href="/qr/scan">Open printable sticker sheet &rarr;</a>
+  </div>
+</div>
+<div class="qr-modal" data-qr-scanner-modal role="dialog" aria-modal="true" aria-labelledby="qr-scanner-modal-title" hidden>
+  <div class="qr-modal__backdrop" data-scanner-close></div>
+  <div class="qr-modal__dialog">
+    <div class="qr-modal__head">
+      <div>
+        <h2 class="qr-modal__title" id="qr-scanner-modal-title">Scan QR Code</h2>
+        <p class="qr-modal__sub">Point your camera at a CSPC WhereITis sticker, upload a photo, or type a code below.</p>
+      </div>
+      <button class="qr-modal__close" type="button" data-scanner-close aria-label="Close QR scanner">&times;</button>
+    </div>
+    <div data-qr-scanner-root>
+      <div class="qr-scanner-stage">
+        <video class="qr-scanner-video" data-qr-video playsinline muted hidden></video>
+        <div class="qr-scanner-placeholder" data-qr-placeholder>
+          Tap <strong>Start Camera</strong> to scan a QR sticker live, or upload an image from your device.
+        </div>
+        <div class="qr-scanner-reticle" aria-hidden="true"></div>
+      </div>
+      <div class="qr-scanner-controls">
+        <button class="btn btn--primary" type="button" data-qr-start>Start Camera</button>
+        <button class="btn btn--ghost" type="button" data-qr-stop hidden>Stop Camera</button>
+        <label class="btn btn--ghost qr-file-label">
+          Upload QR Photo
+          <input class="qr-file-input" type="file" accept="image/*" data-qr-file>
+        </label>
+      </div>
+      <p class="qr-scanner-status" data-qr-status role="status" aria-live="polite" hidden></p>
+      <form class="qr-scanner-manual" data-qr-manual-form>
+        <label class="label" for="modal-qr-code-input">Or enter sticker / reference code</label>
+        <div class="qr-scanner-manual__row">
+          <input id="modal-qr-code-input" class="input" type="text" data-qr-manual-input
+                 placeholder="e.g. CSPC-LF-2026-5T3D8 or LF-2026-0001" autocomplete="off">
+          <button class="btn btn--primary" type="submit">Open</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>

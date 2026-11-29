@@ -1,0 +1,66 @@
+<!-- CSPC WhereITis — views/qr/sticker.ejs -->
+<%- include('../partials/head', { title: title }) %>
+<%- include('../partials/nav') %>
+<main id="main" class="container section" style="max-width:600px">
+  <%- include('../partials/flash') %>
+  <a href="<%= backHref %>" class="inbox__back">&larr; Back</a>
+  <div class="qr-modal__dialog" style="position:static;max-height:none;margin-top:.75rem">
+    <div class="qr-modal__head">
+      <div>
+        <h1 class="qr-modal__title" style="font-size:1.15rem">Digital QR Code Stickers</h1>
+        <p class="qr-modal__sub">Print or reopen a sticker for your registered belonging or unclaimed lost or found report.</p>
+      </div>
+    </div>
+    <div class="sticker-card">
+      <div class="sticker-card__org">
+        <img class="sticker-card__seal" src="/img/logo.png" alt="CSPC seal"
+             onerror="this.onerror=null;this.src='/img/cspc-seal.jpg'">
+        <span>CSPC Campus Lost &amp; Found</span>
+      </div>
+      <h2 class="sticker-card__item"><%= itemTitle %></h2>
+      <p class="sticker-card__code"><%= code %></p>
+      <div class="sticker-card__qr-frame">
+        <img class="sticker-card__qr-img" src="/qr/<%= encodeURIComponent(code) %>/image.svg" alt="QR code for <%= code %>" width="176" height="176">
+      </div>
+      <p class="sticker-card__cta">Scan with phone if found</p>
+      <p class="sticker-card__hint">Attach this sticker to your item to help a finder contact you.</p>
+    </div>
+    <div class="sticker-callouts">
+      <div class="sticker-callout sticker-callout--how">
+        <svg class="sticker-callout__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>
+        </svg>
+        <div>
+          <strong>How it works:</strong> A finder can scan the sticker to see safe item details and send you a message without seeing your private contact details.
+        </div>
+      </div>
+      <div class="sticker-callout sticker-callout--why">
+        <svg class="sticker-callout__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+        <div>
+          <strong>Why it's useful:</strong> Reopen or print a replacement sticker from your belongings vault whenever you need one.
+        </div>
+      </div>
+    </div>
+    <div class="qr-modal__actions">
+      <a class="btn btn--ghost" href="<%= backHref %>">Close</a>
+      <button class="btn btn--ghost" type="button" data-open-qr-scanner>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="4" height="4" rx=".5"/><rect x="13" y="7" width="4" height="4" rx=".5"/><rect x="7" y="13" width="4" height="4" rx=".5"/><path d="M14 14h3v3h-3z"/>
+        </svg>
+        Scan QR Code
+      </button>
+      <a class="btn btn--primary" href="/qr/<%= encodeURIComponent(code) %>/print">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>
+        </svg>
+        Print Sticker
+      </a>
+    </div>
+    <p class="qr-modal__tip">
+      Tip: this button is just for testing. A finder can skip it entirely and scan the sticker with their phone's own Camera app
+    </p>
+  </div>
+</main>
+<%- include('../partials/foot') %>

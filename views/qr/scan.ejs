@@ -1,0 +1,40 @@
+<!-- CSPC WhereITis — views/qr/scan.ejs -->
+<%- include('../partials/head', { title: title }) %>
+<%- include('../partials/nav') %>
+<main id="main" class="container section scan-landing">
+  <%- include('../partials/flash') %>
+  <section class="board-hero board-hero--all" style="margin-bottom:1.25rem">
+    <div>
+      <p class="page-head__eyebrow">QR Scanner</p>
+      <h1>Scan a WhereITis QR Sticker</h1>
+      <p>Point your camera at any CSPC Campus Lost &amp; Found sticker, upload a photo of a sticker, or enter the code printed below the QR square.</p>
+    </div>
+  </section>
+  <section class="belonging-panel" data-qr-scanner-page>
+    <div class="qr-scanner-stage">
+      <video class="qr-scanner-video" data-qr-video playsinline muted hidden></video>
+      <div class="qr-scanner-placeholder" data-qr-placeholder>
+        Tap <strong>Start Camera</strong> to scan live, or upload a photo of the QR sticker. A phone's built-in Camera app also works directly!
+      </div>
+      <div class="qr-scanner-reticle" aria-hidden="true"></div>
+    </div>
+    <div class="qr-scanner-controls">
+      <button class="btn btn--primary" type="button" data-qr-start>Start Camera</button>
+      <button class="btn btn--ghost" type="button" data-qr-stop hidden>Stop Camera</button>
+      <label class="btn btn--ghost qr-file-label">
+        Upload QR Photo
+        <input class="qr-file-input" type="file" accept="image/*" data-qr-file>
+      </label>
+    </div>
+    <p class="qr-scanner-status" data-qr-status role="status" aria-live="polite" hidden></p>
+    <form class="qr-scanner-manual" data-qr-manual-form>
+      <label class="label" for="page-qr-code-input">Or enter sticker / reference code</label>
+      <div class="qr-scanner-manual__row">
+        <input id="page-qr-code-input" class="input" type="text" data-qr-manual-input
+               placeholder="e.g. CSPC-LF-2026-5T3D8 or LF-2026-0001" autocomplete="off">
+        <button class="btn btn--primary" type="submit">Open</button>
+      </div>
+    </form>
+  </section>
+</main>
+<%- include('../partials/foot') %>s
