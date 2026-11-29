@@ -24,7 +24,10 @@
     if (!window.L) { say('The map could not load. Check your connection and refresh.'); return; }
     var L = window.L;
 
-    var map = L.map(mapEl, { maxZoom: 21, scrollWheelZoom: false });
+    // On a touch screen one finger must scroll the PAGE (a one-finger drag used to get trapped inside the map).
+    // Pinching with two fingers still zooms and pans the map.
+    var touchOnly = !!(window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches);
+    var map = L.map(mapEl, { maxZoom: 21, scrollWheelZoom: false, dragging: !touchOnly });
     var satellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
       maxZoom: 21, maxNativeZoom: SAT_NATIVE_ZOOM, attribution: 'Imagery &copy; Esri, Maxar, Earthstar Geographics'
     });

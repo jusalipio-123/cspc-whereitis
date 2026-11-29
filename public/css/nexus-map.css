@@ -1,6 +1,6 @@
 /* CSPC WhereITis — public Nexus campus map */
 .nxmap { display: flex; flex-direction: column; gap: .5rem; }
-.nxmap__map { height: min(68vh, 560px); min-height: 360px; border: 1px solid var(--border, rgba(0,0,0,.15)); border-radius: 12px; overflow: hidden; background: var(--bg, #eef1f5); }
+.nxmap__map { height: min(68vh, 560px); min-height: 360px; isolation: isolate; border: 1px solid var(--border, rgba(0,0,0,.15)); border-radius: 12px; overflow: hidden; background: var(--bg, #eef1f5); }
 .nxmap__status { margin: 0; min-height: 1.3em; font-size: .9rem; }
 .nxmap__legend { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: 0; padding: 0; list-style: none; font-size: .85rem; color: var(--muted, #667); }
 .nxmap__sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: .3rem; vertical-align: -1px; border: 2px solid; }
@@ -65,4 +65,64 @@ path.nxmap-pin.nxmap-hit { animation: nxmap-hit-pin 1.4s ease-out; }
 
 @media (prefers-reduced-motion: reduce) {
   .nxmap-ping.is-on, path.nxmap-hit { animation-duration: .01s; }
+}
+
+/* ================= Nexus on phones =================
+   Everything here sits inside a max-width query, so desktop is unchanged. */
+.nexus-body, .nexus-layout, .nexus-panel, .nexus-panel > * { min-width: 0; }
+.nxmap__toggle-wrap { margin-left: auto; }
+.nxmap__hint { display: none; margin: 0; font-size: .8rem; color: var(--muted, #667); }
+.nexus-lede__kbd { white-space: normal; }
+
+@media (max-width: 860px) {
+  /* 1fr columns grow to fit their widest child (a long <select> option, a long place name) and push the
+     page wider than the screen. minmax(0, 1fr) lets them shrink to the screen instead. */
+  .nexus .nexus-layout { grid-template-columns: minmax(0, 1fr) !important; gap: 1rem; }
+  .nexus .scan-form__filters { grid-template-columns: minmax(0, 1fr) !important; }
+  .nexus .nexus-body { padding-block: 1rem 1.5rem; }
+  .nexus .nexus-panel { padding: 1rem; border-radius: 16px !important; }
+  .nexus .nexus-panel--hero { margin-bottom: 1rem; }
+  .nexus .nexus-panel--pulse { margin-top: 1rem; padding-top: 1rem; }
+  .nexus .nexus-panel__head p { margin-bottom: .8rem; font-size: .88rem; }
+  .nexus .nexus-lede__kbd { display: none; }          /* keyboard shortcut means nothing on a touch screen */
+  .nexus .nexus-lede { font-size: .95rem; margin-bottom: 1rem; }
+  .nexus .nexus-panel--hero h1 { font-size: 1.75rem; }
+
+  /* Live readout: four tidy tiles, then the sweep time as a full-width row (no orphan tile) */
+  .nexus .nexus-hud { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
+  .nexus .nexus-hud > div { padding: .6rem .75rem; }
+  .nexus .nexus-hud dd { font-size: 1.35rem; line-height: 1.2; }
+  .nexus .nexus-hud > div:last-child {
+    grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: .75rem;
+  }
+  .nexus .nexus-hud > div:last-child dd { margin: 0; text-align: right; }
+
+  /* Map: a height that does not change when the browser's address bar slides in and out (svh), so the
+     map never re-centres or jumps while you scroll. Frosted blur removed behind it: it is expensive on
+     phones and made the tiles flicker. */
+  .nexus .nexus-panel--map { backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .nexus .nxmap__map { height: clamp(320px, 56vh, 480px); height: clamp(320px, 56svh, 480px); min-height: 0; border-radius: 14px; }
+  .nxmap .leaflet-control-layers, .nxmap .leaflet-bar a { -webkit-tap-highlight-color: transparent; }
+  .nxmap .leaflet-bar a { width: 36px; height: 36px; line-height: 36px; }
+
+  .nxmap__legend { gap: .35rem .9rem; font-size: .8rem; }
+  .nxmap__toggle-wrap { flex: 1 0 100%; margin-left: 0; }
+  .nxmap__toggle { width: 100%; margin: 0; min-height: 40px; font-size: .88rem; }
+
+  /* Scanner */
+  .nexus .scan-form__q { font-size: 16px; min-height: 88px; }          /* 16px stops iOS zooming the page on focus */
+  .nexus .scan-form__filters select { width: 100%; min-width: 0; max-width: 100%; font-size: 16px; min-height: 44px; text-overflow: ellipsis; }
+  .nexus .scan-form__actions .btn { width: 100%; min-height: 48px; }
+  .nexus .scan-hit { grid-template-columns: 64px minmax(0, 1fr); gap: .7rem; transform: none; will-change: auto; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .nexus .scan-hit img, .nexus .scan-hit__ph { width: 64px; height: 64px; }
+  .nexus .scan-hit h3, .nexus .scan-hit p { overflow-wrap: anywhere; }
+
+  /* Pulse */
+  .nexus .pulse a { grid-template-columns: auto minmax(0, 1fr); backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .nexus .pulse__meta { overflow-wrap: anywhere; }
+}
+
+/* Touch screens: one finger scrolls the page, two fingers move and zoom the map. */
+@media (hover: none) and (pointer: coarse) {
+  .nxmap__hint { display: block; }
 }
