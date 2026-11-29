@@ -2,7 +2,7 @@
 <%- include('../partials/head', { title: 'Nexus' }) %>
 <%- include('../partials/nav') %>
 <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
-<link rel="stylesheet" href="/css/nexus-map.css?v=3">
+<link rel="stylesheet" href="/css/nexus-map.css?v=4">
 
 <main id="main" class="nexus">
   <div class="container nexus-body">
@@ -132,7 +132,8 @@
   </div>
 </main>
 
+<script type="application/json" id="nxmap-data"><%- mapJson %></script>
 <script src="/vendor/leaflet/leaflet.js" defer></script>
-<script src="/js/nexus-map.js?v=3" defer></script>
+<script src="/js/nexus-map.js?v=4" defer></script>
 <script src="/js/nexus.js" defer></script>
 <%- include('../partials/foot') %>
