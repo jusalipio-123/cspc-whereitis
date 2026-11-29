@@ -54,7 +54,12 @@
       </div>
     </div>
     <div id="futura-photo-preview" class="futura-photo-preview" hidden></div>
-    <p id="futura-hud-status" class="futura-hud__status">Tap a quick preset or speak (English / Tagalog) to fill out the form in seconds.</p>
+    <p id="futura-hud-status" class="futura-hud__status">Choose Lost or Found, snap a photo, or tap a preset to fill the report below. Nothing is submitted until you press Submit report.</p>
+
+    <div class="futura-kind-row" role="group" aria-label="Report type">
+      <button type="button" class="futura-chip" data-futura-kind="lost">🔍 I lost something</button>
+      <button type="button" class="futura-chip" data-futura-kind="found">📍 I found something</button>
+    </div>
 
     <p class="futura-chips-label">Quick Item Presets</p>
     <div class="futura-chips">
@@ -66,9 +71,6 @@
       <button type="button" class="futura-chip" data-futura-preset data-title="Scientific Calculator" data-cats="calculator,electronic,school">🧮 Calculator</button>
       <button type="button" class="futura-chip" data-futura-preset data-title="Wireless Earbuds / Headphones" data-cats="earbud,headphone,audio,electronic">🎧 Earbuds</button>
     </div>
-
-    <p class="futura-chips-label">Quick Campus Locations</p>
-    <div id="futura-location-chips" class="futura-chips"></div>
 
     <div id="futura-live-matches" class="futura-live-matches" hidden>
       <p class="futura-chips-label">⚡ Live Possible Matches</p>
