@@ -18,6 +18,7 @@ const { requireIdentity } = require('../middleware/identity');
 const upload = require('../middleware/upload');
 const userModel = require('../models/userModel');
 const antispam = require('../lib/antispam');
+const quality = require('../lib/reportQuality');
 
 const MATCH_WINDOW_DAYS = Number(process.env.MATCH_WINDOW_DAYS) || 30;
 const MAX_TAGS = 3;
@@ -101,6 +102,12 @@ function validateReportFields(body, allTags, lookups) {
   )(body.title);
   values.title = titleResult.value;
   if (!titleResult.ok) errors.title = titleResult.error;
+  // Quality gate: only runs once the basic length rules pass, so a person
+  // never sees two different title errors at the same time.
+  if (titleResult.ok) {
+    const titleQuality = quality.checkTitle(titleResult.value);
+    if (!titleQuality.ok) errors.title = titleQuality.error;
+  }
 
   const descriptionResult = validate.compose(
     validate.required('Description'),
@@ -109,6 +116,10 @@ function validateReportFields(body, allTags, lookups) {
   )(body.description);
   values.description = descriptionResult.value;
   if (!descriptionResult.ok) errors.description = descriptionResult.error;
+  if (descriptionResult.ok) {
+    const descQuality = quality.checkDescription(descriptionResult.value);
+    if (!descQuality.ok) errors.description = descQuality.error;
+  }
 
   const occurredOnResult = validate.compose(
     validate.isIsoDate('Date'),
