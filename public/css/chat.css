@@ -417,3 +417,69 @@
 @media (prefers-reduced-motion: reduce) {
   .inbox-row, .inbox-tab, .inbox-switch, .inbox-switch span, .inbox__action { transition: none; }
 }
+
+/* =====================================================================
+   FIXES: inbox alignment (desktop) + full-screen messaging app (phone)
+   ===================================================================== */
+
+/* The global "main.container > ul { max-width: 72ch }" rule made the lists narrower than the tabs and the
+   email-alerts card. Inbox lists always fill the column. */
+main.inbox > .inbox-list,
+main.inbox > .convo-list { max-width: none; width: 100%; }
+
+/* Inbox icon in the glass header: the current-page state used a dark icon on a dark glass circle (invisible). */
+.site-header--glass .nav-icon[aria-current="page"] {
+  background: color-mix(in srgb, var(--brand) 22%, transparent) !important;
+  border-color: var(--brand) !important;
+  color: var(--brand);
+}
+
+/* Slightly tighter, calmer desktop inbox */
+.inbox-list, .convo-list { background: color-mix(in srgb, var(--card) 78%, transparent); backdrop-filter: blur(18px) saturate(1.4); -webkit-backdrop-filter: blur(18px) saturate(1.4); }
+.inbox-pref { background: color-mix(in srgb, var(--card) 78%, transparent); }
+
+/* ---------- Phone: the conversation is its own full-screen app ---------- */
+@media (max-width: 860px) {
+  html:has(.chat-page), body:has(.chat-page) { height: 100%; overflow: hidden; overscroll-behavior: none; }
+  body:has(.chat-page) {
+    padding: 0 !important; margin: 0;
+    background: var(--bg) !important; background-image: none !important;
+  }
+  /* No website chrome inside a conversation */
+  body:has(.chat-page) .site-header,
+  body:has(.chat-page) .site-footer,
+  body:has(.chat-page) .glass-dock,
+  body:has(.chat-page) .glass-ambient,
+  body:has(.chat-page) .scroll-progress,
+  body:has(.chat-page) .concierge-fab,
+  body:has(.chat-page) .concierge,
+  body:has(.chat-page) .skip-link,
+  body:has(.chat-page) .flash { display: none !important; }
+
+  /* Pinned to the *visible* area: --vvh / --vvtop are kept in sync with the keyboard by chat.js */
+  main.chat-page {
+    position: fixed !important; left: 0; right: 0; top: var(--vvtop, 0px);
+    height: var(--vvh, 100dvh); max-width: none; margin: 0; padding: 0 !important; z-index: 100;
+    display: flex; flex-direction: column; background: var(--bg);
+  }
+  .chat-page .chat {
+    flex: 1; min-height: 0; height: auto !important;
+    border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+    background: var(--bg) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+  }
+  .chat__header {
+    padding: calc(.6rem + env(safe-area-inset-top)) .8rem .6rem .5rem; gap: .65rem;
+    background: var(--card); border-bottom: 1px solid var(--border);
+  }
+  .chat__back { width: 44px; height: 44px; margin-right: -.2rem; }
+  .chat__back svg { width: 24px; height: 24px; }
+  .chat__header .avatar--lg { width: 40px; height: 40px; font-size: .85rem; }
+  .chat__log { padding: .75rem .7rem; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; background: var(--bg); }
+  .chat__composer {
+    padding: .5rem .6rem calc(.5rem + env(safe-area-inset-bottom));
+    background: var(--card); border-top: 1px solid var(--border);
+  }
+  .chat__hint { display: none; }
+  .chat__input { font-size: 16px; /* 16px stops iOS from zooming the page when the box is focused */ }
+  .msg__bubble { max-width: 82%; }
+}
