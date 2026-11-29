@@ -25,6 +25,7 @@ const userModel = require('../models/userModel');
 const reportModel = require('../models/reportModel');
 const claimModel = require('../models/claimModel');
 const bookmarkModel = require('../models/bookmarkModel');
+const belongingModel = require('../models/belongingModel');
 const hmac = require('../lib/hmac');
 const { requireIdentity } = require('../middleware/identity');
 const validate = require('../middleware/validate');

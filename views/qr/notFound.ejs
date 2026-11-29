@@ -1,0 +1,21 @@
+<!-- CSPC WhereITis — views/qr/notFound.ejs -->
+<%- include('../partials/head', { title: title }) %>
+<%- include('../partials/nav') %>
+<main id="main" class="container section" style="max-width:620px">
+  <%- include('../partials/flash') %>
+  <div class="empty-state">
+    <h1>QR sticker not found</h1>
+    <p>
+      <% if (code) { %>
+        We couldn't find an active belonging or public report matching <code><%= code %></code>.
+      <% } else { %>
+        That QR code does not match an active CSPC WhereITis sticker or report.
+      <% } %>
+    </p>
+    <div style="display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center;margin-top:1rem">
+      <a href="/qr/scan" class="btn btn--primary">Try Scanner Again</a>
+      <a href="/reports" class="btn btn--ghost">Browse Reports</a>
+    </div>
+  </div>
+</main>
+<%- include('../partials/foot') %>

@@ -1,0 +1,98 @@
+<!-- CSPC WhereITis — views/belongings/edit.ejs -->
+<%
+  const _errors = errors || {};
+  const _values = values || {};
+%>
+<%- include('../partials/head', { title: title }) %>
+<%- include('../partials/nav') %>
+<main id="main" class="container report-page">
+  <%- include('../partials/flash') %>
+  <section class="board-hero board-hero--all">
+    <div>
+      <p class="page-head__eyebrow"><%= belonging.tag_code %></p>
+      <h1>Edit Belonging</h1>
+      <p>Update details for your registered belonging. Your QR code sticker stays the same, so you never have to reprint unless you want a fresh copy.</p>
+    </div>
+  </section>
+  <div class="report-layout">
+    <form method="post" action="/belongings/<%= encodeURIComponent(belonging.tag_code) %>/edit" class="report-form" enctype="multipart/form-data" novalidate data-report-form>
+      <section class="form-section" aria-labelledby="sec-e-item">
+        <h2 id="sec-e-item" class="form-section__title"><span class="form-section__num" aria-hidden="true">1</span>Item information</h2>
+        <div class="field-row">
+          <div class="field">
+            <label for="title">Item name <span class="req" aria-hidden="true">*</span></label>
+            <input id="title" name="title" class="input" type="text" maxlength="120" required
+                   value="<%= _values.title || '' %>">
+            <% if (_errors.title) { %><p class="field-error"><%= _errors.title %></p><% } %>
+          </div>
+          <div class="field">
+            <label for="category_id">Category <span class="req" aria-hidden="true">*</span></label>
+            <select id="category_id" name="category_id" class="select" required>
+              <option value="">Select a category</option>
+              <%- include('../partials/lookupOptions', { kind: 'category', items: categories, selectedId: _values.category_id }) %>
+            </select>
+            <% if (_errors.category_id) { %><p class="field-error"><%= _errors.category_id %></p><% } %>
+            <%- include('../partials/specifyField', { forSelect: 'category_id', name: 'category_other', label: 'What kind of item is it?', placeholder: 'e.g. Graphing tablet, lab kit', value: _values.category_other, error: _errors.category_other, max: 60, show: !!(categories.find(function (c) { return c.is_other && String(c.id) === String(_values.category_id); })) }) %>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="brand_model">Brand / Model / Color</label>
+            <input id="brand_model" name="brand_model" class="input" type="text" maxlength="120"
+                   value="<%= _values.brand_model || '' %>">
+            <% if (_errors.brand_model) { %><p class="field-error"><%= _errors.brand_model %></p><% } %>
+          </div>
+          <div class="field">
+            <label for="serial_or_mark">Private serial / identifying mark</label>
+            <input id="serial_or_mark" name="serial_or_mark" class="input" type="text" maxlength="160"
+                   value="<%= _values.serial_or_mark || '' %>">
+            <% if (_errors.serial_or_mark) { %><p class="field-error"><%= _errors.serial_or_mark %></p><% } %>
+          </div>
+        </div>
+      </section>
+      <section class="form-section" aria-labelledby="sec-e-qr">
+        <h2 id="sec-e-qr" class="form-section__title"><span class="form-section__num" aria-hidden="true">2</span>Finder message &amp; photo</h2>
+        <div class="field">
+          <label for="public_note">Safe note for finders</label>
+          <textarea id="public_note" name="public_note" class="textarea" rows="3" maxlength="500"><%= _values.public_note || '' %></textarea>
+          <% if (_errors.public_note) { %><p class="field-error"><%= _errors.public_note %></p><% } %>
+        </div>
+        <% if (belonging.photo_url) { %>
+          <div class="field">
+            <img src="<%= belonging.photo_url %>" alt="<%= belonging.title %>" style="max-height:180px;border-radius:12px;border:1px solid var(--border);margin-bottom:.5rem">
+            <label class="check">
+              <input type="checkbox" name="remove_photo" value="1">
+              <span>Remove current photo</span>
+            </label>
+          </div>
+        <% } %>
+        <div class="field">
+          <label for="photo"><%= belonging.photo_url ? 'Replace photo' : 'Upload photo' %> <span class="optional">(optional)</span></label>
+          <input id="photo" name="photo" class="input" type="file" accept="image/jpeg,image/png,image/gif,image/webp" data-photo-file>
+          <% if (_errors.photo) { %><p class="field-error"><%= _errors.photo %></p><% } %>
+          <div class="photo-preview" data-photo-preview hidden>
+            <img alt="Preview of belonging photo" data-photo-img>
+            <p class="field-hint" data-photo-msg hidden>We couldn't load that image. Choose a different file.</p>
+          </div>
+        </div>
+        <div class="field">
+          <label class="check">
+            <input type="checkbox" name="show_photo_public" value="1" <%= _values.show_photo_public ? 'checked' : '' %>>
+            <span>Show this photo on the QR scan page</span>
+          </label>
+        </div>
+      </section>
+      <div class="form-actions form-actions--bar">
+        <button type="submit" class="btn btn--primary" data-submit>Save changes</button>
+        <a href="/belongings/<%= encodeURIComponent(belonging.tag_code) %>" class="btn btn--ghost">Cancel</a>
+      </div>
+    </form>
+    <aside class="report-aside">
+      <div class="card aside-card">
+        <h2>QR Sticker unchanged</h2>
+        <p class="muted">Code <code><%= belonging.tag_code %></code> stays permanently linked to this item even after editing details.</p>
+      </div>
+    </aside>
+  </div>
+</main>
+<%- include('../partials/foot') %>
