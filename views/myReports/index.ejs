@@ -15,7 +15,7 @@
 
   <header class="my-hero card">
     <div class="my-hero__who">
-      <form method="post" action="/my-reports/avatar" enctype="multipart/form-data" class="avatar-edit" id="profile-photo" data-avatar-form>
+      <form method="post" action="/my-reports/avatar" enctype="multipart/form-data" class="avatar-edit" id="profile-photo" data-avatar-form<%- _avatar ? ' data-has-photo="1"' : '' %>>
         <div class="avatar-edit__pic">
           <span class="my-hero__avatar">
             <span class="my-hero__ini" aria-hidden="true"><%= _initials %></span>
@@ -30,11 +30,11 @@
         <p class="avatar-edit__msg" data-avatar-msg role="status" hidden></p>
         <noscript><button type="submit" class="btn btn--primary btn--sm">Save photo</button></noscript>
       </form>
+      <% if (_avatar) { %><form method="post" action="/my-reports/avatar/remove" data-confirm="Remove your profile picture?" data-avatar-remove-form hidden></form><% } %>
       <div>
         <p class="page-head__eyebrow">My Reports</p>
         <h1 class="my-hero__name"><%= _name %></h1>
-        <div class="my-hero__sub muted">Student no. <%= identity.studentNo %><% if (_avatar) { %> &middot;
-          <form method="post" action="/my-reports/avatar/remove" class="inline" data-confirm="Remove your profile picture?"><button type="submit" class="avatar-edit__remove">Remove photo</button></form><% } %></div>
+        <div class="my-hero__sub muted">Student no. <%= identity.studentNo %></div>
       </div>
     </div>
     <div class="my-hero__actions">
@@ -133,5 +133,5 @@
   </section>
 </main>
 
-<script src="/js/avatar.js?v=3" defer></script>
+<script src="/js/avatar.js?v=4" defer></script>
 <%- include('../partials/foot') %>
