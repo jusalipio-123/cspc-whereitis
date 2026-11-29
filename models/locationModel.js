@@ -152,7 +152,36 @@ async function mapPlaces() {
   return [...places.values()];
 }
 
+// listForMap: every location (public or not) for the admin map tool, with the map columns decoded.
+async function listForMap() {
+  const [rows] = await pool.execute(
+    'SELECT id, name, zone, is_public, is_other, parent_id, lat, lng, outline FROM locations ORDER BY is_other ASC, zone ASC, name ASC'
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    name: r.name,
+    zone: r.zone,
+    is_public: !!r.is_public,
+    is_other: !!r.is_other,
+    parent_id: r.parent_id || null,
+    lat: r.lat === null || r.lat === undefined ? null : Number(r.lat),
+    lng: r.lng === null || r.lng === undefined ? null : Number(r.lng),
+    outline: parseOutline(r.outline),
+  }));
+}
+
+// update: admin edit of name / zone / visibility. UNIQUE(name) throws errno 1062 on a duplicate.
+// The "Other (please specify)" row is a system row and is never edited here.
+async function update(id, data) {
+  const [result] = await pool.execute(
+    'UPDATE locations SET name = ?, zone = ?, is_public = ? WHERE id = ? AND is_other = 0',
+    [data.name, data.zone || null, data.is_public ? 1 : 0, id]
+  );
+  return result.affectedRows > 0;
+}
+
 module.exports = {
   list, listPublic, findBySlug, findById, create,
   setPlacement, clearPlacement, setParent, mapPlaces, parseOutline,
+  listForMap, update,
 };

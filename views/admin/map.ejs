@@ -1,0 +1,46 @@
+<!-- CSPC WhereITis — views/admin/map.ejs — admin-only campus map editor -->
+<%- include('../partials/adminOpen', { title: 'Campus map', active: 'map' }) %>
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="/css/admin-map.css?v=1">
+
+  <h1>Campus map</h1>
+  <p class="muted">
+    Mark where each building and outdoor place is. Pick a place, then trace its roof on the map
+    (or drop a single pin for small spots like gates). The public Nexus map reads these positions;
+    only administrators can change them here.
+  </p>
+
+  <div class="mapadm" data-map-admin>
+    <div class="mapadm__stage">
+      <div id="mapadm-map" class="mapadm__map" role="application" aria-label="Campus map editor"></div>
+      <p class="mapadm__status" data-status aria-live="polite">Loading the map&hellip;</p>
+    </div>
+
+    <aside class="mapadm__panel" aria-label="Places">
+      <div data-list-view>
+        <div class="mapadm__progress">
+          <p><strong data-progress>&nbsp;</strong></p>
+          <div class="mapadm__bar" aria-hidden="true"><span data-bar></span></div>
+          <button type="button" class="btn btn--ghost btn--sm" data-fit>Zoom to placed places</button>
+        </div>
+        <label class="visually-hidden" for="mapadm-search">Search places</label>
+        <input id="mapadm-search" class="input" type="search" placeholder="Search places or rooms" autocomplete="off" data-search>
+        <div class="mapadm__seg" role="group" aria-label="Show">
+          <button type="button" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" data-filter="unplaced" aria-pressed="false">Not placed</button>
+          <button type="button" data-filter="placed" aria-pressed="false">Placed</button>
+        </div>
+        <ul class="mapadm__list" data-list></ul>
+        <p class="muted mapadm__hint">
+          Hallways, comfort rooms and similar spots do not have one position. Leave them unplaced.
+        </p>
+      </div>
+      <div data-detail-view hidden></div>
+    </aside>
+  </div>
+
+  <noscript><p class="muted">The map editor needs JavaScript.</p></noscript>
+  <script src="/vendor/leaflet/leaflet.js" defer></script>
+  <script src="/js/admin-map.js?v=1" defer></script>
+
+<%- include('../partials/adminClose') %>
