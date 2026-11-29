@@ -42,6 +42,10 @@
   <div class="report-layout">
     <form method="post" action="/reports" class="report-form" enctype="multipart/form-data" novalidate data-report-form>
 
+       <% if (values.from_belonging) { %>
+        <input type="hidden" name="from_belonging" value="<%= values.from_belonging %>">
+      <% } %>
+
       <!-- 1 · Type -->
       <section class="form-section" aria-labelledby="sec-kind">
         <h2 id="sec-kind" class="form-section__title"><span class="form-section__num" aria-hidden="true">1</span>What would you like to report?</h2>

@@ -1,0 +1,147 @@
+<!-- CSPC WhereITis — views/belongings/detail.ejs -->
+<%
+  const _alerts = Array.isArray(alerts) ? alerts : [];
+%>
+<%- include('../partials/head', { title: title }) %>
+<%- include('../partials/nav') %>
+<main id="main" class="container section">
+  <%- include('../partials/flash') %>
+  <% if (openStickerOnLoad) { %>
+    <div hidden data-auto-sticker-code="<%= belonging.tag_code %>" data-auto-sticker-title="<%= belonging.title %>"></div>
+  <% } %>
+  <div class="vault-hero">
+    <div>
+      <a href="/belongings" class="inbox__back">&larr; Back to Belongings Vault</a>
+      <div style="display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;margin-top:.35rem">
+        <span class="status-pill <%= belonging.status === 'lost' ? 'status-pill--lost' : 'status-pill--safe' %>">
+          <%= belonging.status === 'lost' ? 'Marked lost' : 'Safe' %>
+        </span>
+        <span class="belonging-card__code" style="margin:0"><%= belonging.tag_code %></span>
+      </div>
+      <h1 style="margin:.45rem 0 .25rem"><%= belonging.title %></h1>
+      <p class="muted" style="margin:0"><%= belonging.category_name %><% if (belonging.brand_model) { %> &middot; <%= belonging.brand_model %><% } %></p>
+    </div>
+    <div class="vault-hero__actions">
+      <a href="/qr/<%= encodeURIComponent(belonging.tag_code) %>/sticker"
+         class="btn btn--primary"
+         data-open-sticker
+         data-sticker-code="<%= belonging.tag_code %>"
+         data-sticker-title="<%= belonging.title %>">Open QR Sticker</a>
+      <a href="/belongings/<%= encodeURIComponent(belonging.tag_code) %>/edit" class="btn btn--ghost">Edit</a>
+    </div>
+  </div>
+  <div class="belonging-layout">
+    <div>
+      <section class="belonging-panel">
+        <h2 style="margin-top:0">Item Details</h2>
+        <% if (belonging.photo_url) { %>
+          <div style="margin-bottom:1rem">
+            <img src="<%= belonging.photo_url %>" alt="<%= belonging.title %>" style="max-height:260px;border-radius:14px;border:1px solid var(--border)">
+            <p class="field-hint" style="margin-top:.35rem">
+              <%= belonging.show_photo_public ? 'Photo is visible to finders who scan your sticker.' : 'Photo is kept private in your vault.' %>
+            </p>
+          </div>
+        <% } %>
+        <dl class="belonging-specs">
+          <div>
+            <dt>Tracking code</dt>
+            <dd><code><%= belonging.tag_code %></code></dd>
+          </div>
+          <div>
+            <dt>Category</dt>
+            <dd><%= belonging.category_name %></dd>
+          </div>
+          <div>
+            <dt>Brand / Model</dt>
+            <dd><%= belonging.brand_model || 'Not specified' %></dd>
+          </div>
+          <div>
+            <dt>Private serial / mark</dt>
+            <dd><%= belonging.serial_or_mark || 'None recorded' %></dd>
+          </div>
+        </dl>
+        <% if (belonging.public_note) { %>
+          <div style="margin-top:1rem;padding-top:.85rem;border-top:1px solid var(--border)">
+            <strong style="font-size:.86rem">Safe note shown to finders</strong>
+            <p style="margin:.3rem 0 0;color:var(--muted)"><%= belonging.public_note %></p>
+          </div>
+        <% } %>
+        <div style="display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.15rem;padding-top:1rem;border-top:1px solid var(--border)">
+          <form method="post" action="/belongings/<%= encodeURIComponent(belonging.tag_code) %>/status" class="inline">
+            <input type="hidden" name="status" value="<%= belonging.status === 'lost' ? 'safe' : 'lost' %>">
+            <button type="submit" class="btn btn--ghost">
+              <%= belonging.status === 'lost' ? 'Mark as Safe' : 'Mark as Lost' %>
+            </button>
+          </form>
+          <% if (belonging.linked_report_ref) { %>
+            <a href="/reports/<%= encodeURIComponent(belonging.linked_report_ref) %>" class="btn btn--ghost">
+              View Lost Report (<%= belonging.linked_report_ref %>)
+            </a>
+          <% } else { %>
+            <a href="/reports/new?kind=lost&from_belonging=<%= encodeURIComponent(belonging.tag_code) %>" class="btn btn--ghost">
+              File Lost Report for This Item
+            </a>
+          <% } %>
+          <a href="/qr/<%= encodeURIComponent(belonging.tag_code) %>" class="btn btn--ghost">Preview Scan Page</a>
+          <form method="post" action="/belongings/<%= encodeURIComponent(belonging.tag_code) %>/delete" class="inline"
+                onsubmit="return confirm('Remove this belonging and deactivate its QR sticker?');">
+            <button type="submit" class="btn btn--ghost" style="color:var(--lost, #b42318)">Remove</button>
+          </form>
+        </div>
+      </section>
+      <section class="belonging-panel" id="alerts" style="margin-top:1.1rem">
+        <h2 style="margin-top:0">Finder Scan Messages (<%= _alerts.length %>)</h2>
+        <p class="muted" style="margin-top:0">Messages sent by anyone who scans your QR sticker appear here.</p>
+        <% if (_alerts.length === 0) { %>
+          <div class="empty-state" style="margin-top:.75rem">
+            <h3>No scan messages yet</h3>
+            <p>When someone scans your sticker and sends a message, you'll be notified in your Inbox and see the details here.</p>
+          </div>
+        <% } else { %>
+          <ul class="alert-list">
+            <% _alerts.forEach(function (a) { %>
+              <li class="alert-item<%= a.is_read ? '' : ' is-unread' %>">
+                <div class="alert-item__head">
+                  <strong><%= a.finder_name || a.sender_full_name || 'Campus finder' %></strong>
+                  <time datetime="<%= new Date(a.created_at).toISOString() %>"><%= fmtDateTime(a.created_at) %></time>
+                </div>
+                <p class="alert-item__body"><%= a.message %></p>
+                <% if (a.found_location || a.finder_contact) { %>
+                  <p class="alert-item__meta">
+                    <% if (a.found_location) { %>Found at: <strong><%= a.found_location %></strong><% } %>
+                    <% if (a.found_location && a.finder_contact) { %> &middot; <% } %>
+                    <% if (a.finder_contact) { %>Reply contact: <strong><%= a.finder_contact %></strong><% } %>
+                  </p>
+                <% } %>
+              </li>
+            <% }); %>
+          </ul>
+        <% } %>
+      </section>
+    </div>
+    <aside>
+      <div class="sticker-card">
+        <div class="sticker-card__org">
+          <img class="sticker-card__seal" src="/img/logo.png" alt="CSPC seal"
+               onerror="this.onerror=null;this.src='/img/cspc-seal.jpg'">
+          <span>CSPC Campus Lost &amp; Found</span>
+        </div>
+        <h3 class="sticker-card__item"><%= belonging.title %></h3>
+        <p class="sticker-card__code"><%= belonging.tag_code %></p>
+        <div class="sticker-card__qr-frame">
+          <img class="sticker-card__qr-img" src="/qr/<%= encodeURIComponent(belonging.tag_code) %>/image.svg" alt="QR code for <%= belonging.tag_code %>" width="176" height="176">
+        </div>
+        <p class="sticker-card__cta">Scan with phone if found</p>
+        <p class="sticker-card__hint">Attach this sticker to your item to help a finder contact you.</p>
+      </div>
+      <div style="display:grid;gap:.5rem;margin-top:.85rem">
+        <button type="button" class="btn btn--primary"
+                data-open-sticker
+                data-sticker-code="<%= belonging.tag_code %>"
+                data-sticker-title="<%= belonging.title %>">Open Sticker Modal / Print</button>
+        <a href="/qr/<%= encodeURIComponent(belonging.tag_code) %>/print" class="btn btn--ghost" target="_blank" rel="noopener">Open Printable Sheet</a>
+      </div>
+    </aside>
+  </div>
+</main>
+<%- include('../partials/foot') %>

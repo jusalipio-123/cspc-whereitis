@@ -1,0 +1,130 @@
+<!-- CSPC WhereITis — views/belongings/index.ejs -->
+<%
+  const _belongings = Array.isArray(belongings) ? belongings : [];
+  const _unclaimed = Array.isArray(unclaimedReports) ? unclaimedReports : [];
+  const safeCount = _belongings.filter(function (b) { return b.status === 'safe'; }).length;
+  const lostCount = _belongings.filter(function (b) { return b.status === 'lost'; }).length;
+  const unreadAlerts = _belongings.reduce(function (sum, b) { return sum + Number(b.unread_alerts || 0); }, 0);
+%>
+<%- include('../partials/head', { title: title }) %>
+<%- include('../partials/nav') %>
+<main id="main" class="container section">
+  <%- include('../partials/flash') %>
+  <% if (typeof autoSticker !== 'undefined' && autoSticker && autoSticker.code) { %>
+    <div hidden data-auto-sticker-code="<%= autoSticker.code %>" data-auto-sticker-title="<%= autoSticker.title %>"></div>
+  <% } %>
+  <div class="vault-hero">
+    <div>
+      <p class="page-head__eyebrow">Belongings vault</p>
+      <h1 style="margin:0 0 .35rem">Registered Belongings &amp; QR Stickers</h1>
+      <p class="muted" style="margin:0;max-width:60ch">
+        Register valuable campus items ahead of time to get printable Digital QR Code Stickers. Reopen or reprint a replacement sticker anytime.
+      </p>
+    </div>
+    <div class="vault-hero__actions">
+      <button type="button" class="btn btn--ghost" data-open-qr-scanner>Scan QR Code</button>
+      <a href="/belongings/new" class="btn btn--primary">Register Belonging</a>
+    </div>
+  </div>
+  <div class="vault-stats" aria-label="Belongings summary">
+    <div class="vault-stat">
+      <div class="vault-stat__label">Registered items</div>
+      <div class="vault-stat__value"><%= _belongings.length %></div>
+    </div>
+    <div class="vault-stat">
+      <div class="vault-stat__label">Safe with you</div>
+      <div class="vault-stat__value"><%= safeCount %></div>
+    </div>
+    <div class="vault-stat">
+      <div class="vault-stat__label">Marked lost</div>
+      <div class="vault-stat__value"><%= lostCount %></div>
+    </div>
+    <div class="vault-stat">
+      <div class="vault-stat__label">Unread scan alerts</div>
+      <div class="vault-stat__value"><%= unreadAlerts %></div>
+    </div>
+  </div>
+  <% if (_belongings.length === 0) { %>
+    <div class="empty-state">
+      <h3>Your belongings vault is empty</h3>
+      <p>Register your laptop, tablet, ID, calculator, keys, or water bottle to generate a scannable QR sticker before anything goes missing.</p>
+      <a href="/belongings/new" class="btn btn--primary">Register Belonging</a>
+    </div>
+  <% } else { %>
+    <div class="vault-grid">
+      <% _belongings.forEach(function (b) { %>
+        <article class="belonging-card">
+          <div>
+            <div class="belonging-card__top">
+              <div>
+                <span class="status-pill <%= b.status === 'lost' ? 'status-pill--lost' : 'status-pill--safe' %>">
+                  <%= b.status === 'lost' ? 'Marked lost' : 'Safe' %>
+                </span>
+                <% if (Number(b.unread_alerts || 0) > 0) { %>
+                  <span class="status-pill status-pill--alert"><%= b.unread_alerts %> new scan<%= Number(b.unread_alerts) === 1 ? '' : 's' %></span>
+                <% } %>
+                <span class="belonging-card__code"><%= b.tag_code %></span>
+              </div>
+              <img class="belonging-card__qr-mini" src="/qr/<%= encodeURIComponent(b.tag_code) %>/image.svg" alt="QR preview for <%= b.tag_code %>" width="56" height="56">
+            </div>
+            <h2 class="belonging-card__title">
+              <a href="/belongings/<%= encodeURIComponent(b.tag_code) %>"><%= b.title %></a>
+            </h2>
+            <p class="belonging-card__meta">
+              <%= b.category_name %><% if (b.brand_model) { %> &middot; <%= b.brand_model %><% } %>
+            </p>
+            <% if (b.linked_report_ref) { %>
+              <p class="belonging-card__meta" style="margin-top:.3rem">
+                Linked report: <a href="/reports/<%= encodeURIComponent(b.linked_report_ref) %>"><%= b.linked_report_ref %></a>
+              </p>
+            <% } %>
+          </div>
+          <div class="belonging-card__actions">
+            <a href="/qr/<%= encodeURIComponent(b.tag_code) %>/sticker"
+               class="btn btn--primary"
+               data-open-sticker
+               data-sticker-code="<%= b.tag_code %>"
+               data-sticker-title="<%= b.title %>">QR Sticker</a>
+            <a href="/belongings/<%= encodeURIComponent(b.tag_code) %>" class="btn btn--ghost">Manage</a>
+          </div>
+        </article>
+      <% }); %>
+    </div>
+  <% } %>
+  <% if (_unclaimed.length > 0) { %>
+    <section style="margin-top:var(--s-5)">
+      <div class="section-header">
+        <h2>Stickers for unclaimed reports</h2>
+        <a href="/my-reports" class="btn btn--ghost">View My Reports</a>
+      </div>
+      <div class="vault-grid">
+        <% _unclaimed.forEach(function (r) { %>
+          <article class="belonging-card">
+            <div>
+              <div class="belonging-card__top">
+                <div>
+                  <span class="kind-badge kind-badge--<%= r.kind %>"><%= r.kind === 'lost' ? 'Lost report' : 'Found report' %></span>
+                  <span class="belonging-card__code"><%= r.reference_no %></span>
+                </div>
+                <img class="belonging-card__qr-mini" src="/qr/<%= encodeURIComponent(r.reference_no) %>/image.svg" alt="QR preview for <%= r.reference_no %>" width="56" height="56">
+              </div>
+              <h3 class="belonging-card__title">
+                <a href="/reports/<%= encodeURIComponent(r.reference_no) %>"><%= r.title %></a>
+              </h3>
+              <p class="belonging-card__meta"><%= r.category_name %> &middot; <%= r.location_name %></p>
+            </div>
+            <div class="belonging-card__actions">
+              <a href="/qr/<%= encodeURIComponent(r.reference_no) %>/sticker"
+                 class="btn btn--primary"
+                 data-open-sticker
+                 data-sticker-code="<%= r.reference_no %>"
+                 data-sticker-title="<%= r.title %>">QR Sticker</a>
+              <a href="/reports/<%= encodeURIComponent(r.reference_no) %>" class="btn btn--ghost">Open report</a>
+            </div>
+          </article>
+        <% }); %>
+      </div>
+    </section>
+  <% } %>
+</main>
+<%- include('../partials/foot') %>

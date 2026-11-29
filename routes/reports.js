@@ -20,6 +20,8 @@ const userModel = require('../models/userModel');
 const antispam = require('../lib/antispam');
 const captcha = require('../lib/captcha');
 const quality = require('../lib/reportQuality');
+const belongingModel = require('../models/belongingModel');
+const qr = require('../lib/qr');
 
 const MATCH_WINDOW_DAYS = Number(process.env.MATCH_WINDOW_DAYS) || 30;
 const MAX_TAGS = 3;
@@ -288,18 +290,36 @@ router.get('/new', async (req, res, next) => {
       tagModel.listAll(),
     ]);
 
+    const prefillValues = {
+      kind: req.query.kind === 'found' ? 'found' : req.query.kind === 'lost' ? 'lost' : '',
+      category_id: req.query.category_id || '',
+      location_id: req.query.location_id || '',
+    };
+
+    const fromBelongingCode = qr.normalizeCode(req.query.from_belonging);
+    if (fromBelongingCode) {
+      const belonging = await belongingModel.findByCode(fromBelongingCode);
+      if (belonging && belonging.user_id === req.identity.userId) {
+        prefillValues.kind = 'lost';
+        prefillValues.title = belonging.title;
+        prefillValues.category_id = String(belonging.category_id);
+        prefillValues.category_other = belonging.category_other || '';
+        const parts = [];
+        if (belonging.brand_model) parts.push('Brand/Model: ' + belonging.brand_model + '.');
+        if (belonging.public_note) parts.push(belonging.public_note);
+        parts.push('Registered QR sticker code: ' + belonging.tag_code + '.');
+        prefillValues.description = parts.join(' ');
+        prefillValues.from_belonging = belonging.tag_code;
+      }
+    }
+
     res.render('reports/new', {
       title: 'Report an item',
       categories,
       locations,
       allTags,
       selectedTagIds: [],
-      values: {
-        kind: req.query.kind === 'found' ? 'found' : req.query.kind === 'lost' ? 'lost' : '',
-        // Prefill from the Lost board's "I found this" button.
-        category_id: req.query.category_id || '',
-        location_id: req.query.location_id || '',
-      },
+     values: prefillValues,
       errors: {},
     });
   } catch (err) {
@@ -428,7 +448,10 @@ router.post('/', requireIdentity, upload.parsePhoto, async (req, res, next) => {
     const photoErr = upload.checkPhoto(req);
     if (photoErr) { errors.photo_url = photoErr; ok = false; }
 
+    const fromBelongingCode = qr.normalizeCode(req.body.from_belonging);
+
     if (!ok) {
+       if (fromBelongingCode) values.from_belonging = fromBelongingCode;
       return res.status(422).render('reports/new', {
         title: 'Report an item',
         categories,
@@ -456,6 +479,11 @@ router.post('/', requireIdentity, upload.parsePhoto, async (req, res, next) => {
       hide_details: values.protect_details,
       verification_question: values.verification_question || null,
     });
+    
+     if (fromBelongingCode && values.kind === 'lost') {
+      await belongingModel.linkReport(fromBelongingCode, req.identity.userId, created.id).catch(() => {});
+    }
+
 
     // 303 (not 302/307) guarantees the browser follows up with a GET, so
     // a page refresh cannot resubmit the form (Post/Redirect/Get).
