@@ -26,11 +26,6 @@
 
 <main id="main" class="container reports-page reports-page--<%= mode %>">
   <%- include('../partials/flash') %>
-  <nav class="mode-switch" aria-label="Report type">
-    <a href="/reports"<%- mode === 'all' ? ' aria-current="page"' : '' %>>All</a>
-    <a href="/reports?kind=lost"<%- mode === 'lost' ? ' aria-current="page"' : '' %>>Lost</a>
-    <a href="/reports?kind=found"<%- mode === 'found' ? ' aria-current="page"' : '' %>>Found</a>
-  </nav>
   <%- include('list-' + mode, { urlWith: urlWith, fmtDate: fmtDate, daysAgo: daysAgo, _allTags: _allTags }) %>
 </main>
 
