@@ -80,77 +80,15 @@
     });
   }
 
-  var openPicker = null;      // the <li class="msg"> whose picker is showing
-  var openedAt = 0;           // when it opened (to ignore the tail of the same long-press)
-  var LONG_PRESS_MS = 450;
-
-  function closePicker() {
-    if (!openPicker) return;
-    var p = openPicker.querySelector('.msg__picker');
-    if (p) p.hidden = true;
-    openPicker.classList.remove('msg--pick-below');
-    openPicker = null;
-  }
-
-  function showPicker(li) {
-    if (openPicker === li) return;
-    closePicker();
-    var p = li.querySelector('.msg__picker');
-    if (!p) return;
-    // Near the top of the scroll area there is no room above the bubble: open it below instead.
-    li.classList.toggle('msg--pick-below', li.offsetTop - log.scrollTop < 64);
-    p.hidden = false;
-    openPicker = li;
-    openedAt = Date.now();
-  }
-
-  // Laptop: right-click a message.
-  log.addEventListener('contextmenu', function (e) {
-    var bubble = e.target.closest ? e.target.closest('.msg__bubble') : null;
-    if (!bubble) return;
-    e.preventDefault();
-    showPicker(bubble.closest('.msg'));
-  });
-
-  // Phone: long-press a message (finger held still for LONG_PRESS_MS).
-  var pressTimer = null, pressBubble = null, startX = 0, startY = 0;
-  function cancelPress() {
-    if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; }
-    if (pressBubble) { pressBubble.classList.remove('is-pressing'); pressBubble = null; }
-  }
-  log.addEventListener('touchstart', function (e) {
-    var bubble = e.target.closest ? e.target.closest('.msg__bubble') : null;
-    if (!bubble || e.touches.length !== 1) return;
-    cancelPress();
-    startX = e.touches[0].clientX; startY = e.touches[0].clientY;
-    pressBubble = bubble;
-    pressTimer = setTimeout(function () {
-      var b = pressBubble;
-      cancelPress();
-      if (b) {
-        if (navigator.vibrate) { try { navigator.vibrate(15); } catch (err) { /* ignore */ } }
-        showPicker(b.closest('.msg'));
-      }
-    }, LONG_PRESS_MS);
-    // Small delay before the "pressed" tint so a normal scroll swipe never flashes it.
-    setTimeout(function () { if (pressBubble === bubble) bubble.classList.add('is-pressing'); }, 150);
-  }, { passive: true });
-  log.addEventListener('touchmove', function (e) {
-    if (!pressTimer) return;
-    var t = e.touches[0];
-    if (Math.abs(t.clientX - startX) > 10 || Math.abs(t.clientY - startY) > 10) cancelPress(); // it is a scroll
-  }, { passive: true });
-  ['touchend', 'touchcancel'].forEach(function (n) { log.addEventListener(n, cancelPress, { passive: true }); });
-
-  // Choose a reaction.
   log.addEventListener('submit', function (e) {
     var f = e.target;
     if (!f.classList || !f.classList.contains('msg__picker')) return;
     var btn = e.submitter || document.activeElement;
-    if (!btn || !btn.value || !window.fetch) return; // no fetch: a normal form post + redirect still works
+    if (!btn || !btn.value || !window.fetch) return; // no fetch: the normal form post still works
     e.preventDefault();
     var li = f.closest('.msg');
-    closePicker();
+    var det = f.closest('details');
+    if (det) det.removeAttribute('open');
     var body = new URLSearchParams();
     body.set('reaction', btn.value);
     fetch(f.getAttribute('action'), {
@@ -160,16 +98,19 @@
       body: body.toString()
     }).then(function (res) { return res.ok ? res.json() : Promise.reject(new Error('react failed')); })
       .then(function (data) { if (data && data.reactions && li) paint(li, data.reactions); })
-      .catch(function () { f.submit(); });
+      .catch(function () { f.submit(); }); // fall back to a normal post + redirect
   });
 
-  // Tapping anywhere else, scrolling the chat, or pressing Escape closes the picker.
-  document.addEventListener('pointerdown', function (e) {
-    if (!openPicker || Date.now() - openedAt < 700) return;
-    if (!openPicker.querySelector('.msg__picker').contains(e.target)) closePicker();
+  // Only one picker open at a time; tapping elsewhere (or Escape) closes it.
+  document.addEventListener('click', function (e) {
+    log.querySelectorAll('details.msg__react[open]').forEach(function (d) {
+      if (!d.contains(e.target)) d.removeAttribute('open');
+    });
   });
-  log.addEventListener('scroll', function () { if (Date.now() - openedAt > 700) closePicker(); }, { passive: true });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePicker(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    log.querySelectorAll('details.msg__react[open]').forEach(function (d) { d.removeAttribute('open'); });
+  });
 
   if (!input || !send) return;
 
