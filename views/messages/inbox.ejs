@@ -27,7 +27,7 @@
   </header>
 
   <nav class="inbox-tabs" aria-label="Inbox">
-    <a class="inbox-tab" href="/notifications">Notifications<% if (unreadCount) { %> <span class="mod-count"><%= unreadCount %></span><% } %></a>
+    <a class="inbox-tab" href="/notifications">Notifications<% if (unreadNotifs) { %> <span class="mod-count"><%= unreadNotifs %></span><% } %></a>
     <a class="inbox-tab" href="/messages" aria-current="page">Messages<% if (totalUnread) { %> <span class="mod-count"><%= totalUnread %></span><% } %></a>
   </nav>
 
