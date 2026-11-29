@@ -24,6 +24,8 @@ app.locals.icons = require('./views/partials/icons.js');
 // Exposed to every EJS template so the Google button only renders when a real
 // Client ID has been configured. Never treat this as a secret.
 app.locals.googleClientId = process.env.GOOGLE_CLIENT_ID || '';
+// Public Cloudflare Turnstile site key (empty = CAPTCHA widget not rendered).
+app.locals.captchaSiteKey = require('./lib/captcha').enabled ? require('./lib/captcha').SITE_KEY : '';
 
 // Date helpers for every view (Philippine Standard Time).
 const phTime = require('./lib/time');
@@ -51,12 +53,12 @@ app.use((req, res, next) => {
   }
   const csp = [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline' https://accounts.google.com",
+    "script-src 'self' 'unsafe-inline' https://accounts.google.com https://challenges.cloudflare.com",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
-    "connect-src 'self' https://accounts.google.com",
-    "frame-src https://accounts.google.com",
+    "connect-src 'self' https://accounts.google.com https://challenges.cloudflare.com",
+    "frame-src https://accounts.google.com https://challenges.cloudflare.com",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -120,6 +122,14 @@ app.use((req, res, next) => {
   if (!sameOrigin) return res.status(403).render('errors/403', { title: 'Forbidden' });
   return next();
 });
+
+// ---------------------------------------------------------------------
+// Human gate: visitors pass a one-time Turnstile check (/verify) before using
+// the site. Off automatically when the Turnstile keys are not configured.
+// ---------------------------------------------------------------------
+const humanGate = require('./middleware/humanGate');
+app.use(humanGate.router);
+app.use(humanGate.gate);
 
 // ---------------------------------------------------------------------
 // Routes — each router is mounted exactly once. The more specific

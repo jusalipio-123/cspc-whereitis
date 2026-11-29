@@ -2142,3 +2142,6 @@ main.container.my-page > ul.my-stats { max-width: none; }
 .protect-box [data-protect-question] { margin-top: var(--s-3); }
 .protected-note { border-left: 4px solid var(--brand); background: var(--brand-050); padding: var(--s-2) var(--s-3); border-radius: var(--radius-sm); margin: var(--s-2) 0; }
 .protected-note--owner { border-left-color: var(--green); }
+
+/* Cloudflare Turnstile widget spacing */
+.captcha-field { margin: 1rem 0; min-height: 65px; }
