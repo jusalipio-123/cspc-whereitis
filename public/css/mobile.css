@@ -1,0 +1,58 @@
+/* public/css/mobile.css — phone-only refinements. Every rule is inside a max-width query,
+   so desktop and tablet layouts are untouched. Delete this file (and its <link> in head.ejs)
+   to undo everything. (Exception: .detail__cta-bar below is a layout-neutral wrapper on desktop.) */
+
+/* Desktop: the bar is transparent to layout, so the item page looks as before. */
+.detail__cta-bar { display: contents; }
+
+@media (max-width: 860px) {
+  /* Current page in the bottom bar */
+  .glass-dock a[aria-current="page"] { color: var(--brand); }
+  .glass-dock a[aria-current="page"] span { font-weight: 800; }
+  .glass-dock a { min-height: 44px; justify-content: center; }
+  .glass-dock .glass-dock__plus { min-height: 52px; }
+
+  /* Main action on an item page ("This is mine" / "I found this"): a frosted bar pinned just above the
+     bottom dock, same width and corner language as the dock so the two read as one control surface. */
+  .detail__cta-bar {
+    display: block; position: fixed; left: 50%; transform: translateX(-50%);
+    bottom: calc(var(--dock-offset, 88px) + env(safe-area-inset-bottom));
+    z-index: 54; width: min(440px, calc(100vw - 1.2rem));
+    padding: 6px; border-radius: 20px;
+    background: color-mix(in srgb, var(--card, #fff) 82%, transparent); backdrop-filter: blur(22px) saturate(1.5);
+    -webkit-backdrop-filter: blur(22px) saturate(1.5);
+    border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow);
+  }
+  .detail__cta-bar form.detail__cta { display: block; margin: 0; width: 100%; }
+  .detail__cta-bar .btn.detail__cta { margin: 0; }
+  .detail__cta-bar .btn {
+    display: flex; align-items: center; width: 100%; height: 50px; min-height: 50px; padding: 0 1.1rem; gap: .4rem;
+    border-radius: 14px; font-size: 1rem; font-weight: 700; letter-spacing: .005em;
+    justify-content: center; text-align: center; white-space: nowrap;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 6px 14px -8px color-mix(in srgb, var(--brand-600) 80%, transparent);
+    -webkit-tap-highlight-color: transparent;
+    transition: transform .12s ease, filter .15s ease;
+  }
+  .detail__cta-bar .btn:active { transform: scale(.985); filter: brightness(.95); }
+  .detail__cta-bar .btn:focus-visible { outline: 3px solid color-mix(in srgb, var(--brand) 45%, #fff); outline-offset: 2px; }
+  .detail__cta-sep { display: none; }
+  .detail__cta-sub { font-weight: 500; opacity: .85; margin-left: .4em; }
+  .detail__cta-sub::before { content: "\00b7"; margin-right: .4em; opacity: .7; }
+  /* Room so the bar never covers the last lines of the page or the concierge button */
+  body:has(.detail__cta-bar) { padding-bottom: 164px; }
+  body:has(.detail__cta-bar) .concierge-fab { bottom: calc(10.8rem + env(safe-area-inset-bottom)); }
+  body:has(.detail__cta-bar) .concierge { bottom: calc(14.6rem + env(safe-area-inset-bottom)); }
+}
+
+/* Unread badge on the Inbox item of the bottom bar */
+@media (max-width: 860px) {
+  /* The inbox now lives in the bottom bar, so it is not repeated in the top bar (only on pages that have the bar). */
+  body:has(.glass-dock) .site-header .nav-icon { display: none !important; }
+  .glass-dock a { position: relative; }
+  .glass-dock__badge {
+    position: absolute; top: 2px; left: 50%; margin-left: 6px; min-width: 18px; height: 18px; padding: 0 5px;
+    display: grid; place-items: center; border-radius: 99px; border: 2px solid var(--card, #fff);
+    background: var(--accent-red); color: var(--on-brand);
+    font: 800 .65rem/1 system-ui, sans-serif; font-style: normal;
+  }
+}

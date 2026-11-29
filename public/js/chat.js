@@ -23,6 +23,95 @@
   toBottom(false);
   window.addEventListener('load', function () { toBottom(false); });
 
+
+  // ---- Phone: keep the conversation glued to the visible area (keyboard open / closed) ----
+  // chat.css pins <main class="chat-page"> to --vvh / --vvtop. When the on-screen keyboard opens or closes,
+  // the browser may scroll the page; we reset that and re-measure so the header (back arrow) never leaves the screen.
+  var page = document.querySelector('.chat-page');
+  var vv = window.visualViewport;
+  var phone = window.matchMedia ? window.matchMedia('(max-width: 860px)') : { matches: false };
+  function fit() {
+    if (!page || !phone.matches) { document.documentElement.style.removeProperty('--vvh'); document.documentElement.style.removeProperty('--vvtop'); return; }
+    var h = vv ? vv.height : window.innerHeight;
+    var top = vv ? vv.offsetTop : 0;
+    document.documentElement.style.setProperty('--vvh', h + 'px');
+    document.documentElement.style.setProperty('--vvtop', top + 'px');
+    if (window.scrollY || document.documentElement.scrollTop) window.scrollTo(0, 0);
+  }
+  var keepBottom = function () { fit(); toBottom(false); };
+  if (vv) {
+    vv.addEventListener('resize', keepBottom);
+    vv.addEventListener('scroll', fit);
+  }
+  window.addEventListener('resize', keepBottom);
+  window.addEventListener('orientationchange', function () { setTimeout(keepBottom, 250); });
+  window.addEventListener('scroll', function () { if (phone.matches && window.scrollY) window.scrollTo(0, 0); }, { passive: true });
+  fit();
+
+  // ---- Reactions: tap the smiley next to a message, pick one; tap your own again to remove it ----
+  var EMOJI = { like: '\uD83D\uDC4D', heart: '\u2764\uFE0F', haha: '\uD83D\uDE06', angry: '\uD83D\uDE20' };
+  var ORDER = ['like', 'heart', 'haha', 'angry'];
+
+  function paint(li, r) {
+    var chips = li.querySelector('[data-chips]');
+    if (chips) {
+      chips.textContent = '';
+      ORDER.forEach(function (k) {
+        if (r.counts && r.counts[k]) {
+          var e = document.createElement('span');
+          e.className = 'msg__chip-emoji';
+          e.textContent = EMOJI[k];
+          chips.appendChild(e);
+        }
+      });
+      if (r.total > 1) {
+        var n = document.createElement('span');
+        n.className = 'msg__chip-count';
+        n.textContent = String(r.total);
+        chips.appendChild(n);
+      }
+      chips.hidden = !r.total;
+    }
+    li.classList.toggle('msg--reacted', r.total > 0);
+    li.querySelectorAll('.msg__pick').forEach(function (b) {
+      var on = r.mine === b.value;
+      b.classList.toggle('is-mine', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  log.addEventListener('submit', function (e) {
+    var f = e.target;
+    if (!f.classList || !f.classList.contains('msg__picker')) return;
+    var btn = e.submitter || document.activeElement;
+    if (!btn || !btn.value || !window.fetch) return; // no fetch: the normal form post still works
+    e.preventDefault();
+    var li = f.closest('.msg');
+    var det = f.closest('details');
+    if (det) det.removeAttribute('open');
+    var body = new URLSearchParams();
+    body.set('reaction', btn.value);
+    fetch(f.getAttribute('action'), {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Accept': 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: body.toString()
+    }).then(function (res) { return res.ok ? res.json() : Promise.reject(new Error('react failed')); })
+      .then(function (data) { if (data && data.reactions && li) paint(li, data.reactions); })
+      .catch(function () { f.submit(); }); // fall back to a normal post + redirect
+  });
+
+  // Only one picker open at a time; tapping elsewhere (or Escape) closes it.
+  document.addEventListener('click', function (e) {
+    log.querySelectorAll('details.msg__react[open]').forEach(function (d) {
+      if (!d.contains(e.target)) d.removeAttribute('open');
+    });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    log.querySelectorAll('details.msg__react[open]').forEach(function (d) { d.removeAttribute('open'); });
+  });
+
   if (!input || !send) return;
 
   function grow() {
@@ -46,6 +135,8 @@
   }
 
   input.addEventListener('input', update);
+  input.addEventListener('focus', function () { setTimeout(keepBottom, 300); });
+  input.addEventListener('blur', function () { setTimeout(function () { fit(); window.scrollTo(0, 0); }, 120); });
 
   // Enter sends; Shift+Enter inserts a new line. Ignored while composing (IME).
   input.addEventListener('keydown', function (e) {

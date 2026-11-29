@@ -1,0 +1,50 @@
+/* public/css/admin-map.css — admin campus map editor. Uses the site's colour tokens. */
+.mapadm { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--s-4, 1rem); align-items: start; margin-top: var(--s-3, .75rem); }
+.mapadm__stage { position: relative; }
+.mapadm__map { height: min(72vh, 680px); min-height: 420px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: var(--bg); }
+.mapadm--adding .leaflet-container, .mapadm--adding.leaflet-container { cursor: crosshair; }
+.mapadm__status { margin: .5rem 0 0; min-height: 1.4em; font-size: .9rem; color: var(--muted); }
+.mapadm__status.is-ok { color: var(--green, #15803d); }
+.mapadm__status.is-bad { color: var(--accent-red, #b91c1c); }
+
+.mapadm__panel { border: 1px solid var(--border); border-radius: 12px; background: var(--card); padding: var(--s-3, .75rem); display: flex; flex-direction: column; gap: .6rem; max-height: min(72vh, 680px); overflow: auto; }
+.mapadm__panel .input { width: 100%; }
+.mapadm__progress p { margin: 0 0 .4rem; }
+.mapadm__bar { height: 8px; border-radius: 999px; background: var(--brand-050, rgba(0,0,0,.08)); overflow: hidden; margin-bottom: .5rem; }
+.mapadm__bar span { display: block; height: 100%; width: 0; background: var(--brand); transition: width .3s ease; }
+.mapadm__seg { display: flex; gap: 4px; }
+.mapadm__seg button { flex: 1; padding: .35rem .4rem; border: 1px solid var(--border); background: transparent; color: var(--ink); border-radius: 8px; font: inherit; font-size: .85rem; cursor: pointer; }
+.mapadm__seg button[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: var(--on-brand, #fff); }
+.mapadm__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.mapadm__row { display: flex; align-items: center; gap: .5rem; width: 100%; padding: .45rem .5rem; border: 0; border-radius: 8px; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.mapadm__row:hover, .mapadm__row:focus-visible { background: var(--brand-050, rgba(0,0,0,.06)); }
+.mapadm__row--room { padding-left: 1.6rem; font-size: .88rem; color: var(--muted); }
+.mapadm__dot { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--muted); }
+.mapadm__dot.is-placed { background: var(--green, #15803d); border-color: var(--green, #15803d); }
+.mapadm__name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.mapadm__sub { display: block; font-size: .78rem; color: var(--muted); }
+.mapadm__badge { flex: none; font-size: .75rem; color: var(--muted); }
+.mapadm__hint { font-size: .8rem; margin: 0; }
+.mapadm__empty { padding: .6rem .5rem; color: var(--muted); font-size: .9rem; }
+
+.mapadm__detail h2 { margin: .25rem 0 0; font-size: 1.15rem; overflow-wrap: anywhere; }
+.mapadm__detail section { border-top: 1px solid var(--border); padding-top: .7rem; margin-top: .7rem; display: flex; flex-direction: column; gap: .45rem; }
+.mapadm__detail h3 { margin: 0; font-size: .95rem; }
+.mapadm__detail label { display: flex; flex-direction: column; gap: .2rem; font-size: .85rem; }
+.mapadm__detail label.is-check { flex-direction: row; align-items: center; gap: .5rem; }
+.mapadm__detail .input, .mapadm__detail select { width: 100%; }
+.mapadm__btns { display: flex; flex-wrap: wrap; gap: .4rem; }
+.mapadm__note { margin: 0; font-size: .85rem; color: var(--muted); }
+.mapadm__rooms { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; max-height: 180px; overflow: auto; }
+
+/* Map markers */
+.mapadm-vtx { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 3px solid #f59e0b; color: #111; font: 700 10px/1 system-ui, sans-serif; box-shadow: 0 1px 4px rgba(0,0,0,.45); cursor: grab; }
+.mapadm-pinmk { width: 26px; height: 26px; border-radius: 50%; background: rgba(245,158,11,.35); border: 3px solid #f59e0b; box-shadow: 0 1px 5px rgba(0,0,0,.5); position: relative; cursor: grab; }
+.mapadm-pinmk::after { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: #f59e0b; }
+.mapadm-tip { font-weight: 600; }
+
+@media (max-width: 900px) {
+  .mapadm { grid-template-columns: 1fr; }
+  .mapadm__panel { max-height: none; }
+  .mapadm__map { height: 58vh; min-height: 340px; }
+}

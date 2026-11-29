@@ -106,5 +106,15 @@
       </ul>
       <%- include('../partials/pagination', { page: page, totalPages: totalPages, baseUrl: urlWith({}) }) %>
     <% } %>
+
+    <% if (cfg.lostCta && rows.length > 0) { %>
+      <aside class="board-cta" aria-label="Report your item as lost">
+        <p class="board-cta__text">
+          <strong><%= cfg.lostCta.text %></strong>
+          <span>Tell us what you lost and we will match it when it is turned in.<% if (typeof identity === 'undefined' || !identity) { %> You will be asked to sign in first.<% } %></span>
+        </p>
+        <a class="btn btn--ghost" href="<%= cfg.lostCta.href %>"><%= cfg.lostCta.label %></a>
+      </aside>
+    <% } %>
   </section>
 </div>

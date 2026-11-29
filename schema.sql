@@ -127,6 +127,7 @@ CREATE TABLE users (
   reset_token_hash     CHAR(64) NULL,
   reset_token_expires  DATETIME NULL,
   reset_sent_at        DATETIME NULL,
+  email_notifications  TINYINT(1) NOT NULL DEFAULT 1,  -- 1 = email me about claims, messages, etc.
   UNIQUE KEY uniq_users_student_no (student_no),
   UNIQUE KEY uniq_users_email (email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -257,6 +258,8 @@ CREATE TABLE reports (
   occurred_on       DATE         NOT NULL,
   holding_location  VARCHAR(160) NULL,     -- required when kind='found'; see CHECK below
   photo_url         VARCHAR(500) NULL,     -- optional http(s) link to a photo of the item
+  hide_details      TINYINT(1)   NOT NULL DEFAULT 0,  -- 1 = description + photo hidden from everyone except the finder
+  verification_question VARCHAR(200) NULL, -- asked to claimants; only shown on the claim form, never on public pages
   status            ENUM('open','matched','claimed','returned','archived') NOT NULL DEFAULT 'open',
   archived_reason   VARCHAR(255) NULL,
   returned_to       VARCHAR(120) NULL,
@@ -312,6 +315,7 @@ CREATE TABLE claims (
   claimant_user_id          INT NOT NULL,
   proof_text                VARCHAR(1000) NOT NULL,
   distinguishing_features   VARCHAR(500)  NOT NULL,
+  verification_answer       VARCHAR(500)  NULL,   -- claimant's answer to the finder's verification question
   status                    ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
   decided_by                INT NULL,
   decided_at                DATETIME NULL,
@@ -474,6 +478,7 @@ CREATE TABLE IF NOT EXISTS notifications (
   body        VARCHAR(255) NOT NULL,
   link        VARCHAR(200) NOT NULL,
   is_read     TINYINT(1) NOT NULL DEFAULT 0,
+  emailed_at  DATETIME NULL,              -- when the email copy of this notification was sent
   created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_notifications_user
     FOREIGN KEY (user_id)   REFERENCES users(id)   ON DELETE CASCADE,
@@ -524,4 +529,18 @@ CREATE TABLE IF NOT EXISTS messages (
   CONSTRAINT fk_messages_sender
     FOREIGN KEY (sender_user_id)  REFERENCES users(id)         ON DELETE RESTRICT,
   INDEX idx_messages_conversation (conversation_id, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- One-time 6-digit email codes (registration, verifying an old account, password reset).
+-- Only a keyed hash of the code is stored. The app also creates this table on start (lib/migrate.js).
+CREATE TABLE IF NOT EXISTS email_otps (
+  id          INT AUTO_INCREMENT PRIMARY KEY,
+  purpose     VARCHAR(12)  NOT NULL,
+  email       VARCHAR(160) NOT NULL,
+  code_hash   CHAR(64)     NOT NULL,
+  expires_at  DATETIME     NOT NULL,
+  attempts    TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  sent_at     DATETIME     NOT NULL,
+  UNIQUE KEY uq_email_otps (purpose, email),
+  INDEX idx_email_otps_expires (expires_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

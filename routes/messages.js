@@ -33,6 +33,8 @@ async function messageableReport(reference, viewerId) {
   if (!report || !reportModel.canView(report, { userId: viewerId })) return { status: 404 };
   if (!report.user_id) return { status: 422, error: 'This report was posted without an account, so it cannot receive messages. Please open the report for other ways to help.' };
   if (report.user_id === viewerId) return { status: 422, error: 'This is your own report.' };
+  // The sender is never the finder here, so a protected item's photo stays hidden.
+  reportModel.maskHidden(report);
   return { report };
 }
 
@@ -164,7 +166,12 @@ router.get('/:id', async (req, res, next) => {
 
     await messageModel.markThreadRead(conv.id, req.identity.userId);
     await notificationModel.markLinkRead(req.identity.userId, '/messages/' + conv.id);
-    const messages = await messageModel.listMessages(conv.id);
+    // The nav badge was counted before this thread was opened; recount so it is right on this very page.
+    try {
+      res.locals.unreadMessages = await messageModel.unreadTotal(req.identity.userId);
+      res.locals.unreadCount = (res.locals.unreadNotifs || 0) + res.locals.unreadMessages;
+    } catch (e) { /* keep the earlier numbers */ }
+    const messages = await messageModel.listMessages(conv.id, req.identity.userId);
 
     res.render('messages/thread', {
       title: 'Messages about ' + conv.reference_no,
@@ -192,7 +199,7 @@ router.post('/:id', async (req, res, next) => {
       error = 'You have sent a lot of messages in the last hour. Please try again later.';
     }
     if (error) {
-      const messages = await messageModel.listMessages(conv.id);
+      const messages = await messageModel.listMessages(conv.id, req.identity.userId);
       return res.status(error.includes('hour') ? 429 : 422).render('messages/thread', {
         title: 'Messages about ' + conv.reference_no,
         conv, messages, me: req.identity.userId,
@@ -211,6 +218,31 @@ router.post('/:id', async (req, res, next) => {
     });
 
     res.redirect(303, '/messages/' + conv.id + '#latest');
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /messages/:id/messages/:mid/react  (reaction = like | heart | haha | angry)
+// Tapping your current reaction again removes it. Works with fetch (JSON) and, as a
+// fallback, a plain form post that redirects back to the message.
+router.post('/:id/messages/:mid/react', async (req, res, next) => {
+  try {
+    const wantsJson = req.accepts(['html', 'json']) === 'json';
+    const idResult = validate.isInt({ min: 1 }, 'Conversation')(req.params.id);
+    const midResult = validate.isInt({ min: 1 }, 'Message')(req.params.mid);
+    const conv = idResult.ok ? await messageModel.getForUser(idResult.value, req.identity.userId) : null;
+    if (!conv || !midResult.ok || !(await messageModel.messageInConversation(midResult.value, conv.id))) {
+      return wantsJson ? res.status(404).json({ error: 'Not found' }) : res.status(404).render('errors/404', { title: 'Not found' });
+    }
+    const reaction = String((req.body || {}).reaction || '');
+    const summary = await messageModel.toggleReaction(midResult.value, req.identity.userId, reaction);
+    if (!summary) {
+      return wantsJson ? res.status(422).json({ error: 'Unknown reaction' })
+        : res.redirect(303, '/messages/' + conv.id + '#msg-' + midResult.value);
+    }
+    if (wantsJson) return res.json({ ok: true, reactions: summary });
+    return res.redirect(303, '/messages/' + conv.id + '#msg-' + midResult.value);
   } catch (err) {
     next(err);
   }

@@ -17,7 +17,7 @@
         <%= claim.status %></span></p>
     </header>
 
-    <figure class="claim-card__photo">
+    <figure class="claim-card__photo" data-zoom>
       <img src="<%= report.photo_url || '/img/placeholder.svg' %>" alt="<%= report.photo_url ? 'Photo of ' + report.title : 'No photo provided' %>" loading="lazy" referrerpolicy="no-referrer"
            onerror="if(this.getAttribute('src')!=='/img/placeholder.svg'){this.onerror=null;this.src='/img/placeholder.svg';}">
     </figure>
@@ -28,6 +28,16 @@
 
       <h2>Distinguishing features</h2>
       <p><%= claim.distinguishing_features %></p>
+
+      <% if (report.verification_question) { %>
+        <h2>Verification question</h2>
+        <p class="muted"><%= report.verification_question %></p>
+        <h3><%= isClaimant ? 'Your answer' : 'Claimant\'s answer' %></h3>
+        <p><%= claim.verification_answer || 'No answer was given.' %></p>
+        <% if (canDecide) { %>
+          <p class="field-hint">Compare this answer with the item itself before you approve.</p>
+        <% } %>
+      <% } %>
     </section>
 
     <% if (claim.status !== 'pending' && claim.decision_note) { %>

@@ -46,4 +46,142 @@ async function create(data) {
   return findById(result.insertId);
 }
 
-module.exports = { list, listPublic, findBySlug, findById, create };
+// ---------------------------------------------------------------------
+// Campus map support (Nexus). A "place" is a location that carries a pin
+// (lat/lng) and optionally a roof outline; rooms point at it via parent_id.
+// ---------------------------------------------------------------------
+
+function parseOutline(text) {
+  if (!text) return null;
+  try {
+    const pts = JSON.parse(text);
+    return Array.isArray(pts) && pts.length >= 3 ? pts : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+// Validates and normalises a pin and/or outline from the admin tool.
+// Returns { lat, lng, outline } (outline as JSON text or null) or throws Error with a user-safe message.
+function cleanPlacement(input) {
+  const num = (v) => (v === null || v === undefined || v === '' ? NaN : Number(v));
+  let outline = null;
+  if (input.outline) {
+    const pts = Array.isArray(input.outline) ? input.outline : [];
+    if (pts.length < 3 || pts.length > 60) throw new Error('An outline needs 3 to 60 corner points.');
+    outline = pts.map((p) => {
+      const la = num(p && p[0]);
+      const ln = num(p && p[1]);
+      if (!(la >= -90 && la <= 90 && ln >= -180 && ln <= 180)) throw new Error('Outline contains an invalid point.');
+      return [Number(la.toFixed(6)), Number(ln.toFixed(6))];
+    });
+  }
+  let lat = num(input.lat);
+  let lng = num(input.lng);
+  if (outline && (Number.isNaN(lat) || Number.isNaN(lng))) {
+    // Pin defaults to the middle of the roof outline.
+    lat = outline.reduce((a, p) => a + p[0], 0) / outline.length;
+    lng = outline.reduce((a, p) => a + p[1], 0) / outline.length;
+  }
+  if (!(lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180)) throw new Error('Pick a point on the map first.');
+  return {
+    lat: Number(lat.toFixed(6)),
+    lng: Number(lng.toFixed(6)),
+    outline: outline ? JSON.stringify(outline) : null,
+  };
+}
+
+// setPlacement: save a pin / outline for one location.
+async function setPlacement(id, input) {
+  const p = cleanPlacement(input);
+  const [result] = await pool.execute(
+    'UPDATE locations SET lat = ?, lng = ?, outline = ? WHERE id = ? AND is_other = 0',
+    [p.lat, p.lng, p.outline, id]
+  );
+  return result.affectedRows > 0;
+}
+
+// clearPlacement: remove the pin and outline again.
+async function clearPlacement(id) {
+  const [result] = await pool.execute(
+    'UPDATE locations SET lat = NULL, lng = NULL, outline = NULL WHERE id = ?',
+    [id]
+  );
+  return result.affectedRows > 0;
+}
+
+// setParent: put a room under a building (or pass null to make it stand alone).
+// Depth is kept at one level: a building cannot have a parent, and a room cannot be a parent.
+async function setParent(id, parentId) {
+  if (parentId === null || parentId === undefined || parentId === '') {
+    const [r] = await pool.execute('UPDATE locations SET parent_id = NULL WHERE id = ?', [id]);
+    return r.affectedRows > 0;
+  }
+  const pid = Number(parentId);
+  if (!Number.isInteger(pid) || pid === Number(id)) throw new Error('A location cannot be placed inside itself.');
+  const parent = await findById(pid);
+  if (!parent || parent.is_other) throw new Error('That building does not exist.');
+  if (parent.parent_id) throw new Error('Pick the building itself, not a room inside one.');
+  const [[kids]] = await pool.execute('SELECT COUNT(*) AS n FROM locations WHERE parent_id = ?', [id]);
+  if (kids.n > 0) throw new Error('This location already has rooms under it, so it cannot go inside another one.');
+  const [r] = await pool.execute('UPDATE locations SET parent_id = ? WHERE id = ?', [pid, id]);
+  return r.affectedRows > 0;
+}
+
+// mapPlaces: every public location folded into "places" for the map. A place is a top-level
+// location (parent_id NULL); its rooms are listed under it. Unplaced ones (no lat/lng yet) are
+// still returned, flagged placed:false, so the page can list them instead of losing them.
+async function mapPlaces() {
+  const rows = await listPublic();
+  const places = new Map();
+  rows.filter((r) => !r.parent_id && !r.is_other).forEach((r) => {
+    places.set(r.id, {
+      id: r.id,
+      name: r.name,
+      zone: r.zone,
+      lat: r.lat === null || r.lat === undefined ? null : Number(r.lat),
+      lng: r.lng === null || r.lng === undefined ? null : Number(r.lng),
+      outline: parseOutline(r.outline),
+      placed: r.lat !== null && r.lat !== undefined && r.lng !== null && r.lng !== undefined,
+      rooms: [],
+    });
+  });
+  rows.filter((r) => r.parent_id && places.has(r.parent_id)).forEach((r) => {
+    places.get(r.parent_id).rooms.push({ id: r.id, name: r.name });
+  });
+  return [...places.values()];
+}
+
+// listForMap: every location (public or not) for the admin map tool, with the map columns decoded.
+async function listForMap() {
+  const [rows] = await pool.execute(
+    'SELECT id, name, zone, is_public, is_other, parent_id, lat, lng, outline FROM locations ORDER BY is_other ASC, zone ASC, name ASC'
+  );
+  return rows.map((r) => ({
+    id: r.id,
+    name: r.name,
+    zone: r.zone,
+    is_public: !!r.is_public,
+    is_other: !!r.is_other,
+    parent_id: r.parent_id || null,
+    lat: r.lat === null || r.lat === undefined ? null : Number(r.lat),
+    lng: r.lng === null || r.lng === undefined ? null : Number(r.lng),
+    outline: parseOutline(r.outline),
+  }));
+}
+
+// update: admin edit of name / zone / visibility. UNIQUE(name) throws errno 1062 on a duplicate.
+// The "Other (please specify)" row is a system row and is never edited here.
+async function update(id, data) {
+  const [result] = await pool.execute(
+    'UPDATE locations SET name = ?, zone = ?, is_public = ? WHERE id = ? AND is_other = 0',
+    [data.name, data.zone || null, data.is_public ? 1 : 0, id]
+  );
+  return result.affectedRows > 0;
+}
+
+module.exports = {
+  list, listPublic, findBySlug, findById, create,
+  setPlacement, clearPlacement, setParent, mapPlaces, parseOutline,
+  listForMap, update,
+};
