@@ -270,8 +270,8 @@
         var center = [p.lat, p.lng];
         var isPoly = !!(p.outline && p.outline.length >= 3);
         var shape = isPoly
-          ? L.polygon(p.outline, { color: t.color, weight: 3, fillColor: t.color, fillOpacity: 0.75 })
-          : L.circleMarker(center, { radius: 12, weight: 2, color: '#fff', fillColor: t.color, fillOpacity: 1 });
+          ? L.polygon(p.outline, { color: t.color, weight: 2, opacity: 0.85, fillColor: t.color, fillOpacity: 0.4 })
+          : L.circleMarker(center, { radius: 11, weight: 2, color: '#fff', fillColor: t.color, fillOpacity: 0.8 });
 
         shape.bindTooltip(p.name, { sticky: true, className: 'nxmap-tip' });
         shape.bindPopup(function () { return popupFor(p); });
