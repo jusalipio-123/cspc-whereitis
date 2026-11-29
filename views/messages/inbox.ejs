@@ -9,18 +9,26 @@
       ? fmtDateTime(d, { month: undefined, day: undefined, year: undefined })
       : fmtDate(d, { year: undefined });
   };
+  const totalUnread = conversations.reduce(function (sum, c) { return sum + Number(c.unread || 0); }, 0);
 %>
 <%- include('../partials/head', { title: title }) %>
 <%- include('../partials/nav') %>
 
-<main id="main" class="container">
+<main id="main" class="container inbox">
   <%- include('../partials/flash') %>
 
-  <h1>Inbox</h1>
-  <nav class="mod-tabs" aria-label="Inbox">
-    <a class="mod-tab" href="/notifications">Notifications<% if (unreadCount) { %> <span class="mod-count"><%= unreadCount %></span><% } %></a>
-    <a class="mod-tab" href="/messages" aria-current="page">Messages</a>
-    <a class="mod-tab mod-tab--end" href="/my-reports">&larr; My reports</a>
+  <a class="inbox__back" href="/my-reports">&larr; My reports</a>
+
+  <header class="inbox__head">
+    <div>
+      <h1>Inbox</h1>
+      <p class="inbox__sub"><%= totalUnread ? totalUnread + ' unread message' + (totalUnread === 1 ? '' : 's') : 'You’re all caught up' %></p>
+    </div>
+  </header>
+
+  <nav class="inbox-tabs" aria-label="Inbox">
+    <a class="inbox-tab" href="/notifications">Notifications<% if (unreadCount) { %> <span class="mod-count"><%= unreadCount %></span><% } %></a>
+    <a class="inbox-tab" href="/messages" aria-current="page">Messages<% if (totalUnread) { %> <span class="mod-count"><%= totalUnread %></span><% } %></a>
   </nav>
 
   <% if (conversations.length === 0) { %>
@@ -42,12 +50,14 @@
                 <strong class="convo__name"><%= other %></strong>
                 <time class="convo__time"><%= when(c.last_message_at) %></time>
               </span>
-              <span class="convo__about"><%= c.report_title %> &middot; <code><%= c.reference_no %></code></span>
               <span class="convo__preview"><%= (c.last_body || '').slice(0, 110) %></span>
+              <span class="convo__about"><span class="convo__about-title"><%= c.report_title %></span><span aria-hidden="true">&middot;</span><code><%= c.reference_no %></code></span>
             </span>
-            <img class="item-thumb convo__thumb" src="<%= c.report_photo || '/img/placeholder.svg' %>" alt="" loading="lazy" referrerpolicy="no-referrer"
-                 onerror="if(this.getAttribute('src')!=='/img/placeholder.svg'){this.onerror=null;this.src='/img/placeholder.svg';}">
-            <% if (unread) { %><span class="mod-count convo__badge" aria-label="<%= unread %> unread"><%= unread %></span><% } %>
+            <span class="convo__side">
+              <img class="item-thumb convo__thumb" src="<%= c.report_photo || '/img/placeholder.svg' %>" alt="" loading="lazy" referrerpolicy="no-referrer"
+                   onerror="if(this.getAttribute('src')!=='/img/placeholder.svg'){this.onerror=null;this.src='/img/placeholder.svg';}">
+              <% if (unread) { %><span class="mod-count convo__badge" aria-label="<%= unread %> unread"><%= unread %></span><% } %>
+            </span>
           </a>
         </li>
       <% }); %>
