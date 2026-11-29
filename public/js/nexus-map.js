@@ -45,9 +45,9 @@
     /* ---------- colours: lost = red, found = orange, nothing = blue ---------- */
 
     function tone(p) {
-      if (p.lost > 0) return { key: 'lost', color: '#dc2626' };
-      if (p.found > 0) return { key: 'found', color: '#f59e0b' };
-      return { key: 'none', color: '#2563eb' };
+      if (p.lost > 0) return { key: 'lost', color: '#f01414' };
+      if (p.found > 0) return { key: 'found', color: '#ff8a00' };
+      return { key: 'none', color: '#1d4ed8' };
     }
 
     /* ---------- radar overlay (rings + rotating sweep) ---------- */
@@ -121,14 +121,34 @@
       node.classList.add(cls);
     }
 
+    var tagLayer = L.layerGroup().addTo(map);
+
+    function showTag(t) {
+      if (t.tag) { tagLayer.removeLayer(t.tag); t.tag = null; }
+      window.clearTimeout(t.timer);
+      var box = document.createElement('div');
+      box.className = 'nxmap-tag nxmap-tag--' + t.key;
+      var nm = document.createElement('strong');
+      nm.textContent = t.name;
+      var sub = document.createElement('span');
+      sub.textContent = t.key === 'none'
+        ? 'Nothing open'
+        : (t.lost ? t.lost + ' lost' : '') + (t.lost && t.found ? ' \u00b7 ' : '') + (t.found ? t.found + ' found' : '');
+      box.appendChild(nm);
+      box.appendChild(sub);
+      t.tag = L.marker([t.lat, t.lng], {
+        interactive: false, keyboard: false, pane: 'tooltipPane', zIndexOffset: 1000,
+        icon: L.divIcon({ className: '', html: box, iconSize: [0, 0] })
+      }).addTo(tagLayer);
+      t.timer = window.setTimeout(function () {
+        if (t.tag) { tagLayer.removeLayer(t.tag); t.tag = null; }
+      }, 2200);
+    }
+
     function ping(t) {
-      restart(t.ring, 'is-on');                       // big glowing ring around the pin
-      restart(t.shape && t.shape.getElement && t.shape.getElement(), 'nxmap-hit');   // the shape itself flashes
-      if (t.key !== 'none' && t.shape) {              // name tag for places that have something open
-        t.shape.openTooltip([t.lat, t.lng]);
-        window.clearTimeout(t.timer);
-        t.timer = window.setTimeout(function () { t.shape.closeTooltip(); }, 1800);
-      }
+      restart(t.ring, 'is-on');                                                       // glowing ring
+      restart(t.shape && t.shape.getElement && t.shape.getElement(), 'nxmap-hit');    // the shape flashes
+      showTag(t);                                                                     // building name
     }
 
     function frame(now) {
@@ -204,6 +224,8 @@
 
     function draw(places) {
       layer.clearLayers();
+      targets.forEach(function (t) { window.clearTimeout(t.timer); });
+      tagLayer.clearLayers();
       targets = [];
       var bounds = [];
       var placed = 0;
@@ -218,17 +240,20 @@
         var shape;
 
         if (p.outline && p.outline.length >= 3) {
-          shape = L.polygon(p.outline, { color: t.color, weight: 3, fillColor: t.color, fillOpacity: 0.5 });
+          shape = L.polygon(p.outline, { color: t.color, weight: 3, fillColor: t.color, fillOpacity: 0.75 });
           p.outline.forEach(function (pt) { bounds.push(pt); });
         } else {
-          shape = L.circleMarker(center, { radius: 11, weight: 3, color: '#fff', fillColor: t.color, fillOpacity: 1 });
+          shape = L.circleMarker(center, { radius: 12, weight: 2, color: '#fff', fillColor: t.color, fillOpacity: 1 });
           bounds.push(center);
         }
         shape.bindTooltip(p.name, { sticky: true, className: 'nxmap-tip' });
         shape.bindPopup(function () { return popupFor(p); });
         shape.addTo(layer);
         var shapeEl = shape.getElement && shape.getElement();
-        if (shapeEl) shapeEl.style.setProperty('--hit', t.color);
+        if (shapeEl) {
+          shapeEl.style.setProperty('--hit', t.color);
+          shapeEl.classList.add(p.outline && p.outline.length >= 3 ? 'nxmap-poly' : 'nxmap-pin');
+        }
 
         // The ring the radar sets off when its beam passes this place.
         var pingMarker = L.marker(center, {
@@ -237,7 +262,7 @@
           icon: L.divIcon({ className: '', html: '<span class="nxmap-ping nxmap-ping--' + t.key + '"></span>', iconSize: [72, 72], iconAnchor: [36, 36] })
         }).addTo(layer);
         var pingEl = pingMarker.getElement();
-        targets.push({ lat: p.lat, lng: p.lng, key: t.key, shape: shape, ring: pingEl ? pingEl.firstChild : null, timer: null });
+        targets.push({ lat: p.lat, lng: p.lng, key: t.key, name: p.name, lost: p.lost, found: p.found, shape: shape, ring: pingEl ? pingEl.firstChild : null, tag: null, timer: null });
 
         if (total > 0) {
           L.marker(center, {
@@ -275,11 +300,25 @@
         .catch(function (err) { say(err.message); });
     }
 
-    load();
+    // The page already carries the map data, so draw straight away. Nothing here waits for
+    // images, fonts or satellite tiles, which can take minutes on a slow connection.
+    var inline = null;
+    try {
+      var dataNode = document.getElementById('nxmap-data');
+      inline = dataNode ? JSON.parse(dataNode.textContent) : null;
+    } catch (e) { inline = null; }
+    if (inline && inline.length !== undefined) {
+      if (draw(inline)) { map.invalidateSize(); placeRadar(); }
+    } else {
+      load();
+    }
+    if ('ResizeObserver' in window) {
+      new window.ResizeObserver(function () { map.invalidateSize(); placeRadar(); }).observe(mapEl);
+    }
     // Keep the open counts fresh without moving the map.
     window.setInterval(function () { if (!document.hidden) load(); }, 60000);
   }
 
-  if (document.readyState === 'complete') init();
-  else window.addEventListener('load', init);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
 })();

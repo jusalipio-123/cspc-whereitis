@@ -1,0 +1,50 @@
+<!-- CSPC WhereITis — views/pages/verify.ejs : one-time "are you human" check before browsing -->
+<%- include('../partials/head', { title: 'Security check' }) %>
+<%- include('../partials/nav', { hideAuthActions: true }) %>
+
+<main id="main" class="auth-main auth-main--compact">
+  <div class="auth-slides" aria-hidden="true">
+    <span class="auth-slide"></span>
+    <span class="auth-slide"></span>
+    <span class="auth-slide"></span>
+  </div>
+
+  <div class="auth-card">
+    <aside class="auth-brand">
+      <div class="auth-brand__top">
+        <img class="auth-brand__seal" src="/img/logo.png" alt="" width="56" height="56" onerror="this.style.display='none';">
+        <p class="auth-brand__name">CSPC WhereITis<span>Lost &amp; Found</span></p>
+      </div>
+      <div class="auth-brand__copy">
+        <h2>Quick security check</h2>
+        <p>This keeps automated bots out so students can find their belongings. It only takes a moment.</p>
+      </div>
+      <p class="auth-brand__foot">Camarines Sur Polytechnic Colleges</p>
+    </aside>
+
+    <section class="auth-panel" aria-labelledby="auth-title">
+      <h1 id="auth-title">Confirm you're human</h1>
+      <p class="auth-panel__sub muted">Complete the check below to continue. You won't be asked again for about <%= passHours %> hours.</p>
+
+      <% if (error) { %>
+        <div class="form-alert auth-alert" role="alert"><%= error %></div>
+      <% } %>
+
+      <form method="post" action="/verify" class="auth-form" id="verify-form">
+        <input type="hidden" name="next" value="<%= next %>">
+        <div class="captcha-field">
+          <div class="cf-turnstile" data-sitekey="<%= captchaSiteKey %>" data-theme="auto" data-callback="whereitisHumanOk"></div>
+        </div>
+        <noscript><p class="muted">Please turn on JavaScript to complete the security check.</p></noscript>
+        <button type="submit" class="btn btn--primary auth-submit">Continue</button>
+      </form>
+    </section>
+  </div>
+</main>
+
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+<script>
+  // Continue automatically as soon as the check passes.
+  function whereitisHumanOk() { document.getElementById('verify-form').submit(); }
+</script>
+<%- include('../partials/foot') %>

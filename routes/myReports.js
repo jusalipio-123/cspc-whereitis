@@ -34,6 +34,7 @@ const mailer = require('../lib/mailer');
 const otp = require('../lib/otp');
 const sessionStore = require('../lib/sessionStore');
 const upload = require('../middleware/upload');
+const captcha = require('../lib/captcha');
 
 const COOKIE_NAME = 'whereitis_id';
 const COOKIE_MAX_AGE_MS = 30 * 60 * 1000; // 30 minutes
@@ -332,6 +333,17 @@ async function signInSubmitHandler(req, res, next) {
       });
     }
 
+    // CAPTCHA first; a failed challenge does not count as a wrong password.
+    const human = await captcha.verify(req);
+    if (!human.ok) {
+      return res.status(422).render('myReports/signIn', {
+        title: 'Sign in to My Reports',
+        values,
+        errors: { password: human.message },
+        next: nextPath,
+      });
+    }
+
     // Too many wrong guesses on this email address (or from this address)?
     const gate = limiter.check(email, req.ip);
     if (gate.limited) {
@@ -475,6 +487,9 @@ async function registerEmailSubmitHandler(req, res, next) {
     if (!emailR.ok) error = emailR.error;
     else if (!REGISTER_EMAIL_RE.test(email)) error = 'Please use your CSPC school email (e.g. name@my.cspc.edu.ph).';
     if (error) return renderRegisterEmail(res, 422, values, { email: error }, nextPath);
+
+    const human = await captcha.verify(req);
+    if (!human.ok) return renderRegisterEmail(res, 422, values, { email: human.message }, nextPath);
 
     const existing = await userModel.findByEmail(email);
     if (existing && existing.email_verified_at) {
@@ -756,6 +771,9 @@ async function forgotPasswordSubmitHandler(req, res, next) {
     });
 
     if (!emailResult.ok) return fail(422, emailResult.error);
+
+    const human = await captcha.verify(req);
+    if (!human.ok) return fail(422, human.message);
 
     const email = emailResult.value.toLowerCase();
     const gate = limiter.check(email, req.ip);

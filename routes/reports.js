@@ -18,6 +18,7 @@ const { requireIdentity } = require('../middleware/identity');
 const upload = require('../middleware/upload');
 const userModel = require('../models/userModel');
 const antispam = require('../lib/antispam');
+const captcha = require('../lib/captcha');
 const quality = require('../lib/reportQuality');
 
 const MATCH_WINDOW_DAYS = Number(process.env.MATCH_WINDOW_DAYS) || 30;
@@ -343,6 +344,10 @@ router.post('/guest', upload.parsePhoto, async (req, res, next) => {
     if (!token.ok) {
       return renderErrors({ form: 'This form has expired. Please reload the page and try again.' });
     }
+
+    // CAPTCHA (Cloudflare Turnstile) before any database work.
+    const human = await captcha.verify(req);
+    if (!human.ok) return renderErrors({ form: human.message });
 
     const [categories, locations] = await Promise.all([
       categoryModel.list(),

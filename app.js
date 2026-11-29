@@ -25,6 +25,8 @@ app.locals.icons = require('./views/partials/icons.js');
 // Exposed to every EJS template so the Google button only renders when a real
 // Client ID has been configured. Never treat this as a secret.
 app.locals.googleClientId = process.env.GOOGLE_CLIENT_ID || '';
+// Public Cloudflare Turnstile site key (empty = CAPTCHA widget not rendered).
+app.locals.captchaSiteKey = require('./lib/captcha').enabled ? require('./lib/captcha').SITE_KEY : '';
 
 // ---------------------------------------------------------------------
 // Browser security headers (Week 12 OWASP checklist).
@@ -46,12 +48,12 @@ app.use(helmet({
       objectSrc: ["'none'"],
       frameAncestors: ["'none'"],
       formAction: ["'self'"],
-      scriptSrc: ["'self'", (req, res) => `'nonce-${res.locals.cspNonce}'`, 'https://accounts.google.com'],
+      scriptSrc: ["'self'", (req, res) => `'nonce-${res.locals.cspNonce}'`, 'https://accounts.google.com', 'https://challenges.cloudflare.com'],
       styleSrc: ["'self'", "'unsafe-inline'"],
       imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
       fontSrc: ["'self'", 'data:'],
-      connectSrc: ["'self'", 'https://accounts.google.com'],
-      frameSrc: ['https://accounts.google.com'],
+      connectSrc: ["'self'", 'https://accounts.google.com', 'https://challenges.cloudflare.com'],
+      frameSrc: ['https://accounts.google.com', 'https://challenges.cloudflare.com'],
       upgradeInsecureRequests: [],
     },
   },
@@ -79,6 +81,7 @@ app.locals.holdingPeriodDays = Number(process.env.HOLDING_PERIOD_DAYS) > 0
 // ---------------------------------------------------------------------
 // Body parsing + static assets
 // ---------------------------------------------------------------------
+
 
 app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
@@ -136,6 +139,14 @@ app.use((req, res, next) => {
   if (!sameOrigin) return res.status(403).render('errors/403', { title: 'Forbidden' });
   return next();
 });
+
+// ---------------------------------------------------------------------
+// Human gate: visitors pass a one-time Turnstile check (/verify) before using
+// the site. Off automatically when the Turnstile keys are not configured.
+// ---------------------------------------------------------------------
+const humanGate = require('./middleware/humanGate');
+app.use(humanGate.router);
+app.use(humanGate.gate);
 
 // ---------------------------------------------------------------------
 // Routes — each router is mounted exactly once. The more specific
