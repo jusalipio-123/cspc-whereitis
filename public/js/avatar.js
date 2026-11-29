@@ -52,6 +52,11 @@
     '@media (max-width:520px){.avc{padding:0;align-items:flex-end}.avc__panel{width:100%;border-radius:16px 16px 0 0;border-left:0;border-right:0;border-bottom:0;padding-bottom:calc(1rem + env(safe-area-inset-bottom,0px));margin:0}.avc__foot .btn{flex:1;height:46px}.avc__zbtn{width:40px;height:40px}.avc__x{width:42px;height:42px}}' +
     '@media (pointer:coarse){.avatar-edit__btn{width:40px!important;height:40px!important}.avatar-edit__btn svg{width:20px!important;height:20px!important}}' +
     '[data-avatar-form] .my-hero__avatar{cursor:pointer}' +
+    '.avm{position:fixed;z-index:1001;min-width:12.5rem;background:var(--card,#fff);color:var(--ink,inherit);border:1px solid var(--border,#d9dee7);border-radius:12px;box-shadow:0 16px 40px -14px rgba(0,0,0,.45);padding:.35rem}' +
+    '.avm__item{display:flex;align-items:center;gap:.65rem;width:100%;border:0;background:transparent;color:inherit;font:inherit;font-size:.92rem;text-align:left;padding:.65rem .75rem;border-radius:8px;cursor:pointer}' +
+    '.avm__item:hover,.avm__item:focus-visible{background:var(--brand-050,rgba(0,0,0,.06));outline:none}' +
+    '.avm__item svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}' +
+    '.avm__item--danger{color:var(--accent-red,#c0392b)}' +
     '@media (prefers-reduced-motion:no-preference){.avc.is-open .avc__panel{animation:avcIn .18s ease-out}}' +
     '@keyframes avcIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}';
   var styleEl = document.createElement('style');
@@ -282,8 +287,66 @@
   });
 
   // ---------- choosing a file ----------
+  // Clicking the picture: with a photo it opens a small menu (change / remove), without one it
+  // goes straight to the file picker.
   var pic = form.querySelector('.my-hero__avatar');
-  if (pic) pic.addEventListener('click', function () { input.click(); });
+  var hasPhoto = form.hasAttribute('data-has-photo');
+  var removeForm = document.querySelector('[data-avatar-remove-form]');
+  var menu = null;
+
+  function closeMenu() {
+    if (!menu) return;
+    menu.remove(); menu = null;
+    if (pic) pic.setAttribute('aria-expanded', 'false');
+    document.removeEventListener('click', outside, true);
+    document.removeEventListener('keydown', menuKey, true);
+    window.removeEventListener('resize', closeMenu);
+    window.removeEventListener('scroll', closeMenu, true);
+  }
+  function outside(e) { if (menu && !menu.contains(e.target) && !pic.contains(e.target)) closeMenu(); }
+  function menuKey(e) { if (e.key === 'Escape') { closeMenu(); pic.focus(); } }
+
+  function openMenu() {
+    if (menu) { closeMenu(); return; }
+    menu = document.createElement('div');
+    menu.className = 'avm';
+    menu.setAttribute('role', 'menu');
+    menu.innerHTML =
+      '<button type="button" class="avm__item" role="menuitem" data-avm-change>' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>Change photo</button>' +
+      '<button type="button" class="avm__item avm__item--danger" role="menuitem" data-avm-remove>' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/><path d="M10 11v6M14 11v6"/></svg>Remove photo</button>';
+    document.body.appendChild(menu);
+    var r = pic.getBoundingClientRect();
+    var w = menu.offsetWidth;
+    menu.style.top = Math.round(r.bottom + 8) + 'px';
+    menu.style.left = Math.max(8, Math.min(Math.round(r.left), window.innerWidth - w - 8)) + 'px';
+    pic.setAttribute('aria-expanded', 'true');
+    menu.querySelector('[data-avm-change]').addEventListener('click', function () { closeMenu(); input.click(); });
+    menu.querySelector('[data-avm-remove]').addEventListener('click', function () {
+      closeMenu();
+      if (!removeForm) return;
+      if (removeForm.requestSubmit) removeForm.requestSubmit();
+      else if (confirm(removeForm.getAttribute('data-confirm'))) removeForm.submit();
+    });
+    document.addEventListener('click', outside, true);
+    document.addEventListener('keydown', menuKey, true);
+    window.addEventListener('resize', closeMenu);
+    window.addEventListener('scroll', closeMenu, true);
+    menu.querySelector('[data-avm-change]').focus();
+  }
+
+  if (pic) {
+    pic.setAttribute('role', 'button');
+    pic.setAttribute('tabindex', '0');
+    pic.setAttribute('aria-label', hasPhoto ? 'Profile picture options' : 'Add a profile picture');
+    if (hasPhoto) { pic.setAttribute('aria-haspopup', 'menu'); pic.setAttribute('aria-expanded', 'false'); }
+    var activate = function () { if (hasPhoto) openMenu(); else input.click(); };
+    pic.addEventListener('click', activate);
+    pic.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activate(); }
+    });
+  }
 
   input.addEventListener('change', function () {
     say('');
