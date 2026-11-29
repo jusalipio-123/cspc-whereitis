@@ -36,9 +36,13 @@ async function listByUser(userId, limit = 50) {
   return rows;
 }
 
-async function unreadCount(userId) {
+// unreadCount: with { excludeMessages: true } the 'message_received' rows are left out,
+// because unread messages are counted (and shown) on the Messages side instead.
+async function unreadCount(userId, opts) {
+  const skipMessages = !!(opts && opts.excludeMessages);
   const [rows] = await pool.execute(
-    'SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND is_read = 0',
+    `SELECT COUNT(*) AS n FROM notifications
+     WHERE user_id = ? AND is_read = 0${skipMessages ? " AND type <> 'message_received'" : ''}`,
     [userId]
   );
   return Number(rows[0].n);

@@ -528,3 +528,47 @@ main.container.inbox > ul.convo-list { max-width: none; width: 100%; }
 .avatar-edit__remove:hover { color: var(--accent-red); }
 .my-hero__sub form { display: inline; margin: 0; }
 @media (prefers-reduced-motion: reduce) { .avatar-edit__btn { transition: none; } }
+
+
+/* ---- Message reactions (like / heart / haha / angry) ---- */
+.msg { position: relative; }
+.msg--reacted { margin-bottom: .95rem !important; }
+.msg__chips {
+  position: absolute; bottom: -.8rem; display: inline-flex; align-items: center; gap: .1rem;
+  padding: .08rem .38rem; border-radius: 999px; background: var(--card); color: var(--ink);
+  border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,.14);
+  font-size: .8rem; line-height: 1.25; z-index: 1;
+}
+.msg__chips[hidden] { display: none; }
+.msg--me .msg__chips { right: .6rem; }
+.msg--them .msg__chips { left: .6rem; }
+.msg__chip-count { font-size: .7rem; font-weight: 700; color: var(--muted); margin-left: .1rem; }
+
+.msg__react { position: relative; align-self: center; flex: none; }
+.msg--me .msg__react { order: -1; }
+.msg__react > summary { list-style: none; }
+.msg__react > summary::-webkit-details-marker { display: none; }
+.msg__react-btn {
+  display: grid; place-items: center; width: 1.9rem; height: 1.9rem; border-radius: 50%; cursor: pointer;
+  color: var(--muted); background: transparent; opacity: 0; transition: opacity .15s, background .15s;
+}
+.msg__react-btn svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.msg:hover .msg__react-btn, .msg__react[open] .msg__react-btn, .msg__react-btn:focus-visible { opacity: 1; }
+.msg__react-btn:hover { background: color-mix(in srgb, var(--muted) 18%, transparent); }
+@media (hover: none) { .msg__react-btn { opacity: .55; } }
+
+.msg__picker {
+  position: absolute; bottom: calc(100% + .25rem); z-index: 5; display: flex; gap: .15rem;
+  padding: .3rem .4rem; border-radius: 999px; background: var(--card); border: 1px solid var(--border);
+  box-shadow: 0 6px 20px rgba(0,0,0,.2); animation: msg-pick-in .14s ease-out;
+}
+.msg--me .msg__picker { right: 0; }
+.msg--them .msg__picker { left: 0; }
+.msg__pick {
+  border: 0; background: transparent; cursor: pointer; font-size: 1.45rem; line-height: 1;
+  width: 2.3rem; height: 2.3rem; border-radius: 50%; transition: transform .12s, background .12s;
+}
+.msg__pick:hover, .msg__pick:focus-visible { transform: scale(1.25); background: color-mix(in srgb, var(--muted) 16%, transparent); }
+.msg__pick.is-mine { background: color-mix(in srgb, var(--brand) 22%, transparent); }
+@keyframes msg-pick-in { from { opacity: 0; transform: translateY(6px) scale(.96); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .msg__picker { animation: none; } .msg__pick { transition: none; } }

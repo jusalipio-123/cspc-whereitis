@@ -65,14 +65,99 @@ async function listForUser(userId) {
   return rows;
 }
 
-async function listMessages(conversationId) {
+// unreadTotal: every message sent TO this user (in any of their threads) that is still unread.
+// This is what the Inbox badge shows for messages.
+async function unreadTotal(userId) {
+  const [rows] = await pool.execute(
+    `SELECT COUNT(*) AS n FROM messages m
+     JOIN conversations c ON c.id = m.conversation_id
+     WHERE (c.owner_user_id = ? OR c.starter_user_id = ?)
+       AND m.sender_user_id <> ? AND m.read_at IS NULL`,
+    [userId, userId, userId]
+  );
+  return Number(rows[0].n);
+}
+
+// ---- Reactions (Messenger-style: one reaction per person per message) ----
+const REACTIONS = ['like', 'heart', 'haha', 'angry'];
+
+function emptyReactions() {
+  return { counts: { like: 0, heart: 0, haha: 0, angry: 0 }, total: 0, mine: null };
+}
+
+// Reactions for every message of one conversation, keyed by message id.
+async function reactionsForConversation(conversationId, userId) {
+  const [rows] = await pool.execute(
+    `SELECT r.message_id, r.user_id, r.reaction
+     FROM message_reactions r JOIN messages m ON m.id = r.message_id
+     WHERE m.conversation_id = ?`,
+    [conversationId]
+  );
+  const map = {};
+  rows.forEach((r) => {
+    const e = map[r.message_id] || (map[r.message_id] = emptyReactions());
+    if (e.counts[r.reaction] === undefined) return;
+    e.counts[r.reaction] += 1;
+    e.total += 1;
+    if (r.user_id === userId) e.mine = r.reaction;
+  });
+  return map;
+}
+
+async function listMessages(conversationId, userId) {
   const [rows] = await pool.execute(
     `SELECT m.id, m.sender_user_id, m.body, m.created_at, u.full_name AS sender_name, u.avatar_url AS sender_avatar
      FROM messages m JOIN users u ON u.id = m.sender_user_id
      WHERE m.conversation_id = ? ORDER BY m.id ASC`,
     [conversationId]
   );
+  let map = {};
+  try {
+    map = await reactionsForConversation(conversationId, userId);
+  } catch (err) {
+    // Reactions are decoration: if the table is missing, the chat itself must still load.
+    console.error('[messages] could not load reactions:', err.message);
+  }
+  rows.forEach((m) => { m.reactions = map[m.id] || emptyReactions(); });
   return rows;
+}
+
+// reactionsFor: the summary for ONE message, as the given user sees it.
+async function reactionsFor(messageId, userId) {
+  const [rows] = await pool.execute(
+    'SELECT user_id, reaction FROM message_reactions WHERE message_id = ?', [messageId]);
+  const e = emptyReactions();
+  rows.forEach((r) => {
+    if (e.counts[r.reaction] === undefined) return;
+    e.counts[r.reaction] += 1;
+    e.total += 1;
+    if (r.user_id === userId) e.mine = r.reaction;
+  });
+  return e;
+}
+
+// messageInConversation: true only if the message belongs to that conversation.
+async function messageInConversation(messageId, conversationId) {
+  const [rows] = await pool.execute(
+    'SELECT id FROM messages WHERE id = ? AND conversation_id = ?', [messageId, conversationId]);
+  return rows.length > 0;
+}
+
+// toggleReaction: same reaction again removes it; a different one replaces it.
+async function toggleReaction(messageId, userId, reaction) {
+  if (!REACTIONS.includes(reaction)) return null;
+  const [rows] = await pool.execute(
+    'SELECT reaction FROM message_reactions WHERE message_id = ? AND user_id = ?', [messageId, userId]);
+  if (rows.length && rows[0].reaction === reaction) {
+    await pool.execute('DELETE FROM message_reactions WHERE message_id = ? AND user_id = ?', [messageId, userId]);
+  } else {
+    await pool.execute(
+      `INSERT INTO message_reactions (message_id, user_id, reaction) VALUES (?, ?, ?)
+       ON DUPLICATE KEY UPDATE reaction = VALUES(reaction), created_at = CURRENT_TIMESTAMP`,
+      [messageId, userId, reaction]
+    );
+  }
+  return reactionsFor(messageId, userId);
 }
 
 async function addMessage(conversationId, senderId, body) {
@@ -106,4 +191,5 @@ async function countRecentBySender(userId, minutes) {
 module.exports = {
   findOrCreateConversation, findExisting, getForUser, listForUser,
   listMessages, addMessage, markThreadRead, countRecentBySender,
+  unreadTotal, REACTIONS, toggleReaction, messageInConversation,
 };
