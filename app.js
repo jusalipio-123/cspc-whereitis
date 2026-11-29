@@ -22,6 +22,9 @@ app.set('trust proxy', 1);
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 app.locals.icons = require('./views/partials/icons.js');
+// Exposed to every EJS template so the Google button only renders when a real
+// Client ID has been configured. Never treat this as a secret.
+app.locals.googleClientId = process.env.GOOGLE_CLIENT_ID || '';
 
 // ---------------------------------------------------------------------
 // Browser security headers (Week 12 OWASP checklist).
@@ -43,11 +46,12 @@ app.use(helmet({
       objectSrc: ["'none'"],
       frameAncestors: ["'none'"],
       formAction: ["'self'"],
-      scriptSrc: ["'self'", (req, res) => `'nonce-${res.locals.cspNonce}'`],
+      scriptSrc: ["'self'", (req, res) => `'nonce-${res.locals.cspNonce}'`, 'https://accounts.google.com'],
       styleSrc: ["'self'", "'unsafe-inline'"],
       imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
       fontSrc: ["'self'", 'data:'],
-      connectSrc: ["'self'"],
+      connectSrc: ["'self'", 'https://accounts.google.com'],
+      frameSrc: ['https://accounts.google.com'],
       upgradeInsecureRequests: [],
     },
   },
@@ -127,10 +131,12 @@ app.use((req, res, next) => {
 // /admin/moderation mount comes before /admin so it wins on prefix match.
 // ---------------------------------------------------------------------
 app.use('/', require('./routes/home'));
+app.use('/auth/google', require('./routes/googleAuth'));
 app.use('/reports', require('./routes/reports'));
 app.use('/claims', require('./routes/claims'));
 app.use('/', require('./routes/myReports'));
 
+app.use('/admin', require('./routes/adminManage'));
 app.use('/admin/login', require('./routes/adminAuth'));
 app.use('/admin/moderation', require('./routes/moderation'));
 app.use('/admin', require('./routes/admin'));
@@ -151,7 +157,7 @@ app.use('/', require('./routes/pages'));
 app.get('/health', async (req, res) => {
   try {
     await db.ping();
-    res.status(200).json({ status: 'ok', uptime: process.uptime(), db: 'up' });
+    res.status(200).json({ status: 'ok', uptime: process.uptime(), db: 'up', google: process.env.GOOGLE_CLIENT_ID ? 'configured' : 'missing' });
   } catch (err) {
     res.status(503).json({ status: 'degraded', uptime: process.uptime(), db: 'down' });
   }
