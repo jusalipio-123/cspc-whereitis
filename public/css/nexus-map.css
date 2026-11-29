@@ -41,20 +41,20 @@
 .nxmap-ping--lost  { color: #f01414; }
 .nxmap-ping--found { color: #ff8a00; }
 .nxmap-ping--none  { color: #1d4ed8; }
-.nxmap-ping.is-on { animation: nxmap-ping 2s ease-out; }
+.nxmap-ping.is-on { animation: nxmap-ping 1.3s ease-out; }
 @keyframes nxmap-ping {
-  0%   { transform: scale(.25); opacity: 1; }
-  60%  { opacity: .95; }
-  100% { transform: scale(1.35); opacity: 0; }
+  0%   { transform: scale(.7); opacity: 1; }
+  45%  { opacity: .95; }
+  100% { transform: scale(1.4); opacity: 0; }
 }
 
 /* The shape lights up for about two seconds when the beam hits it. The colour never turns white. */
-path.nxmap-poly.nxmap-hit { animation: nxmap-hit-poly 2s ease-out; }
+path.nxmap-poly.nxmap-hit { animation: nxmap-hit-poly 1.4s ease-out; }
 @keyframes nxmap-hit-poly {
   0%   { fill-opacity: 1; stroke-width: 5; filter: drop-shadow(0 0 4px var(--hit)) drop-shadow(0 0 14px var(--hit)); }
   60%  { fill-opacity: .95; filter: drop-shadow(0 0 10px var(--hit)); }
 }
-path.nxmap-pin.nxmap-hit { animation: nxmap-hit-pin 2s ease-out; }
+path.nxmap-pin.nxmap-hit { animation: nxmap-hit-pin 1.4s ease-out; }
 @keyframes nxmap-hit-pin {
   0%   { filter: drop-shadow(0 0 5px var(--hit)) drop-shadow(0 0 16px var(--hit)); }
   60%  { filter: drop-shadow(0 0 10px var(--hit)); }

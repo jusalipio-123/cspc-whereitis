@@ -16,6 +16,7 @@
   // "Map data not yet available" tile instead. If you still see grey tiles, lower it to 17.
   var SAT_NATIVE_ZOOM = 18;
   var SWEEP_MS = 9000;          // one full turn of the radar
+  var LEAD_DEG = 8;             // places react a moment before the beam's edge arrives, so it feels instant
 
   function say(msg) { if (statusEl) statusEl.textContent = msg || ''; }
 
@@ -88,7 +89,9 @@
     var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var scanning = !reduceMotion;
     var visible = true;
-    var startedAt = null;
+    var clock = 0;                // time the radar has actually been scanning on screen
+    var lastFrame = null;
+    var booted = false;
     var lastAngle = null;
 
     function syncToggle() {
@@ -128,14 +131,20 @@
 
     function frame(now) {
       window.requestAnimationFrame(frame);
-      if (!scanning || !visible || !targets.length) return;
-      if (startedAt === null) startedAt = now;
+      if (visible && targets.length && !booted) {
+        booted = true;                    // first time the map is on screen: every place reacts at once
+        targets.forEach(ping);
+      }
+      if (!scanning || !visible || !targets.length) { lastFrame = null; return; }
+      var dt = lastFrame === null ? 0 : Math.min(now - lastFrame, 100);
+      lastFrame = now;
+      clock += dt;
 
       placeRadar();
       var size = map.getSize();
       var cx = size.x / 2;
       var cy = size.y / 2;
-      var angle = ((now - startedAt) % SWEEP_MS) / SWEEP_MS * 360;   // clockwise from the top
+      var angle = (clock % SWEEP_MS) / SWEEP_MS * 360;   // clockwise from the top
       sweepEl.style.transform = 'rotate(' + angle.toFixed(2) + 'deg)';
 
       if (lastAngle !== null) {
@@ -145,9 +154,11 @@
           if (pt.x < 0 || pt.y < 0 || pt.x > size.x || pt.y > size.y) continue;
           var bearing = Math.atan2(pt.x - cx, -(pt.y - cy)) * 180 / Math.PI;
           if (bearing < 0) bearing += 360;
-          var crossed = lastAngle <= angle
-            ? (bearing > lastAngle && bearing <= angle)
-            : (bearing > lastAngle || bearing <= angle);
+          var from = (lastAngle + LEAD_DEG) % 360;
+          var to = (angle + LEAD_DEG) % 360;
+          var crossed = from <= to
+            ? (bearing > from && bearing <= to)
+            : (bearing > from || bearing <= to);
           if (crossed) ping(t);
         }
       }
