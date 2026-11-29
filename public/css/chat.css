@@ -424,8 +424,8 @@
 
 /* The global "main.container > ul { max-width: 72ch }" rule made the lists narrower than the tabs and the
    email-alerts card. Inbox lists always fill the column. */
-main.inbox > .inbox-list,
-main.inbox > .convo-list { max-width: none; width: 100%; }
+main.container.inbox > ul.inbox-list,
+main.container.inbox > ul.convo-list { max-width: none; width: 100%; }
 
 /* Inbox icon in the glass header: the current-page state used a dark icon on a dark glass circle (invisible). */
 .site-header--glass .nav-icon[aria-current="page"] {
