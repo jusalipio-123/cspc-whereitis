@@ -946,7 +946,7 @@ img, svg, video { max-width: 100%; height: auto; }
   }
   .hero__actions .btn { width: 100%; min-height: 48px; padding: 0 .4rem; }
   .hero__search {
-    flex-wrap: wrap; max-width: none; gap: .4rem; padding: 8px;
+    flex-wrap: nowrap; max-width: none; gap: .25rem; padding: 6px;
   }
   .hero__search-input { flex: 1 1 auto; min-width: 0; width: auto; }
   .hero__search-btn { flex: none; }
@@ -985,14 +985,15 @@ img, svg, video { max-width: 100%; height: auto; }
 
 @media (max-width: 520px) {
   .hero__search-kbd { display: none; }
-  .hero__search-btn { flex: 1 1 100%; border-radius: 10px; }
+  .hero__search-btn { flex: none; padding: 0 1rem; border-radius: 10px; }
+  .hero__search-input { font-size: .95rem; padding-left: 2.6rem; }
+  .hero__mic { width: 36px; margin-right: 0; }
   .section-header { flex-wrap: wrap; gap: .35rem; }
   .btn { white-space: normal; height: auto; min-height: 44px; padding: .65rem 1rem; }
 }
 
 @media (max-width: 380px) {
   .site-header--glass .brand-text { display: none; }
-  .hero__actions { grid-template-columns: 1fr; }
 }
 
 
