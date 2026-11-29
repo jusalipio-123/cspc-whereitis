@@ -2,7 +2,7 @@
 <%- include('../partials/head', { title: 'Nexus' }) %>
 <%- include('../partials/nav') %>
 <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
-<link rel="stylesheet" href="/css/nexus-map.css?v=1">
+<link rel="stylesheet" href="/css/nexus-map.css?v=2">
 
 <main id="main" class="nexus">
   <div class="container nexus-body">
@@ -44,15 +44,16 @@
       <section class="nexus-panel nexus-panel--map" aria-labelledby="nxmap-h">
         <header class="nexus-panel__head">
           <h2 id="nxmap-h">Campus map</h2>
-          <p>Open reports by building. Tap a building to see what is still open there. Brighter colours are busier.</p>
+          <p>A radar sweep scans every pinned place. Red means a lost item is open, orange means found items only, blue means nothing is open. Tap a building for details.</p>
         </header>
         <div class="nxmap" data-nxmap>
           <div id="nxmap" class="nxmap__map" role="application" aria-label="CSPC campus map"></div>
           <p class="nxmap__status muted" data-nxmap-status aria-live="polite">Loading the map&hellip;</p>
-          <ul class="nxmap__legend" aria-hidden="true">
-            <li><span class="nxmap__sw nxmap__sw--quiet"></span> Nothing open</li>
-            <li><span class="nxmap__sw nxmap__sw--some"></span> Some open</li>
-            <li><span class="nxmap__sw nxmap__sw--busy"></span> Busy</li>
+          <ul class="nxmap__legend">
+            <li aria-hidden="true"><span class="nxmap__sw nxmap__sw--busy"></span> Lost item open</li>
+            <li aria-hidden="true"><span class="nxmap__sw nxmap__sw--some"></span> Found item open</li>
+            <li aria-hidden="true"><span class="nxmap__sw nxmap__sw--quiet"></span> Nothing open</li>
+            <li class="nxmap__toggle-wrap" style="margin-left:auto"><button type="button" class="nxmap__toggle" data-nxmap-sweep aria-pressed="true">Radar sweep: on</button></li>
           </ul>
         </div>
       </section>
@@ -132,6 +133,6 @@
 </main>
 
 <script src="/vendor/leaflet/leaflet.js" defer></script>
-<script src="/js/nexus-map.js?v=1" defer></script>
+<script src="/js/nexus-map.js?v=2" defer></script>
 <script src="/js/nexus.js" defer></script>
 <%- include('../partials/foot') %>
