@@ -179,11 +179,15 @@
           <p>Items that get returned to their owners will appear here.</p>
         </div>
       <% } else { %>
-        <ul class="card-grid">
-          <% recentlyReturned.forEach(function (r) { %>
-            <li><%- include('partials/reportCard', { report: r }) %></li>
-          <% }); %>
-        </ul>
+        <%# Phone: swipe row like the others. Larger screens keep the normal grid. %>
+        <div class="swipe" data-swipe>
+          <ul class="card-grid swipe-track" tabindex="0" aria-label="Recently returned items, swipe sideways to browse">
+            <% recentlyReturned.forEach(function (r) { %>
+              <li><%- include('partials/reportCard', { report: r }) %></li>
+            <% }); %>
+            <li class="swipe-more"><a class="swipe-more__card" href="/reports?status=returned"><strong>See all returned items</strong><span>Browse every returned report</span></a></li>
+          </ul>
+        </div>
       <% } %>
     </section>
   </div>
