@@ -1,7 +1,7 @@
 // public/js/avatar.js
 // CSPC WhereITis — profile picture picker (My reports page).
 // Progressive enhancement: the form works without JavaScript (the server checks the file).
-// With JavaScript the chosen photo is centre-cropped to a square, shrunk to 512 px and
+// With JavaScript any image the browser can open (JPG, PNG, WebP, GIF, BMP, AVIF, SVG, HEIC on Safari...) is centre-cropped to a square, shrunk to 512 px and
 // re-encoded as a small JPEG before upload, so phone photos of several MB become ~60 KB,
 // and the person sees a live preview with Save / Cancel before anything is stored.
 (function () {
@@ -78,7 +78,9 @@
     say('');
     var file = input.files && input.files[0];
     if (!file) return;
-    if (!/^image\//.test(file.type)) { reset(); say('Choose an image file (JPG, PNG, WebP or GIF).'); return; }
+    // Some browsers report an empty type for formats like HEIC/AVIF, so also trust the extension.
+    var looksLikeImage = /^image\//.test(file.type) || /\.(jpe?g|png|gif|webp|bmp|avif|heic|heif|tiff?|svg|ico|jfif)$/i.test(file.name || '');
+    if (!looksLikeImage) { reset(); say('Please choose an image file.'); return; }
 
     squareJpeg(file).then(function (blob) {
       // Swap the chosen file for the small square version.
@@ -92,8 +94,14 @@
       }
       showPreview(blob);
     }).catch(function () {
+      // The browser couldn't re-encode it. If it's a format the server accepts as-is and small
+      // enough, upload the original instead of giving up.
+      if (/^image\/(jpeg|png|gif|webp)$/.test(file.type) && file.size <= 2 * 1024 * 1024) {
+        showPreview(file);
+        return;
+      }
       reset();
-      say('We couldn\u2019t read that image. Try a JPG or PNG.');
+      say('Your browser couldn\u2019t open that image format. Try a different photo or a screenshot of it.');
     });
   });
 
