@@ -15,7 +15,6 @@
   const _descLen = (values.description || '').length;
 %>
 <%- include('../partials/head', { title: title }) %>
-<link rel="stylesheet" href="/css/futura-report.css">
 <%- include('../partials/nav') %>
 
 <main id="main" class="container report-page">
@@ -39,44 +38,6 @@
       </ul>
     </div>
   <% } %>
-
-  <section class="futura-hud" aria-label="Fast report assistant">
-    <div class="futura-hud__header">
-      <h2 class="futura-hud__title">
-        <span>⚡</span> Fast-Report HUD
-        <span class="futura-hud__badge">AI Voice + 1-Tap</span>
-      </h2>
-      <div class="futura-hud__actions">
-        <label class="futura-photo-btn" for="futura-quick-photo">
-          <span>📸</span> Snap / Upload Photo
-          <input id="futura-quick-photo" type="file" accept="image/*" capture="environment" hidden>
-        </label>
-      </div>
-    </div>
-    <div id="futura-photo-preview" class="futura-photo-preview" hidden></div>
-    <p id="futura-hud-status" class="futura-hud__status">Choose Lost or Found, snap a photo, or tap a preset to fill the report below. Nothing is submitted until you press Submit report.</p>
-
-    <div class="futura-kind-row" role="group" aria-label="Report type">
-      <button type="button" class="futura-chip" data-futura-kind="lost">🔍 I lost something</button>
-      <button type="button" class="futura-chip" data-futura-kind="found">📍 I found something</button>
-    </div>
-
-    <p class="futura-chips-label">Quick Item Presets</p>
-    <div class="futura-chips">
-      <button type="button" class="futura-chip" data-futura-preset data-title="CSPC Student ID" data-cats="id,card,document">🆔 Student ID</button>
-      <button type="button" class="futura-chip" data-futura-preset data-title="Insulated Tumbler / Water Bottle" data-cats="bottle,tumbler,flask,drinkware">💧 Tumbler / Flask</button>
-      <button type="button" class="futura-chip" data-futura-preset data-title="Smartphone" data-cats="phone,electronic,mobile">📱 Smartphone</button>
-      <button type="button" class="futura-chip" data-futura-preset data-title="Wallet / Coin Purse" data-cats="wallet,bag,personal">👛 Wallet</button>
-      <button type="button" class="futura-chip" data-futura-preset data-title="Keys / Keychain" data-cats="key,personal">🔑 Keys</button>
-      <button type="button" class="futura-chip" data-futura-preset data-title="Scientific Calculator" data-cats="calculator,electronic,school">🧮 Calculator</button>
-      <button type="button" class="futura-chip" data-futura-preset data-title="Wireless Earbuds / Headphones" data-cats="earbud,headphone,audio,electronic">🎧 Earbuds</button>
-    </div>
-
-    <div id="futura-live-matches" class="futura-live-matches" hidden>
-      <p class="futura-chips-label">⚡ Live Possible Matches</p>
-      <div id="futura-live-matches-list" class="futura-live-matches__list"></div>
-    </div>
-  </section>
 
   <div class="report-layout">
     <form method="post" action="/reports" class="report-form" enctype="multipart/form-data" novalidate data-report-form>
@@ -222,7 +183,7 @@
         <h2 id="sec-photo" class="form-section__title"><span class="form-section__num" aria-hidden="true">4</span>Photo</h2>
         <div class="field">
           <label for="photo">Photo of the item <span class="optional">(optional)</span></label>
-          <input id="photo" name="photo" class="input" type="file" accept="image/jpeg,image/png,image/gif,image/webp" data-photo-file
+          <input id="photo" name="photo" class="input" type="file" accept="image/jpeg,image/png,image/gif,image/webp" capture="environment" data-photo-file
                  <%= _errors.photo_url ? 'aria-invalid="true" aria-describedby="err-photo"' : 'aria-describedby="hint-photo"' %>>
           <% if (_errors.photo_url) { %><p class="field-error" id="err-photo"><%= _errors.photo_url %><%= _errors.photo_url.indexOf('http') === -1 ? ' Please choose the photo again.' : '' %></p><% } %>
           <p class="field-hint" id="hint-photo">JPG, PNG, GIF or WebP, up to 5 MB. You don't have to add one. If you skip it, a blank placeholder is shown instead of a picture, which keeps the item private. If you do add one, everyone browsing the app will see it.</p>
@@ -287,5 +248,4 @@
   </div>
 </main>
 
-<script src="/js/futura-report.js" defer></script>
 <%- include('../partials/foot') %>
