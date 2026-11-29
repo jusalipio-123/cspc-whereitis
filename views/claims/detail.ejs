@@ -17,7 +17,7 @@
         <%= claim.status %></span></p>
     </header>
 
-    <figure class="claim-card__photo">
+    <figure class="claim-card__photo" data-zoom>
       <img src="<%= report.photo_url || '/img/placeholder.svg' %>" alt="<%= report.photo_url ? 'Photo of ' + report.title : 'No photo provided' %>" loading="lazy" referrerpolicy="no-referrer"
            onerror="if(this.getAttribute('src')!=='/img/placeholder.svg'){this.onerror=null;this.src='/img/placeholder.svg';}">
     </figure>
