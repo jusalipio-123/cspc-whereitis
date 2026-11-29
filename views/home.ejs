@@ -118,6 +118,21 @@
       </div>
     </section>
 
+     <section class="qr-promo" aria-labelledby="qr-promo-h">
+      <div class="qr-promo__text">
+        <p class="qr-promo__eyebrow">Digital QR Code Stickers</p>
+        <h2 id="qr-promo-h">Protect your belongings before they go missing</h2>
+        <p>Register your laptop, tablet, ID, or flask to print a Digital QR Code Sticker. Anyone who finds it scans with their phone camera to message you safely without seeing your private contact details.</p>
+      </div>
+      <div class="qr-promo__actions">
+        <a class="btn btn--primary" href="/belongings/new">Register Belonging</a>
+        <a class="btn btn--ghost" href="/qr/scan" data-open-qr-scanner>Scan QR Code</a>
+        <% if (typeof identity !== 'undefined' && identity) { %>
+          <a class="btn btn--ghost" href="/belongings">Belongings Vault</a>
+        <% } %>
+      </div>
+    </section>
+    
     <section aria-labelledby="latest-h">
       <div class="section-header">
         <h2 id="latest-h">Latest Reports</h2>

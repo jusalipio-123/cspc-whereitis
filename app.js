@@ -81,15 +81,43 @@ app.locals.holdingPeriodDays = Number(process.env.HOLDING_PERIOD_DAYS) > 0
 // ---------------------------------------------------------------------
 // Body parsing + static assets
 // ---------------------------------------------------------------------
+// ---------------------------------------------------------------------
+// Security headers (helmet-style, dependency-free). CSP is permissive enough
+// for the inline scripts/styles the templates rely on, while still blocking
+// framing and MIME sniffing.
+// ---------------------------------------------------------------------
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(self), microphone=(self), geolocation=()');
+  if (process.env.NODE_ENV === 'production') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+  const csp = [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' https://accounts.google.com",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: https:",
+    "font-src 'self' data:",
+    "connect-src 'self' https://accounts.google.com",
+    "frame-src https://accounts.google.com",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join('; ');
+  res.setHeader('Content-Security-Policy', csp);
+  next();
+});
 
 
 app.use(express.urlencoded({ extended: false }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
-// Uploaded report photos live in the database (see middleware/upload.js).
-app.get('/uploads/:name', require('./middleware/upload').serveUpload);
-
-
+// Client-side QR decoder (jsQR) served locally so CSP script-src 'self' holds.
+app.get('/js/vendor/jsQR.js', (req, res) => {
+  res.sendFile(path.join(__dirname, 'node_modules/jsqr/dist/jsQR.js'), { maxAge: '1d' });
+});
 // Dynamic pages depend on the login cookie: never let a CDN/browser cache them.
 app.use((req, res, next) => {
   res.setHeader('Cache-Control', 'private, no-store');
@@ -158,6 +186,8 @@ app.use('/', require('./routes/assistant'));
 app.use('/auth/google', require('./routes/googleAuth'));
 app.use('/reports', require('./routes/reports'));
 app.use('/claims', require('./routes/claims'));
+app.use('/belongings', require('./routes/belongings'));
+app.use('/qr', require('./routes/qr'));
 app.use('/', require('./routes/myReports'));
 
 app.use('/admin', require('./routes/adminManage'));

@@ -1,0 +1,116 @@
+<!-- CSPC WhereITis — views/qr/belongingScan.ejs -->
+<%
+  const _errors = errors || {};
+  const _values = values || {};
+%>
+<%- include('../partials/head', { title: title }) %>
+<%- include('../partials/nav') %>
+<main id="main" class="container scan-landing">
+  <%- include('../partials/flash') %>
+  <div class="scan-verified-banner">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.4 2.4 4.6-5"/>
+    </svg>
+    <div>
+      <strong>Verified CSPC Registered Belonging</strong> &mdash;
+      Owner contact details are kept private. Use the form below to alert the owner safely.
+    </div>
+  </div>
+  <div class="belonging-layout">
+    <section class="belonging-panel">
+      <div style="display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;margin-bottom:.45rem">
+        <span class="status-pill <%= item.status === 'lost' ? 'status-pill--lost' : 'status-pill--safe' %>">
+          <%= item.status === 'lost' ? 'Owner reported missing' : 'Registered belonging' %>
+        </span>
+        <span class="belonging-card__code" style="margin:0"><%= item.tag_code %></span>
+      </div>
+      <h1 style="margin:.3rem 0 .25rem"><%= item.title %></h1>
+      <p class="muted" style="margin:0"><%= item.category_name %><% if (item.brand_model) { %> &middot; <%= item.brand_model %><% } %></p>
+      <% if (item.photo_url) { %>
+        <div style="margin-top:1rem">
+          <img src="<%= item.photo_url %>" alt="<%= item.title %>" style="max-height:260px;border-radius:14px;border:1px solid var(--border)">
+        </div>
+      <% } %>
+      <% if (item.public_note) { %>
+        <div style="margin-top:1rem;padding:.85rem 1rem;border-radius:12px;background:var(--brand-050);border:1px solid var(--border)">
+          <strong style="font-size:.84rem;display:block;margin-bottom:.25rem">Note from the owner</strong>
+          <p style="margin:0"><%= item.public_note %></p>
+        </div>
+      <% } %>
+      <% if (item.linked_report_ref) { %>
+        <div style="margin-top:1rem">
+          <a href="/reports/<%= encodeURIComponent(item.linked_report_ref) %>" class="btn btn--ghost">
+            View Linked Lost Report (<%= item.linked_report_ref %>)
+          </a>
+        </div>
+      <% } %>
+      <% if (isOwner) { %>
+        <div style="margin-top:1.15rem;padding-top:1rem;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:.6rem;align-items:center">
+          <span class="muted" style="font-size:.9rem">This is your registered belonging.</span>
+          <a href="/belongings/<%= encodeURIComponent(item.tag_code) %>" class="btn btn--primary">Manage in Vault</a>
+          <button type="button" class="btn btn--ghost"
+                  data-open-sticker
+                  data-sticker-code="<%= item.tag_code %>"
+                  data-sticker-title="<%= item.title %>">Open QR Sticker</button>
+        </div>
+      <% } %>
+    </section>
+    <section class="belonging-panel">
+      <% if (isOwner) { %>
+        <h2 style="margin-top:0">Finder Preview</h2>
+        <p class="muted">When another person scans your QR sticker, they see the safe item details on the left and a form here to message you without seeing your email, student number, or phone number.</p>
+      <% } else if (sent) { %>
+        <h2 style="margin-top:0">Thank you for helping!</h2>
+        <p>Your message has been delivered to the owner's inbox. You can also turn the item in to the <strong>CSPC Campus Security Desk</strong> or nearest department office if you can't meet directly.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1rem">
+          <a href="/reports?kind=lost" class="btn btn--ghost">Browse Lost Board</a>
+          <a href="/" class="btn btn--primary">Go Home</a>
+        </div>
+      <% } else { %>
+        <h2 style="margin-top:0">I Found This &mdash; Message Owner</h2>
+        <p class="muted" style="margin-top:0">Send a quick message so the owner can recover their item. Your message goes straight to their WhereITis inbox.</p>
+        <% if (_errors.form) { %>
+          <div class="form-alert" role="alert"><%= _errors.form %></div>
+        <% } %>
+        <form method="post" action="/qr/<%= encodeURIComponent(item.tag_code) %>/message" novalidate>
+          <% if (!identity) { %>
+            <input type="hidden" name="form_token" value="<%= formToken %>">
+            <div style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden" aria-hidden="true">
+              <label for="finder_website">Website</label>
+              <input id="finder_website" type="text" name="website" tabindex="-1" autocomplete="off">
+            </div>
+          <% } %>
+          <div class="field">
+            <label for="finder_message">Message to owner <span class="req" aria-hidden="true">*</span></label>
+            <textarea id="finder_message" name="message" class="textarea" rows="4" maxlength="1000" required
+                      placeholder="e.g. Found this on a bench near CCS Room 204. I left it with the CSPC Guard House."><%= _values.message || '' %></textarea>
+            <% if (_errors.message) { %><p class="field-error"><%= _errors.message %></p><% } %>
+          </div>
+          <div class="field">
+            <label for="found_location">Where did you find or leave it? <span class="optional">(optional)</span></label>
+            <input id="found_location" name="found_location" class="input" type="text" maxlength="160"
+                   placeholder="e.g. Main Library 2nd floor / Left with Security Desk"
+                   value="<%= _values.found_location || '' %>">
+            <% if (_errors.found_location) { %><p class="field-error"><%= _errors.found_location %></p><% } %>
+          </div>
+          <div class="field">
+            <label for="finder_name">Your name <span class="optional">(optional)</span></label>
+            <input id="finder_name" name="finder_name" class="input" type="text" maxlength="120"
+                   placeholder="e.g. Juan Dela Cruz"
+                   value="<%= _values.finder_name || '' %>">
+            <% if (_errors.finder_name) { %><p class="field-error"><%= _errors.finder_name %></p><% } %>
+          </div>
+          <div class="field">
+            <label for="finder_contact">How can the owner reach you? <span class="optional">(optional)</span></label>
+            <input id="finder_contact" name="finder_contact" class="input" type="text" maxlength="160"
+                   placeholder="e.g. CSPC email, FB/Messenger name, or phone"
+                   value="<%= _values.finder_contact || '' %>">
+            <% if (_errors.finder_contact) { %><p class="field-error"><%= _errors.finder_contact %></p><% } %>
+          </div>
+          <button type="submit" class="btn btn--primary" style="width:100%">Send Message to Owner</button>
+        </form>
+      <% } %>
+    </section>
+  </div>
+</main>
+<%- include('../partials/foot') %>
