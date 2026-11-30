@@ -1,0 +1,39 @@
+<%
+  const _errors = errors || {};
+  const _values = values || {};
+%>
+<%- include('../partials/adminOpen', { title: 'Edit location', active: 'locations' }) %>
+
+  <div class="adm-pagehead">
+    <div>
+      <p class="adm-eyebrow">Admin settings</p>
+      <h1>Edit location</h1>
+      <p class="muted">Update the location name or zone.</p>
+    </div>
+    <a class="btn btn--ghost" href="/admin/locations">Back to locations</a>
+  </div>
+
+  <section class="adm-lookup-edit-card" aria-label="Location details">
+    <p class="adm-edit-note">Reports remain linked to this location. Renaming it also changes the label shown on existing reports and the campus map.</p>
+    <form method="post" action="/admin/locations/<%= location.id %>/edit" class="adm-lookup-edit-form" novalidate>
+      <div class="field">
+        <label for="location-name">Name <span class="req" aria-hidden="true">*</span></label>
+        <input id="location-name" name="name" class="input" type="text" maxlength="120" required value="<%= _values.name || '' %>"
+               <%= _errors.name ? 'aria-invalid="true" aria-describedby="location-name-error"' : '' %>>
+        <% if (_errors.name) { %><p class="field-error" id="location-name-error"><%= _errors.name %></p><% } %>
+      </div>
+
+      <div class="field">
+        <label for="location-zone">Zone <span class="muted">(optional)</span></label>
+        <input id="location-zone" name="zone" class="input" type="text" maxlength="60" value="<%= _values.zone || '' %>"
+               <%= _errors.zone ? 'aria-invalid="true" aria-describedby="location-zone-error"' : '' %>>
+        <% if (_errors.zone) { %><p class="field-error" id="location-zone-error"><%= _errors.zone %></p><% } %>
+      </div>
+
+      <div class="form-actions adm-lookup-edit-actions">
+        <button type="submit" class="btn btn--primary">Save changes</button>
+        <a href="/admin/locations" class="btn btn--ghost">Cancel</a>
+      </div>
+    </form>
+  </section>
+<%- include('../partials/adminClose') %>

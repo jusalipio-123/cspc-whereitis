@@ -611,16 +611,81 @@ router.post('/bulk', requireAdmin, async (req, res, next) => {
   }
 });
 
+function validateCategoryInput(body) {
+  body = body || {};
+  const errors = {};
+  const name = validate.compose(
+    validate.required('Name'),
+    validate.minLen(2, 'Name'),
+    validate.maxLen(60, 'Name')
+  )(body.name);
+  if (!name.ok) errors.name = name.error;
+
+  const slug = validate.compose(
+    validate.required('Slug'),
+    validate.minLen(2, 'Slug'),
+    validate.maxLen(60, 'Slug')
+  )(body.slug);
+  if (!slug.ok) {
+    errors.slug = slug.error;
+  } else if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug.value)) {
+    errors.slug = 'Slug must be lowercase letters, numbers, and hyphens only.';
+  }
+
+  const iconKey = validate.optional(validate.maxLen(40, 'Icon key'))(body.icon_key);
+  if (!iconKey.ok) errors.icon_key = iconKey.error;
+
+  const sortOrder = validate.isInt({ min: 0, max: 999 }, 'Sort order')(body.sort_order || 0);
+  if (!sortOrder.ok) errors.sort_order = sortOrder.error;
+
+  return {
+    errors,
+    data: Object.keys(errors).length ? null : {
+      name: name.value,
+      slug: slug.value,
+      icon_key: iconKey.value || null,
+      sort_order: sortOrder.value,
+    },
+  };
+}
+
+function validateLocationInput(body) {
+  body = body || {};
+  const errors = {};
+  const name = validate.compose(
+    validate.required('Name'),
+    validate.minLen(2, 'Name'),
+    validate.maxLen(120, 'Name')
+  )(body.name);
+  if (!name.ok) errors.name = name.error;
+
+  const zone = validate.optional(validate.maxLen(60, 'Zone'))(body.zone);
+  if (!zone.ok) errors.zone = zone.error;
+
+  return {
+    errors,
+    data: Object.keys(errors).length ? null : { name: name.value, zone: zone.value || null },
+  };
+}
+
+async function renderCategories(res, statusCode, values = {}, errors = {}) {
+  const [categories, usage] = await Promise.all([
+    categoryModel.list(),
+    categoryModel.usage(),
+  ]);
+  return res.status(statusCode).render('admin/categories', {
+    title: 'Manage categories',
+    categories,
+    usage,
+    values,
+    errors,
+  });
+}
+
 // GET /admin/categories
 router.get('/categories', requireAdmin, async (req, res, next) => {
   try {
-    const categories = await categoryModel.list();
-    res.render('admin/categories', {
-      title: 'Manage categories',
-      categories,
-      values: {},
-      errors: {},
-    });
+    await renderCategories(res, 200);
   } catch (err) {
     next(err);
   }
@@ -629,64 +694,107 @@ router.get('/categories', requireAdmin, async (req, res, next) => {
 // POST /admin/categories
 router.post('/categories', requireAdmin, async (req, res, next) => {
   try {
-    const errors = {};
-
-    const nameResult = validate.compose(
-      validate.required('Name'),
-      validate.minLen(2, 'Name'),
-      validate.maxLen(60, 'Name')
-    )(req.body.name);
-    if (!nameResult.ok) errors.name = nameResult.error;
-
-    const slugRaw = String(req.body.slug || '').trim();
-    const slugShapeResult = validate.compose(
-      validate.required('Slug'),
-      validate.minLen(2, 'Slug'),
-      validate.maxLen(60, 'Slug')
-    )(slugRaw);
-    if (!slugShapeResult.ok) {
-      errors.slug = slugShapeResult.error;
-    } else if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slugRaw)) {
-      errors.slug = 'Slug must be lowercase letters, numbers, and hyphens only.';
-    }
-
-    const iconKeyResult = validate.optional(validate.maxLen(40, 'Icon key'))(req.body.icon_key);
-    if (!iconKeyResult.ok) errors.icon_key = iconKeyResult.error;
-
-    const sortOrderResult = validate.isInt({ min: 0, max: 999 }, 'Sort order')(req.body.sort_order || 0);
-    if (!sortOrderResult.ok) errors.sort_order = sortOrderResult.error;
-
-    if (Object.keys(errors).length > 0) {
-      const categories = await categoryModel.list();
-      return res.status(422).render('admin/categories', {
-        title: 'Manage categories',
-        categories,
-        values: req.body,
-        errors,
-      });
+    const { errors, data } = validateCategoryInput(req.body);
+    if (Object.keys(errors).length) {
+      return await renderCategories(res, 422, req.body, errors);
     }
 
     try {
-      await categoryModel.create({
-        name: nameResult.value,
-        slug: slugRaw,
-        icon_key: iconKeyResult.value || null,
-        sort_order: sortOrderResult.value,
-      });
+      await categoryModel.create(data);
     } catch (err) {
       if (err.errno === 1062) {
-        const categories = await categoryModel.list();
-        return res.status(422).render('admin/categories', {
-          title: 'Manage categories',
-          categories,
-          values: req.body,
-          errors: { slug: 'That name or slug is already in use.' },
+        return await renderCategories(res, 422, req.body, {
+          form: 'That category name or slug is already in use.',
         });
       }
       throw err;
     }
 
     res.redirect(303, '/admin/categories?flash=ok:Category%20added');
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /admin/categories/:id/edit
+router.get('/categories/:id/edit', requireAdmin, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const category = Number.isSafeInteger(id) && id > 0 ? await categoryModel.findById(id) : null;
+    if (!category || category.is_other) {
+      return res.redirect(303, '/admin/categories?flash=err:' + encodeURIComponent('That category cannot be edited.'));
+    }
+
+    res.render('admin/categoryEdit', {
+      title: 'Edit category',
+      category,
+      values: {
+        name: category.name,
+        slug: category.slug,
+        icon_key: category.icon_key || '',
+        sort_order: category.sort_order,
+      },
+      errors: {},
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /admin/categories/:id/edit
+router.post('/categories/:id/edit', requireAdmin, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const category = Number.isSafeInteger(id) && id > 0 ? await categoryModel.findById(id) : null;
+    if (!category || category.is_other) {
+      return res.redirect(303, '/admin/categories?flash=err:' + encodeURIComponent('That category cannot be edited.'));
+    }
+
+    const { errors, data } = validateCategoryInput(req.body);
+    if (Object.keys(errors).length) {
+      return res.status(422).render('admin/categoryEdit', {
+        title: 'Edit category',
+        category,
+        values: req.body,
+        errors,
+      });
+    }
+
+    try {
+      const updated = await categoryModel.update(id, data);
+      if (!updated) {
+        const current = await categoryModel.findById(id);
+        if (!current || current.is_other) {
+          return res.redirect(303, '/admin/categories?flash=err:' + encodeURIComponent('That category can no longer be edited.'));
+        }
+      }
+    } catch (err) {
+      if (err.errno === 1062) {
+        return res.status(422).render('admin/categoryEdit', {
+          title: 'Edit category',
+          category,
+          values: req.body,
+          errors: { form: 'That category name or slug is already in use.' },
+        });
+      }
+      throw err;
+    }
+
+    res.redirect(303, '/admin/categories?flash=ok:Category%20updated');
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /admin/categories/:id/delete
+router.post('/categories/:id/delete', requireAdmin, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const result = Number.isSafeInteger(id) && id > 0
+      ? await categoryModel.remove(id)
+      : { ok: false, reason: 'That category no longer exists.' };
+    const message = result.ok ? result.name + ' was deleted.' : result.reason;
+    res.redirect(303, '/admin/categories?flash=' + (result.ok ? 'ok' : 'err') + ':' + encodeURIComponent(message));
   } catch (err) {
     next(err);
   }
@@ -712,22 +820,32 @@ router.get('/locations', requireAdmin, async (req, res, next) => {
   }
 });
 
+// GET /admin/locations/:id/edit
+router.get('/locations/:id/edit', requireAdmin, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const location = Number.isSafeInteger(id) && id > 0 ? await locationModel.findById(id) : null;
+    if (!location || location.is_other) {
+      return res.redirect(303, '/admin/locations?flash=err:' + encodeURIComponent('That location cannot be edited.'));
+    }
+
+    res.render('admin/locationEdit', {
+      title: 'Edit location',
+      location,
+      values: { name: location.name, zone: location.zone || '' },
+      errors: {},
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // POST /admin/locations
 router.post('/locations', requireAdmin, async (req, res, next) => {
   try {
-    const errors = {};
-
-    const nameResult = validate.compose(
-      validate.required('Name'),
-      validate.minLen(2, 'Name'),
-      validate.maxLen(120, 'Name')
-    )(req.body.name);
-    if (!nameResult.ok) errors.name = nameResult.error;
-
-    const zoneResult = validate.optional(validate.maxLen(60, 'Zone'))(req.body.zone);
-    if (!zoneResult.ok) errors.zone = zoneResult.error;
-
-    const isPublic = req.body.is_public === 'on' || req.body.is_public === 'true' || req.body.is_public === '1';
+    const body = req.body || {};
+    const { errors, data } = validateLocationInput(body);
+    const isPublic = body.is_public === 'on' || body.is_public === 'true' || body.is_public === '1';
 
     if (Object.keys(errors).length > 0) {
       const locations = await locationModel.list();
@@ -735,7 +853,7 @@ router.post('/locations', requireAdmin, async (req, res, next) => {
         title: 'Manage locations',
         locations,
         usage: await locationModel.usage(),
-        values: req.body,
+        values: body,
         errors,
       });
     }
@@ -743,8 +861,7 @@ router.post('/locations', requireAdmin, async (req, res, next) => {
     let created = null;
     try {
       created = await locationModel.create({
-        name: nameResult.value,
-        zone: zoneResult.value || null,
+        ...data,
         is_public: isPublic,
       });
     } catch (err) {
@@ -754,7 +871,7 @@ router.post('/locations', requireAdmin, async (req, res, next) => {
           title: 'Manage locations',
           locations,
           usage: await locationModel.usage(),
-          values: req.body,
+          values: body,
           errors: { name: 'That location name is already in use.' },
         });
       }
@@ -762,6 +879,54 @@ router.post('/locations', requireAdmin, async (req, res, next) => {
     }
 
     res.redirect(303, '/admin/locations?flash=ok:Location%20added' + (created && created.id ? '&new=' + created.id : ''));
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /admin/locations/:id/edit
+router.post('/locations/:id/edit', requireAdmin, async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    const location = Number.isSafeInteger(id) && id > 0 ? await locationModel.findById(id) : null;
+    if (!location || location.is_other) {
+      return res.redirect(303, '/admin/locations?flash=err:' + encodeURIComponent('That location cannot be edited.'));
+    }
+
+    const { errors, data } = validateLocationInput(req.body);
+    if (Object.keys(errors).length) {
+      return res.status(422).render('admin/locationEdit', {
+        title: 'Edit location',
+        location,
+        values: req.body,
+        errors,
+      });
+    }
+
+    try {
+      const updated = await locationModel.update(id, {
+        ...data,
+        is_public: !!location.is_public,
+      });
+      if (!updated) {
+        const current = await locationModel.findById(id);
+        if (!current || current.is_other) {
+          return res.redirect(303, '/admin/locations?flash=err:' + encodeURIComponent('That location no longer exists.'));
+        }
+      }
+    } catch (err) {
+      if (err.errno === 1062) {
+        return res.status(422).render('admin/locationEdit', {
+          title: 'Edit location',
+          location,
+          values: req.body,
+          errors: { name: 'That location name is already in use.' },
+        });
+      }
+      throw err;
+    }
+
+    res.redirect(303, '/admin/locations?flash=ok:Location%20updated');
   } catch (err) {
     next(err);
   }

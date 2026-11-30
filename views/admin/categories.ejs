@@ -2,6 +2,7 @@
 <%
   const _errors = errors || {};
   const _values = values || {};
+  const _usage = usage || {};
   const _hasErrors = Object.keys(_errors).length > 0;
 %>
 <%- include('../partials/adminOpen', { title: 'Manage categories', active: 'categories' }) %>
@@ -22,6 +23,7 @@
     <details class="adm-add adm-category-add" id="add-category" <%= _hasErrors ? 'open' : '' %>>
       <summary><span class="adm-add__plus" aria-hidden="true">+</span> Add a category</summary>
       <form method="post" action="/admin/categories" class="adm-add__form adm-category-form" novalidate>
+        <% if (_errors.form) { %><p class="field-error adm-form-error" role="alert"><%= _errors.form %></p><% } %>
         <div class="field">
           <label for="name">Name <span class="req" aria-hidden="true">*</span></label>
           <input id="name" name="name" class="input" type="text" maxlength="60" required value="<%= _values.name || '' %>"
@@ -70,19 +72,50 @@
       <div class="table-wrap adm-category-wrap">
         <table class="table adm-category-table">
           <thead>
-            <tr><th scope="col">Category</th><th scope="col">Slug</th><th scope="col">Icon key</th><th scope="col">Order</th></tr>
+            <tr>
+              <th scope="col">Category</th>
+              <th scope="col">Slug</th>
+              <th scope="col">Icon key</th>
+              <th scope="col">Order</th>
+              <th scope="col">Usage</th>
+              <th scope="col"><span class="sr-only">Actions</span></th>
+            </tr>
           </thead>
           <tbody>
             <% categories.forEach(function (c) { %>
+              <% const _use = _usage[c.id] || { reports: 0, belongings: 0 }; %>
+              <% const _inUse = _use.reports > 0 || _use.belongings > 0; %>
               <tr>
                 <td><strong class="adm-category-name"><%= c.name %></strong><% if (c.is_other) { %> <span class="pill pill--info">Other</span><% } %></td>
                 <td><code class="adm-code"><%= c.slug %></code></td>
                 <td><% if (c.icon_key) { %><code class="adm-code"><%= c.icon_key %></code><% } else { %><span class="muted">Not set</span><% } %></td>
                 <td><span class="adm-order"><%= c.sort_order %></span></td>
+                <td>
+                  <% if (!_inUse) { %>Not in use
+                  <% } else { %>
+                    <% if (_use.reports > 0) { %><%= _use.reports %> <%= _use.reports === 1 ? 'report' : 'reports' %><% } %>
+                    <% if (_use.reports > 0 && _use.belongings > 0) { %><span class="muted">, </span><% } %>
+                    <% if (_use.belongings > 0) { %><%= _use.belongings %> <%= _use.belongings === 1 ? 'tagged item' : 'tagged items' %><% } %>
+                  <% } %>
+                </td>
+                <td class="adm-category-row-actions">
+                  <% if (c.is_other) { %>
+                    <span class="muted adm-small">System option</span>
+                  <% } else { %>
+                    <a class="btn btn--ghost btn--sm" href="/admin/categories/<%= c.id %>/edit">Edit</a>
+                    <% if (_inUse) { %>
+                      <span class="muted adm-small" title="Reassign its reports and tagged items before deleting">In use</span>
+                    <% } else { %>
+                      <form method="post" action="/admin/categories/<%= c.id %>/delete" data-confirm="Delete <%= c.name %>? This cannot be undone.">
+                        <button class="btn btn--ghost btn--sm adm-del" type="submit">Delete</button>
+                      </form>
+                    <% } %>
+                  <% } %>
+                </td>
               </tr>
             <% }); %>
             <% if (!categories.length) { %>
-              <tr><td colspan="4" class="muted adm-category-empty">No categories yet. Add one above to make it available on report forms.</td></tr>
+              <tr><td colspan="6" class="muted adm-category-empty">No categories yet. Add one above to make it available on report forms.</td></tr>
             <% } %>
           </tbody>
         </table>

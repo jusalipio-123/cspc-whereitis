@@ -43,10 +43,58 @@ async function create(data) {
 // update: admin-only category edit; same UNIQUE-key caveat as create().
 async function update(id, data) {
   const [result] = await pool.execute(
-    'UPDATE categories SET name = ?, slug = ?, icon_key = ?, sort_order = ? WHERE id = ?',
+    'UPDATE categories SET name = ?, slug = ?, icon_key = ?, sort_order = ? WHERE id = ? AND is_other = 0',
     [data.name, data.slug, data.icon_key || null, data.sort_order || 0, id]
   );
   return result.affectedRows;
 }
 
-module.exports = { list, findBySlug, findById, create, update };
+async function usage() {
+  const [reports] = await pool.execute(
+    'SELECT category_id AS id, COUNT(*) AS n FROM reports GROUP BY category_id'
+  );
+  const [belongings] = await pool.execute(
+    'SELECT category_id AS id, COUNT(*) AS n FROM belongings GROUP BY category_id'
+  );
+  const out = {};
+  reports.forEach((row) => {
+    out[row.id] = { reports: Number(row.n), belongings: 0 };
+  });
+  belongings.forEach((row) => {
+    (out[row.id] = out[row.id] || { reports: 0, belongings: 0 }).belongings = Number(row.n);
+  });
+  return out;
+}
+
+async function remove(id) {
+  const category = await findById(id);
+  if (!category) return { ok: false, reason: 'That category no longer exists.' };
+  if (category.is_other) {
+    return { ok: false, reason: 'The "Other" category is a system option and cannot be deleted.' };
+  }
+
+  const counts = (await usage())[id] || { reports: 0, belongings: 0 };
+  if (counts.reports || counts.belongings) {
+    const uses = [];
+    if (counts.reports) uses.push(counts.reports + (counts.reports === 1 ? ' report' : ' reports'));
+    if (counts.belongings) uses.push(counts.belongings + (counts.belongings === 1 ? ' tagged item' : ' tagged items'));
+    return { ok: false, reason: category.name + ' is used by ' + uses.join(' and ') + ' and cannot be deleted.' };
+  }
+
+  try {
+    const [result] = await pool.execute(
+      'DELETE FROM categories WHERE id = ? AND is_other = 0',
+      [id]
+    );
+    return result.affectedRows
+      ? { ok: true, name: category.name }
+      : { ok: false, reason: 'That category no longer exists.' };
+  } catch (err) {
+    if (err && err.errno === 1451) {
+      return { ok: false, reason: category.name + ' is still in use and cannot be deleted.' };
+    }
+    throw err;
+  }
+}
+
+module.exports = { list, findBySlug, findById, create, update, usage, remove };

@@ -7,6 +7,9 @@ process.env.DB_NAME = TEST_DB;
 process.env.PROCESS_SECRET = process.env.PROCESS_SECRET || 'test-secret-do-not-use-in-production-0123456789';
 process.env.APP_URL = process.env.APP_URL || 'http://localhost:3000';
 process.env.STAFF_INVITE_CODE = process.env.STAFF_INVITE_CODE || 'test-staff-code';
+process.env.HUMAN_GATE = 'off';
+process.env.TURNSTILE_SITE_KEY = '';
+process.env.TURNSTILE_SECRET_KEY = '';
 
 module.exports = defineConfig({
   test: {
