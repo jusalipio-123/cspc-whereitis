@@ -265,7 +265,7 @@ app.post('/api/nexus/scan', (req, res) => {
     .slice(0, 8);
   res.json({ ok: true, query: q, corpus: reports.length, matches });
 });
-// Belongings Vault preview routes
+// Tagged Items preview routes
 app.get('/belongings', (req, res) => {
   const unclaimedReports = reports.filter((r) => r.user_id === 101 && (r.status === 'open' || r.status === 'matched'));
   const openStickerCode = qr.normalizeCode(req.query.sticker);
@@ -275,7 +275,7 @@ app.get('/belongings', (req, res) => {
     if (b) autoSticker = { code: b.tag_code, title: b.title };
   }
   res.render('belongings/index', {
-    title: 'Belongings Vault',
+    title: 'Tagged Items',
     belongings: sampleBelongings,
     unclaimedReports,
     autoSticker,
@@ -345,7 +345,7 @@ app.get('/belongings/:code/edit', (req, res) => {
   const belonging = sampleBelongings.find((b) => b.tag_code === code);
   if (!belonging) return res.status(404).render('errors/404', { title: 'Not found' });
   res.render('belongings/edit', {
-    title: 'Edit Belonging - ' + belonging.tag_code,
+    title: 'Edit Tagged Item - ' + belonging.tag_code,
     belonging,
     categories,
     values: belonging,

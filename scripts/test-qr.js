@@ -255,7 +255,7 @@ async function run() {
     r = await fetch(base + '/qr/CSPC-LF-2026-5T3D8/print');
     assert.strictEqual(r.status, 200);
 
-    console.log('ALL QR & BELONGING TESTS PASSED.');
+    console.log('ALL QR & TAG MY ITEM TESTS PASSED.');
   } finally {
     server.close();
   }
