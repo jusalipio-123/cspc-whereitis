@@ -8,7 +8,8 @@
     message_received: { label: 'Message', tone: 'b', icon: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>' },
     status_changed:   { label: 'Status update', tone: 'a', icon: '<path d="M20 11a8 8 0 0 0-14.9-3M4 5v4h4"/><path d="M4 13a8 8 0 0 0 14.9 3M20 19v-4h-4"/>' },
     comment_added:    { label: 'New comment', tone: 'b', icon: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>' },
-    belonging_found:  { label: 'QR Sticker Scan', tone: 'g', icon: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/>' }
+    belonging_found:  { label: 'QR Sticker Scan', tone: 'g', icon: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/>' },
+    guest_report_submitted: { label: 'Guest report to review', tone: 'a', icon: '<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/>' }
   };
 
   const FALLBACK = {
@@ -31,18 +32,25 @@
       : fmtDate(d, { year: undefined });
   };
 
-  // Group notifications in order (newest first).
-  const groups = [];
+  const groupByDate = function (items) {
+    const groups = [];
 
-  notifications.forEach(function (n) {
-    const g = groupOf(n.created_at);
+    items.forEach(function (n) {
+      const g = groupOf(n.created_at);
 
-    if (!groups.length || groups[groups.length - 1].name !== g) {
-      groups.push({ name: g, items: [] });
-    }
+      if (!groups.length || groups[groups.length - 1].name !== g) {
+        groups.push({ name: g, items: [] });
+      }
 
-    groups[groups.length - 1].items.push(n);
-  });
+      groups[groups.length - 1].items.push(n);
+    });
+
+    return groups;
+  };
+  const sections = [
+    { title: 'New', groups: groupByDate(notifications.filter(function (n) { return !n.is_read; })), unread: true },
+    { title: 'History', groups: groupByDate(notifications.filter(function (n) { return !!n.is_read; })), unread: false }
+  ].filter(function (section) { return section.groups.length > 0; });
 %>
 
 <%- include('../partials/head', { title: title }) %>
@@ -78,32 +86,34 @@
       <p>We'll tell you here when someone files a claim on your report, your claim is decided, or you get a message.</p>
     </div>
   <% } else { %>
-    <% groups.forEach(function (g) { %>
-      <h2 class="inbox__group"><%= g.name %></h2>
+    <% sections.forEach(function (section) { %>
+      <h2 class="inbox__group"><%= section.title %></h2>
+      <% section.groups.forEach(function (g) { %>
+        <h3 class="inbox__group"><%= g.name %></h3>
+        <ul class="inbox-list">
+          <% g.items.forEach(function (n) {
+               const t = TYPES[n.type] || FALLBACK; %>
+            <li>
+              <a class="inbox-row<%= section.unread ? ' is-unread' : '' %>" href="<%= n.link %>"<% if (section.unread) { %> data-read-url="/notifications/<%= n.id %>/read"<% } %>>
+                <span class="inbox-ic inbox-ic--<%= t.tone %>" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><%- t.icon %></svg>
+                </span>
 
-      <ul class="inbox-list">
-        <% g.items.forEach(function (n) {
-             const t = TYPES[n.type] || FALLBACK; %>
-          <li>
-            <a class="inbox-row<%= n.is_read ? '' : ' is-unread' %>" href="<%= n.link %>"<% if (!n.is_read) { %> data-read-url="/notifications/<%= n.id %>/read"<% } %>>
-              <span class="inbox-ic inbox-ic--<%= t.tone %>" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><%- t.icon %></svg>
-              </span>
+                <span class="inbox-row__main">
+                  <span class="inbox-row__title"><%= n.body %></span>
+                  <span class="inbox-row__meta"><%= section.unread ? t.label : 'Seen - ' + t.label %></span>
+                </span>
 
-              <span class="inbox-row__main">
-                <span class="inbox-row__title"><%= n.body %></span>
-                <span class="inbox-row__meta"><%= t.label %></span>
-              </span>
+                <time class="inbox-row__time" datetime="<%= new Date(n.created_at).toISOString() %>"><%= shortWhen(n.created_at) %></time>
 
-              <time class="inbox-row__time" datetime="<%= new Date(n.created_at).toISOString() %>"><%= shortWhen(n.created_at) %></time>
-
-              <% if (!n.is_read) { %>
-                <span class="inbox-row__dot" aria-label="Unread"></span>
-              <% } %>
-            </a>
-          </li>
-        <% }); %>
-      </ul>
+                <% if (section.unread) { %>
+                  <span class="inbox-row__dot" aria-label="Unread"></span>
+                <% } %>
+              </a>
+            </li>
+          <% }); %>
+        </ul>
+      <% }); %>
     <% }); %>
   <% } %>
 

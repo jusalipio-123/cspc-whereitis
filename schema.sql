@@ -253,6 +253,7 @@ CREATE TABLE reports (
   office_received_at DATETIME     NULL,
   office_received_proof_type ENUM('qr_code','paper_receipt') NULL,
   office_received_proof_ref VARCHAR(120) NULL,
+  guest_dropoff_location ENUM('lost_found_office','campus_gate_guard') NULL, -- guest's planned drop-off; staff records the actual location separately
   guest_contact_name  VARCHAR(120) NULL,   -- optional, staff-only: never rendered on a public page
   guest_contact_email VARCHAR(160) NULL,   -- optional, staff-only
   guest_contact_phone VARCHAR(20)  NULL,   -- optional, staff-only
@@ -484,7 +485,7 @@ INSERT IGNORE INTO tags (slug, label, sort_order) VALUES
 CREATE TABLE IF NOT EXISTS notifications (
   id          INT AUTO_INCREMENT PRIMARY KEY,
   user_id     INT NOT NULL,
-   type        ENUM('claim_filed','claim_decided','status_changed','message_received','comment_added','belonging_found') NOT NULL,
+   type        ENUM('claim_filed','claim_decided','status_changed','message_received','comment_added','belonging_found','guest_report_submitted') NOT NULL,
   report_id   INT NULL,
   body        VARCHAR(255) NOT NULL,
   link        VARCHAR(200) NOT NULL,

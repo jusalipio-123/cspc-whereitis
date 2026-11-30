@@ -4,6 +4,7 @@ const { pool } = require('../../db');
 const reportModel = require('../../models/reportModel');
 const claimModel = require('../../models/claimModel');
 const belongingModel = require('../../models/belongingModel');
+const notificationModel = require('../../models/notificationModel');
 const migrate = require('../../lib/migrate');
 
 const createdReportIds = [];
@@ -43,6 +44,7 @@ async function createGuestReport() {
     title: 'Test guest item ' + Math.random().toString(36).slice(2, 9),
     description: 'A distinctive item submitted for the guest review workflow test.',
     occurred_on: new Date().toISOString().slice(0, 10),
+    guest_dropoff_location: 'lost_found_office',
     submitter_ip_hash: 'a'.repeat(64),
   });
   createdReportIds.push(report.id);
@@ -86,6 +88,36 @@ async function findUser(email) {
 }
 
 describe('guest found-item workflow', () => {
+  it('requires a planned drop-off location before accepting a guest report', async () => {
+    const agent = request.agent(app);
+    const form = await agent.get('/reports/new?kind=found');
+    const formToken = form.text.match(/name="form_token"\s+value="([^"]+)"/);
+    expect(formToken).toBeTruthy();
+    const csrf = form.text.match(/name="_csrf"\s+value="([^"]+)"/);
+    expect(csrf).toBeTruthy();
+    const [[category]] = await pool.query('SELECT id FROM categories WHERE is_other = 0 ORDER BY id LIMIT 1');
+    const [[location]] = await pool.query('SELECT id FROM locations WHERE is_other = 0 ORDER BY id LIMIT 1');
+    const title = 'Missing drop-off test ' + Math.random().toString(36).slice(2, 9);
+
+    await new Promise((resolve) => setTimeout(resolve, 4100));
+    const submitted = await agent.post('/reports/guest').type('form').send({
+      _csrf: csrf[1],
+      form_token: formToken[1],
+      website: '',
+      kind: 'found',
+      category_id: category.id,
+      location_id: location.id,
+      title,
+      description: 'A distinctive guest report without its required planned drop-off.',
+      occurred_on: new Date().toISOString().slice(0, 10),
+    });
+
+    expect(submitted.status).toBe(422);
+    expect(submitted.text).toContain('id="err-dropoff"');
+    const [reports] = await pool.execute('SELECT id FROM reports WHERE title = ?', [title]);
+    expect(reports).toHaveLength(0);
+  });
+
   it('privately notifies a tagged-item owner only after staff confirms physical receipt', async () => {
     const owner = await findUser('owner.test@cspc.edu.ph');
     const staff = await findUser('staff.test@cspc.edu.ph');
@@ -95,6 +127,7 @@ describe('guest found-item workflow', () => {
     expect(guestForm.status).toBe(200);
     expect(guestForm.text).toContain('Scan or enter a QR code');
     expect(guestForm.text).toContain('href="/qr/scan"');
+    expect(guestForm.text).toContain('name="guest_dropoff_location"');
     const scannerPage = await finderAgent.get('/qr/scan');
     expect(scannerPage.status).toBe(200);
     expect(scannerPage.text).toContain('Or enter sticker / reference code');
@@ -188,6 +221,27 @@ describe('guest found-item workflow', () => {
     expect(await belongingModel.listGuestAlertsNeedingReceipt()).not.toContainEqual(
       expect.objectContaining({ id: alerts[0].id })
     );
+  });
+
+  it('stores the planned drop-off and notifies Staff/Admin in-app about guest reports', async () => {
+    const report = await createGuestReport();
+    expect(report.guest_dropoff_location).toBe('lost_found_office');
+
+    await notificationModel.notifyStaffOfGuestReport(report);
+    const [recipients] = await pool.execute(
+      `SELECT n.user_id, u.role
+         FROM notifications n
+         JOIN users u ON u.id = n.user_id
+        WHERE n.report_id = ? AND n.type = 'guest_report_submitted'`,
+      [report.id]
+    );
+    const [staffUsers] = await pool.execute(
+      "SELECT id FROM users WHERE role IN ('staff', 'admin')"
+    );
+    expect(recipients.map((row) => row.user_id).sort()).toEqual(
+      staffUsers.map((row) => row.id).sort()
+    );
+    expect(recipients.length).toBeGreaterThan(0);
   });
 
   it('returns previously public guest reports without a receipt to the staff queue', async () => {
