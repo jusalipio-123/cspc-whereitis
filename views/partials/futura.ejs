@@ -34,77 +34,66 @@
       </div>
       <button type="button" class="dock-sheet__close" data-dock-sheet-close aria-label="Close menu">&times;</button>
     </div>
+<%
+      const _dq = (typeof currentPath !== 'undefined' ? currentPath : '/');
+      const _ic = {
+        board:  '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+        lost:   '<path d="M4 6h16M4 12h16M4 18h10"/>',
+        found:  '<path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+        nexus:  '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/>',
+        help:   '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 5 0c0 1.5-2.5 2-2.5 3.5"/><path d="M12 17h.01"/>',
+        about:  '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/>',
+        mine:   '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',
+        inbox:  '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+        vault:  '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/>',
+        scan:   '<path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/>',
+        user:   '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',
+        plus:   '<path d="M12 5v14M5 12h14"/>'
+      };
+      // One menu tile. Static labels/paths only; badge is a number.
+      const _dl = function (href, label, icon, on, badge, extra) {
+        return '<li><a class="dock-sheet__link" href="' + href + '"' + (on ? ' aria-current="page"' : '') + (extra ? ' ' + extra : '') + '>' +
+          '<svg viewBox="0 0 24 24" aria-hidden="true">' + icon + '</svg><span>' + label + '</span>' +
+          (badge ? '<i class="dock-sheet__badge" aria-label="' + badge + ' unread">' + (badge > 99 ? '99+' : badge) + '</i>' : '') +
+          '</a></li>';
+      };
+    %>
+    <% if (_dockMe) { %>
+    <p class="dock-sheet__label">My account</p>
     <ul class="dock-sheet__grid">
-      <li>
-        <a class="dock-sheet__link" href="/belongings"<%- _dockOn(_dp.indexOf('/belongings') === 0) %>>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg>
-          <span>Belongings Vault</span>
-        </a>
-      </li>
-      <% if (_dockMe) { %>
-      <li>
-        <a class="dock-sheet__link" href="/qr/scan" data-open-qr-scanner<%- _dockOn(_dp === '/qr/scan') %>>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>
-          <span>Scan QR Code</span>
-        </a>
-      </li>
-      <% } %>
-      <li>
-        <a class="dock-sheet__link" href="/nexus"<%- _dockOn(_dp.indexOf('/nexus') === 0) %>>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/></svg>
-          <span>Nexus</span>
-        </a>
-      </li>
-      <li>
-        <a class="dock-sheet__link" href="/reports"<%- _dockOn(_dp === '/reports') %>>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <span>Items &amp; Reports</span>
-        </a>
-      </li>
-      <li>
-        <a class="dock-sheet__link" href="/reports/new"<%- _dockOn(_dp === '/reports/new') %>>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-          <span>Report Item</span>
-        </a>
-      </li>
-      <% if (_dockMe) { %>
-        <li>
-          <a class="dock-sheet__link" href="/notifications"<%- _dockOn(_dp.indexOf('/notifications') === 0 || _dp.indexOf('/messages') === 0) %>>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
-            <span>Inbox<% if (_dockUnread) { %> (<%= _dockUnread %>)<% } %></span>
-          </a>
-        </li>
-        <li>
-          <a class="dock-sheet__link" href="/my-reports"<%- _dockOn(_dp === '/my-reports') %>>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>
-            <span>My Reports</span>
-          </a>
-        </li>
-      <% } else { %>
-        <li>
-          <a class="dock-sheet__link" href="/sign-in"<%- _dockOn(_dp === '/sign-in') %>>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
-            <span>Sign in</span>
-          </a>
-        </li>
-      <% } %>
-      <li>
-        <a class="dock-sheet__link" href="/about"<%- _dockOn(_dp === '/about') %>>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
-          <span>About</span>
-        </a>
-      </li>
-      <li>
-        <a class="dock-sheet__link" href="/help"<%- _dockOn(_dp === '/help') %>>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 5 0c0 1.5-2.5 2-2.5 3.5"/><path d="M12 17h.01"/></svg>
-          <span>Help</span>
-        </a>
-      </li>
+      <%- _dl('/my-reports', 'My Reports', _ic.mine, _dp === '/my-reports') %>
+      <%- _dl('/notifications', 'Inbox', _ic.inbox, _dp.indexOf('/notifications') === 0 || _dp.indexOf('/messages') === 0, _dockUnread) %>
+      <%- _dl('/belongings', 'Belongings Vault', _ic.vault, _dp.indexOf('/belongings') === 0) %>
+      <%- _dl('/qr/scan', 'Scan QR Code', _ic.scan, _dp === '/qr/scan', 0, 'data-open-qr-scanner') %>
     </ul>
+    <% } %>
+
+    <p class="dock-sheet__label">Explore</p>
+    <ul class="dock-sheet__grid">
+      <%- _dl('/reports', 'All Reports', _ic.board, _dp === '/reports' && !/kind=/.test(_dq)) %>
+      <%- _dl('/reports?kind=lost', 'Lost Items', _ic.lost, _dp === '/reports' && /kind=lost/.test(_dq)) %>
+      <%- _dl('/reports?kind=found', 'Found Items', _ic.found, _dp === '/reports' && /kind=found/.test(_dq)) %>
+      <%- _dl('/nexus', 'Nexus', _ic.nexus, _dp.indexOf('/nexus') === 0) %>
+    </ul>
+
+    <p class="dock-sheet__label">Information</p>
+    <ul class="dock-sheet__grid">
+      <%- _dl('/help', 'Help', _ic.help, _dp === '/help') %>
+      <%- _dl('/about', 'About', _ic.about, _dp === '/about') %>
+    </ul>
+
+    <% if (_dockMe) { %>
     <a class="dock-sheet__cta" href="/belongings/new">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><%- _ic.plus %></svg>
       Register Belonging
     </a>
+    <% } else { %>
+    <a class="dock-sheet__cta dock-sheet__cta--solid" href="/sign-in">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><%- _ic.user %></svg>
+      Sign in
+    </a>
+    <p class="dock-sheet__alt">New to WhereITis? <a href="/register">Create an account</a></p>
+    <% } %>
   </nav>
 </div>
 
