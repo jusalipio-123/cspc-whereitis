@@ -82,3 +82,54 @@
   html, body { max-width: 100%; }
   @supports (overflow-x: clip) { body { overflow-x: clip; } }
 }
+
+/* ===== HOME (phones): compact "how it works" row + collapsible trust strip ===== */
+.trust-toggle { display: none; }
+
+@media (max-width: 860px) {
+  /* Report > Match > Claim as one slim row; the sentences stay for screen readers only */
+  .how { margin-bottom: .75rem; }
+  .how__steps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+  .how__steps li {
+    flex-direction: column; align-items: center; text-align: center;
+    gap: .35rem; padding: .65rem .4rem; border-radius: 14px;
+  }
+  .how__num { width: 1.7rem; height: 1.7rem; font-size: .9rem; }
+  .how__steps strong { font-size: .9rem; }
+  .how__steps p {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  .how__steps li:not(:last-child)::after {
+    content: "\2192"; position: absolute; right: -1.05rem; top: 50%; transform: translateY(-50%);
+    z-index: 2; display: grid; place-items: center; width: 1.1rem; height: 1.1rem;
+    border: 1px solid var(--border); border-radius: 50%; background: var(--card);
+    color: var(--brand); font-size: .7rem; line-height: 1;
+  }
+
+  /* Trust strip: one tappable row, the three items open underneath */
+  .trust-strip.is-collapsible { display: block; padding: 0; margin-bottom: .75rem; overflow: hidden; }
+  .trust-strip.is-collapsible .trust-toggle {
+    display: flex; align-items: center; gap: .7rem; width: 100%; min-height: 52px;
+    padding: .6rem .9rem; background: none; border: 0; color: inherit;
+    font: inherit; text-align: left; cursor: pointer;
+  }
+  .trust-toggle:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+  .trust-toggle__icon {
+    flex: none; display: grid; place-items: center; width: 2.1rem; height: 2.1rem;
+    border-radius: 10px; background: var(--card); border: 1px solid var(--border); color: var(--brand);
+  }
+  .trust-toggle__icon svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .trust-toggle__text { flex: 1 1 auto; min-width: 0; }
+  .trust-toggle__text strong { display: block; font-family: var(--font-serif); font-size: .95rem; line-height: 1.2; color: var(--ink); }
+  .trust-toggle__text small { display: block; margin-top: .1rem; font-size: .76rem; color: var(--muted); }
+  .trust-toggle__chev {
+    flex: none; width: 1.1rem; height: 1.1rem; fill: none; stroke: var(--muted);
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s ease;
+  }
+  .trust-strip.is-open .trust-toggle__chev { transform: rotate(180deg); }
+  .trust-strip.is-collapsible:not(.is-open) .trust-strip__item { display: none; }
+  .trust-strip.is-open .trust-toggle { border-bottom: 1px solid var(--border); }
+  .trust-strip.is-open .trust-strip__item { padding: .8rem .9rem; }
+  .trust-strip.is-open .trust-strip__item + .trust-strip__item { border-top: 1px solid var(--border); }
+}
