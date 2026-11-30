@@ -272,15 +272,15 @@ Four manual tests were run against this build. Full detail lives on [`/accessibi
 
 WhereITis follows the Data Privacy Act of 2012 (RA 10173): transparency (every collected field and its purpose is listed on [`/privacy`](/privacy)), legitimate purpose (every field is read by at least one screen or report), and proportionality (we collect only what those screens actually need). No gender, religion, birthday, marital status, or government ID number is collected anywhere in this system — none of those fields exists on any form, and none is stored in the schema. Full detail, including retention and data-subject rights, is on [`/privacy`](/privacy).
 
-## Testing (manual, this midterm)
+## Testing
 
-`npm test` now runs a Vitest + SuperTest route/integration suite against the isolated `campus_system_test` database. Separately, `npm run check` parses every `.js` file and compiles every EJS template without needing a database — run it before every commit because it catches the "a router has a syntax error so the feature silently 404s" class of bug. The manual cases below are still re-run before every merge to `main`.
+`npm test` runs the Vitest + SuperTest route/integration suite against the isolated `campus_system_test` database. Separately, `npm run check` parses every `.js` file and compiles every EJS template without needing a database. GitHub Actions runs both commands on pushes to `main` and pull requests targeting `main`, using a MySQL 8 service. The manual cases below are still re-run before every merge to `main`.
 
 | # | Test case | Expected result |
 |---|---|---|
 | 1 | Report a lost item | Report created, reference `LF-YYYY-NNNN` shown, redirect 303 |
 | 2 | Report a found item | Report created with holding_location required, same as above |
-| 3 | Search by keyword | Only reports matching title/description LIKE the term appear |
+| 3 | Search by keyword or reference | Only reports matching title, visible description, or reference number appear |
 | 4 | Filter by category + date range | Result set narrows to matching category and `occurred_on` window |
 | 5 | File a valid claim | Claim created with status `pending`, redirect to claim detail |
 | 6 | File a duplicate claim | Second claim by the same user on the same report is rejected with a friendly message |
@@ -305,7 +305,7 @@ WhereITis follows the Data Privacy Act of 2012 (RA 10173): transparency (every c
 - Helmet now supplies CSP, HSTS (production only), `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` and related headers (`app.js`). Inline styles are still allowed because progress-bar widths are server-generated numbers.
 - `npm audit --audit-level=high` passes after `npm audit fix`; two moderate advisories remain only in the dev-only `nodemon → minimatch` chain and do not ship to production.
 - No external WCAG 2.2 AA audit has been performed (Week 13); see `docs/ACCESSIBILITY_CHECKS.md` for the self-check record.
-- Automated Vitest + SuperTest suite runs with `npm test` against `campus_system_test` (24 tests passing at this build); `npm run check` remains the dependency-free syntax/compile gate.
+- Automated Vitest + SuperTest suite runs with `npm test` against `campus_system_test`; GitHub Actions runs it alongside `npm run check` for pushes to `main` and pull requests.
 - The live site is hosted at `https://whereitis.xyz` by Hostinger. Redeploys must be triggered by the hosting-account owner; see `docs/DEPLOYMENT_AND_TURNOVER.md`.
 - Very long report titles truncate visually on narrow report cards.
 - The bulk-update screen loads only the 100 most-recent reports by design, to keep the page fast and the form manageable.
@@ -350,7 +350,7 @@ WhereITis follows the Data Privacy Act of 2012 (RA 10173): transparency (every c
 | Shared (Redis) sign-in rate limiting | Remaining | Sign-in limits are in memory today; guest quotas are already in MySQL |
 | External WCAG 2.2 AA audit | Remaining | Self-tested only; see `docs/ACCESSIBILITY_CHECKS.md` |
 | Usability heuristic evaluation | Evidence template | See `docs/USABILITY_EVALUATION.md` |
-| Automated tests (Vitest / SuperTest) | **Done** | `npm test` → 24 passing against `campus_system_test` |
+| Automated tests (Vitest / SuperTest) | **Done** | `npm test` runs against `campus_system_test`; GitHub Actions runs it on pushes and pull requests for `main` |
 | Source code inspection report | Evidence template | See `docs/SOURCE_INSPECTION.md` |
 | Deployment record + turnover note | **Done** | `docs/DEPLOYMENT_AND_TURNOVER.md`; live Hostinger URL needs owner redeploy |
 | UAT with intended users | Template only | See `docs/UAT_REPORT.md` — must be filled in by real observers |
