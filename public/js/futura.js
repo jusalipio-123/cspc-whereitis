@@ -74,7 +74,6 @@
     { id: 'found', label: 'Found items', hint: 'Open found reports', href: '/reports?kind=found', keys: 'found recovered' },
     { id: 'belongings', label: 'Belongings vault', hint: 'Your registered QR items', href: '/belongings', keys: 'belongings vault qr sticker' },
     { id: 'register-belonging', label: 'Register belonging', hint: 'Get a digital QR sticker', href: '/belongings/new', keys: 'register belonging tag qr sticker' },
-    { id: 'scan-qr', label: 'Scan QR code', hint: 'Open sticker scanner', href: '/qr/scan', keys: 'scan qr code camera sticker' },
     { id: 'new-lost', label: 'Report a lost item', hint: 'File in two minutes', href: '/reports/new?kind=lost', keys: 'report lost new' },
     { id: 'new-found', label: 'Report a found item', hint: 'File in two minutes', href: '/reports/new?kind=found', keys: 'report found new' },
     { id: 'help', label: 'User guide', hint: 'How the system works', href: '/help', keys: 'help guide faq' },
@@ -83,7 +82,8 @@
   if (signedIn) {
     COMMANDS.push(
       { id: 'mine', label: 'My reports', hint: 'Your filings, claims, bookmarks', href: '/my-reports', keys: 'my reports account' },
-      { id: 'inbox', label: 'Inbox', hint: 'Notifications & messages', href: '/notifications', keys: 'inbox notifications messages' }
+      { id: 'inbox', label: 'Inbox', hint: 'Notifications & messages', href: '/notifications', keys: 'inbox notifications messages' },
+      { id: 'scan-qr', label: 'Scan QR code', hint: 'Open sticker scanner', href: '/qr/scan', keys: 'scan qr code camera sticker' }
     );
   } else {
     COMMANDS.push(
