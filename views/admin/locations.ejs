@@ -3,70 +3,143 @@
   const _errors = errors || {};
   const _values = values || {};
   const _usage = (typeof usage !== 'undefined' && usage) || {};
+  const _new = (typeof newLocation !== 'undefined' && newLocation) || null;
+  const _submitted = _values.name !== undefined;                       // the form was posted and re-rendered with errors
+  const _publicChecked = _submitted ? !!_values.is_public : true;      // a fresh form defaults to PUBLIC
+  const _hasErrors = Object.keys(_errors).length > 0;
+  const _placed = function (l) { return l.lat !== null && l.lat !== undefined && l.lng !== null && l.lng !== undefined; };
+  const _n = {
+    all: locations.filter(function (l) { return !l.is_other; }).length,
+    pub: locations.filter(function (l) { return !l.is_other && l.is_public; }).length,
+    staff: locations.filter(function (l) { return !l.is_other && !l.is_public; }).length,
+    unplaced: locations.filter(function (l) { return !l.is_other && !l.parent_id && !_placed(l); }).length,
+  };
 %>
 <%- include('../partials/adminOpen', { title: 'Manage locations', active: 'locations' }) %>
 
-  <h1>Manage locations</h1>
-  <p class="muted">A location can be deleted only when no report uses it and it has no rooms inside. Places that are in use can be set to staff-only instead.</p>
-  <p class="muted">Internal-only places are hidden from public report forms but can still be used as holding locations.</p>
+  <div class="adm-pagehead">
+    <div>
+      <h1>Manage locations</h1>
+      <p class="muted">Public locations appear on report forms and the Nexus radar. They show as a pin on the Nexus map once they are placed on the campus map.</p>
+    </div>
+    <a href="/admin/map" class="btn btn--ghost">Open campus map</a>
+  </div>
 
-  <div class="table-wrap">
-    <table class="table">
-      <thead><tr><th>Name</th><th>Zone</th><th>Public</th><th>Reports</th><th><span class="sr-only">Actions</span></th></tr></thead>
-      <tbody>
+  <% if (_new) { %>
+    <div class="adm-callout" role="status">
+      <strong><%= _new.name %> was added.</strong>
+      <% if (!_new.is_public) { %>
+        It is <b>staff-only</b>, so students and Nexus cannot see it. Use <b>Make public</b> below when it is ready.
+      <% } else if (!_placed(_new) && !_new.parent_id) { %>
+        Next step: pin it on the campus map so it appears on Nexus.
+        <a class="btn btn--primary btn--sm" href="/admin/map?select=<%= _new.id %>">Place on map</a>
+      <% } else { %>
+        It is public and ready to use.
+      <% } %>
+    </div>
+  <% } %>
+
+  <details class="adm-add" id="add-location" <%= _hasErrors ? 'open' : '' %>>
+    <summary><span class="adm-add__plus" aria-hidden="true">+</span> Add a location</summary>
+    <form method="post" action="/admin/locations" class="adm-add__form" novalidate>
+      <div class="field">
+        <label for="name">Name <span class="req" aria-hidden="true">*</span></label>
+        <input id="name" name="name" class="input" type="text" maxlength="120" required value="<%= _values.name || '' %>"
+               <%= _errors.name ? 'aria-invalid="true" aria-describedby="err-name"' : '' %>>
+        <% if (_errors.name) { %><p class="field-error" id="err-name"><%= _errors.name %></p><% } %>
+      </div>
+
+      <div class="field">
+        <label for="zone">Zone <span class="muted">(optional)</span></label>
+        <input id="zone" name="zone" class="input" type="text" maxlength="60" value="<%= _values.zone || '' %>"
+               <%= _errors.zone ? 'aria-invalid="true" aria-describedby="err-zone"' : '' %>>
+        <% if (_errors.zone) { %><p class="field-error" id="err-zone"><%= _errors.zone %></p><% } %>
+      </div>
+
+      <div class="field adm-add__public">
+        <label class="check">
+          <input id="is_public" name="is_public" type="checkbox" value="1" <%= _publicChecked ? 'checked' : '' %>>
+          Public: show on report forms and Nexus
+        </label>
+      </div>
+
+      <div class="adm-add__actions">
+        <button type="submit" class="btn btn--primary">Add location</button>
+      </div>
+    </form>
+  </details>
+
+  <div class="adm-loc-tools" data-loc-tools hidden>
+    <label class="visually-hidden" for="loc-q">Search locations</label>
+    <input id="loc-q" class="input" type="search" placeholder="Search locations or zones" autocomplete="off" data-loc-search>
+    <div class="adm-chips" role="group" aria-label="Show">
+      <button type="button" data-loc-filter="all" aria-pressed="true">All <span><%= _n.all %></span></button>
+      <button type="button" data-loc-filter="public" aria-pressed="false">Public <span><%= _n.pub %></span></button>
+      <button type="button" data-loc-filter="staff" aria-pressed="false">Staff only <span><%= _n.staff %></span></button>
+      <button type="button" data-loc-filter="unplaced" aria-pressed="false">Not on map <span><%= _n.unplaced %></span></button>
+    </div>
+    <p class="adm-loc-count muted" data-loc-count aria-live="polite"></p>
+  </div>
+
+  <div class="table-wrap adm-loc-wrap">
+    <table class="table adm-loc-table">
+      <thead>
+        <tr><th>Name</th><th>Zone</th><th>Visibility</th><th>On Nexus map</th><th>Reports</th><th><span class="sr-only">Actions</span></th></tr>
+      </thead>
+      <tbody data-loc-body>
         <% locations.forEach(function (l) { %>
-          <tr>
+          <% const _u = _usage[l.id] || { reports: 0, rooms: 0 }; %>
+          <% const _isPlaced = _placed(l); %>
+          <tr data-loc-row
+              data-name="<%= (l.name + ' ' + (l.zone || '')).toLowerCase() %>"
+              data-public="<%= l.is_public ? '1' : '0' %>"
+              data-unplaced="<%= (!l.is_other && !l.parent_id && !_isPlaced) ? '1' : '0' %>"
+              data-system="<%= l.is_other ? '1' : '0' %>">
             <td><%= l.name %><% if (l.is_other) { %> <span class="pill pill--info">Other</span><% } %></td>
             <td><%= l.zone || '—' %></td>
-            <td><%= l.is_public ? 'Yes' : 'Staff only' %></td>
-            <% const _u = _usage[l.id] || { reports: 0, rooms: 0 }; %>
+            <td>
+              <% if (l.is_other) { %><span class="muted adm-small">System option</span>
+              <% } else if (l.is_public) { %><span class="adm-state adm-state--ok">Public</span>
+              <% } else { %><span class="adm-state adm-state--off">Staff only</span><% } %>
+            </td>
+            <td>
+              <% if (l.is_other) { %>—
+              <% } else if (l.parent_id) { %><span class="muted adm-small">Inside a building</span>
+              <% } else if (!l.is_public) { %><span class="muted adm-small">Hidden</span>
+              <% } else if (_isPlaced) { %><span class="adm-state adm-state--ok">On map</span>
+              <% } else { %><span class="adm-state adm-state--warn">Not placed</span><% } %>
+            </td>
             <td><%= _u.reports %></td>
             <td class="adm-col-actions">
               <% if (l.is_other) { %>
                 <span class="muted adm-small">System option</span>
-              <% } else if (_u.reports > 0) { %>
-                <span class="muted adm-small">In use</span>
-              <% } else if (_u.rooms > 0) { %>
-                <span class="muted adm-small"><%= _u.rooms %> <%= _u.rooms === 1 ? 'room' : 'rooms' %> inside</span>
               <% } else { %>
-                <form method="post" action="/admin/locations/<%= l.id %>/delete" class="adm-inline" data-confirm="Delete <%= l.name %>? This cannot be undone.">
-                  <button class="btn btn--ghost btn--sm adm-del" type="submit">Delete</button>
+                <% if (!l.parent_id) { %>
+                  <a class="btn btn--ghost btn--sm" href="/admin/map?select=<%= l.id %>"><%= _isPlaced ? 'Edit pin' : 'Place on map' %></a>
+                <% } %>
+                <form method="post" action="/admin/locations/<%= l.id %>/visibility" class="adm-inline">
+                  <input type="hidden" name="is_public" value="<%= l.is_public ? '0' : '1' %>">
+                  <button class="btn btn--ghost btn--sm" type="submit"><%= l.is_public ? 'Make staff-only' : 'Make public' %></button>
                 </form>
+                <% if (_u.reports > 0) { %>
+                  <span class="muted adm-small">In use</span>
+                <% } else if (_u.rooms > 0) { %>
+                  <span class="muted adm-small"><%= _u.rooms %> <%= _u.rooms === 1 ? 'room' : 'rooms' %> inside</span>
+                <% } else { %>
+                  <form method="post" action="/admin/locations/<%= l.id %>/delete" class="adm-inline" data-confirm="Delete <%= l.name %>? This cannot be undone.">
+                    <button class="btn btn--ghost btn--sm adm-del" type="submit">Delete</button>
+                  </form>
+                <% } %>
               <% } %>
             </td>
           </tr>
         <% }); %>
+        <tr data-loc-empty hidden><td colspan="6" class="muted">No locations match your search.</td></tr>
       </tbody>
     </table>
   </div>
 
-  <h2>Add a location</h2>
-  <form method="post" action="/admin/locations" class="form" novalidate>
-    <div class="field">
-      <label for="name">Name <span class="req" aria-hidden="true">*</span></label>
-      <input id="name" name="name" class="input" type="text" maxlength="120" required value="<%= _values.name || '' %>"
-             <%= _errors.name ? 'aria-invalid="true" aria-describedby="err-name"' : '' %>>
-      <% if (_errors.name) { %><p class="field-error" id="err-name"><%= _errors.name %></p><% } %>
-    </div>
+  <p class="muted adm-small">A location can be deleted only when no report uses it and it has no rooms inside. Places in use can be set to staff-only instead.</p>
 
-    <div class="field">
-      <label for="zone">Zone (optional)</label>
-      <input id="zone" name="zone" class="input" type="text" maxlength="60" value="<%= _values.zone || '' %>"
-             <%= _errors.zone ? 'aria-invalid="true" aria-describedby="err-zone"' : '' %>>
-      <% if (_errors.zone) { %><p class="field-error" id="err-zone"><%= _errors.zone %></p><% } %>
-    </div>
-
-    <div class="field">
-      <label class="check">
-        <input id="is_public" name="is_public" type="checkbox" value="1"
-               <%= _values.is_public ? 'checked' : '' %>>
-        Show this location on public report forms
-      </label>
-    </div>
-
-    <div class="form-actions">
-      <button type="submit" class="btn btn--primary">Add location</button>
-      <a href="/admin" class="btn btn--ghost">Cancel</a>
-    </div>
-  </form>
+  <script src="/js/admin-locations.js?v=1" defer></script>
 <%- include('../partials/adminClose') %>
