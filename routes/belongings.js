@@ -1,7 +1,7 @@
 // routes/belongings.js
 // CSPC WhereITis — Lost & Found Management System
 // -----------------------------------------------------------------------
-// Belongings Vault & "Register Belonging" flow.
+// Belongings Vault & "Tag My Item" flow.
 // Signed-in users register personal items, generate/reopen Digital QR Code
 // Stickers, view finder scan alerts, edit/mark lost, or start a Lost report.
 // -----------------------------------------------------------------------
@@ -104,12 +104,12 @@ router.get('/', requireIdentity, async (req, res, next) => {
   }
 });
 
-// GET /belongings/new — Register Belonging form
+// GET /belongings/new — Tag My Item form
 router.get('/new', requireIdentity, async (req, res, next) => {
   try {
     const categories = await categoryModel.list();
     res.render('belongings/new', {
-      title: 'Register Belonging',
+      title: 'Tag My Item',
       categories,
       values: { show_photo_public: false },
       errors: {},
@@ -119,7 +119,7 @@ router.get('/new', requireIdentity, async (req, res, next) => {
   }
 });
 
-// POST /belongings — Create a registered belonging & generate QR sticker
+// POST /belongings — Create a tagged item & generate QR sticker
 router.post('/', requireIdentity, upload.parsePhoto, async (req, res, next) => {
   try {
     const categories = await categoryModel.list();
@@ -134,7 +134,7 @@ router.post('/', requireIdentity, upload.parsePhoto, async (req, res, next) => {
 
     if (!ok) {
       return res.status(422).render('belongings/new', {
-        title: 'Register Belonging',
+        title: 'Tag My Item',
         categories,
         values,
         errors,
@@ -155,7 +155,7 @@ router.post('/', requireIdentity, upload.parsePhoto, async (req, res, next) => {
     });
 
     const msg = encodeURIComponent(
-      'Belonging registered! Print or save your Digital QR Code Sticker below.'
+      'Item tagged! Print or save your Digital QR Code Sticker below.'
     );
     return res.redirect(
       303,

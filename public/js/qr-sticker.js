@@ -50,7 +50,7 @@
     if (!stickerModal || !opts) return;
     var code = extractCode(opts.code);
     if (!code) return;
-    var title = String(opts.title || 'Registered Item').trim() || 'Registered Item';
+    var title = String(opts.title || 'Tagged Item').trim() || 'Tagged Item';
 
     var titleEl = stickerModal.querySelector('[data-sticker-title]');
     var codeEl = stickerModal.querySelector('[data-sticker-code]');
@@ -123,7 +123,7 @@
     activeOpener = trigger;
     openStickerModal({
       code: code,
-      title: trigger.getAttribute('data-sticker-title') || 'Registered Item',
+      title: trigger.getAttribute('data-sticker-title') || 'Tagged Item',
     });
   });
 
@@ -459,7 +459,7 @@
   var autoEl = document.querySelector('[data-auto-sticker-code]');
   if (autoEl) {
     var autoCode = autoEl.getAttribute('data-auto-sticker-code');
-    var autoTitle = autoEl.getAttribute('data-auto-sticker-title') || 'Registered Item';
+    var autoTitle = autoEl.getAttribute('data-auto-sticker-title') || 'Tagged Item';
     if (autoCode) {
       openStickerModal({ code: autoCode, title: autoTitle });
     }

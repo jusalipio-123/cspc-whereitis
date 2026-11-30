@@ -44,7 +44,7 @@
     <nav class="my-hero__actions" aria-label="Shortcuts">
       <a class="btn btn--primary btn--sm my-action my-action--register" href="/belongings/new">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg>
-        <span>Register Belonging</span>
+        <span>Tag My Item</span>
       </a>
       <a class="btn btn--ghost btn--sm my-action" href="/notifications">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
@@ -65,7 +65,7 @@
       .vault-actions .my-action svg { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
       @media (max-width: 640px) {
         /* Profile card: Notifications + Messages share one row, equal width.
-           "Register Belonging" lives in the vault toolbar below on phones, so it is not repeated here. */
+           "Tag My Item" lives in the vault toolbar below on phones, so it is not repeated here. */
         .my-hero__actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
         .my-hero__actions .my-action { height: 44px; min-width: 0; padding: 0 .5rem; gap: .4rem; font-size: .86rem; }
         .my-hero__actions .my-action--register { display: none; }
@@ -121,16 +121,16 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M3 13h18"/></svg>
           <span>Open vault</span>
         </a>
-        <a class="btn btn--primary btn--sm my-action" href="/belongings/new" aria-label="Register belonging">
+        <a class="btn btn--primary btn--sm my-action" href="/belongings/new" aria-label="Tag my item">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-          <span>Register<span class="vault-actions__more"> Belonging</span></span>
+          <span>Tag<span class="vault-actions__more"> My Item</span></span>
         </a>
       </div>
     </div>
     <% if (_belongings.length === 0 && _unclaimedReports.length === 0) { %>
       <div class="empty-state">
-        <p>Register valuable items to generate printable Digital QR Code Stickers you can attach before anything goes missing.</p>
-        <a class="btn btn--primary" href="/belongings/new">Register Belonging</a>
+        <p>Tag valuable items to generate printable Digital QR Code Stickers you can attach before anything goes missing.</p>
+        <a class="btn btn--primary" href="/belongings/new">Tag My Item</a>
       </div>
     <% } else { %>
       <div class="vault-grid">

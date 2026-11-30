@@ -284,7 +284,7 @@ app.get('/belongings', (req, res) => {
 
 app.get('/belongings/new', (req, res) => {
   res.render('belongings/new', {
-    title: 'Register Belonging',
+    title: 'Tag My Item',
     categories,
     values: { show_photo_public: false },
     errors: {},
@@ -300,7 +300,7 @@ app.post('/belongings', (req, res) => {
   if (!cat) errors.category_id = 'Please choose a category.';
   if (Object.keys(errors).length) {
     return res.status(422).render('belongings/new', {
-      title: 'Register Belonging',
+      title: 'Tag My Item',
       categories,
       values: req.body,
       errors,
@@ -324,7 +324,7 @@ app.post('/belongings', (req, res) => {
     unread_alerts: 0,
     created_at: new Date(),
   });
-  res.redirect(303, '/belongings/' + encodeURIComponent(code) + '?sticker=1&flash=yay:Belonging%20registered!');
+  res.redirect(303, '/belongings/' + encodeURIComponent(code) + '?sticker=1&flash=yay:Item%20tagged!');
 });
 
 app.get('/belongings/:code', (req, res) => {
@@ -480,7 +480,7 @@ app.get('/reports/new', (req, res) => {
     category_id: b ? String(b.category_id) : (req.query.category_id || ''),
     location_id: req.query.location_id || '',
     title: b ? b.title : '',
-    description: b ? ((b.brand_model ? 'Brand/Model: ' + b.brand_model + '. ' : '') + (b.public_note || '') + ' Registered QR sticker code: ' + b.tag_code + '.').trim() : '',
+    description: b ? ((b.brand_model ? 'Brand/Model: ' + b.brand_model + '. ' : '') + (b.public_note || '') + ' Tagged QR sticker code: ' + b.tag_code + '.').trim() : '',
     from_belonging: b ? b.tag_code : '',
   };
   res.render('reports/new', {

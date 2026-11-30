@@ -1,6 +1,6 @@
 // scripts/test-qr.js
 // Unit, QR round-trip encode/decode, security header, and mocked-DB
-// integration tests for the QR Stickers and Register Belonging feature.
+// integration tests for the QR Stickers and Tag My Item feature.
 // Run: PROCESS_SECRET=... node scripts/test-qr.js
 
 process.env.PROCESS_SECRET =
