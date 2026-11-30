@@ -156,8 +156,8 @@ CREATE TABLE users (
 -- SEQUENCE).
 -- ---------------------------------------------------------------------
 CREATE TABLE counter_sequence (
-  year        SMALLINT PRIMARY KEY,
-  last_value  INT NOT NULL DEFAULT 0
+  `year`       SMALLINT PRIMARY KEY,
+  `last_value` INT NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------

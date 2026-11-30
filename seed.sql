@@ -422,5 +422,5 @@ INSERT INTO notifications (id, user_id, type, report_id, body, link, is_read, cr
 -- counter_sequence  (current year, matching highest LF number issued
 -- above: LF-2026-0012)
 -- ---------------------------------------------------------------------
-INSERT INTO counter_sequence (year, last_value) VALUES
+INSERT INTO counter_sequence (`year`, `last_value`) VALUES
   (2026, 12);
