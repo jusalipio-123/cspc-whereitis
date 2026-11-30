@@ -17,7 +17,7 @@
     const _greet = _hr >= 5 && _hr < 12 ? 'Good morning' : (_hr >= 12 && _hr < 18 ? 'Good afternoon' : (_hr >= 18 && _hr < 22 ? 'Good evening' : 'Working late'));
     const _icon = _hr >= 5 && _hr < 18 ? 'sun' : 'moon';
     const _todo = [];
-    if (_bd.claimsPending)  { _todo.push('<a href="/admin/staff"><strong>' + Number(_bd.claimsPending) + ' ' + (_bd.claimsPending === 1 ? 'claim' : 'claims') + '</strong></a>'); }
+    if (_bd.claimsPending)  { _todo.push('<a href="/admin/staff"><strong>' + Number(_bd.claimsPending) + ' guest ' + (_bd.claimsPending === 1 ? 'claim' : 'claims') + '</strong></a>'); }
     if (_bd.guestPending)   { _todo.push('<a href="/admin/moderation"><strong>' + Number(_bd.guestPending) + ' guest ' + (_bd.guestPending === 1 ? 'report' : 'reports') + '</strong></a>'); }
     const _verb = (_todo.length === 1 && (_bd.claimsPending + _bd.guestPending) === 1) ? 'needs' : 'need';
   %>
@@ -103,7 +103,7 @@
 <section class="bn-card bn-stats" aria-label="Summary">
   <ul class="my-stats" aria-label="Summary">
     <li style="--i:0"><a href="/admin/moderation"<%- _bd.guestPending ? ' class="adm-stat adm-stat--act"' : '' %>><% if (_bd.guestPending) { %><i class="adm-dot" aria-hidden="true"></i><% } %><strong data-count="<%= _bd.guestPending %>"><%= _bd.guestPending %></strong><span>Guest reports to review<% if (_bd.guestPending) { %> <em>Needs review</em><% } %></span></a></li>
-    <li style="--i:1"><a href="/admin/staff"<%- _bd.claimsPending ? ' class="adm-stat adm-stat--act"' : '' %>><% if (_bd.claimsPending) { %><i class="adm-dot" aria-hidden="true"></i><% } %><strong data-count="<%= _bd.claimsPending %>"><%= _bd.claimsPending %></strong><span>Claims waiting<% if (_bd.claimsPending) { %> <em>Needs a decision</em><% } %></span></a></li>
+    <li style="--i:1"><a href="/admin/staff"<%- _bd.claimsPending ? ' class="adm-stat adm-stat--act"' : '' %>><% if (_bd.claimsPending) { %><i class="adm-dot" aria-hidden="true"></i><% } %><strong data-count="<%= _bd.claimsPending %>"><%= _bd.claimsPending %></strong><span>Guest claims waiting<% if (_bd.claimsPending) { %> <em>Needs a decision</em><% } %></span></a></li>
     <li style="--i:2"><a href="/admin/reports"><strong data-count="<%= stats.reportsTotal %>"><%= stats.reportsTotal %></strong><span>Total reports (<%= stats.reportsOpen %> open)</span></a></li>
     <li style="--i:3"><a href="/admin/reports?moderation=rejected"><strong data-count="<%= stats.reportsHidden %>"><%= stats.reportsHidden %></strong><span>Hidden or rejected</span></a></li>
     <li style="--i:4"><a href="/admin/comments"><strong data-count="<%= stats.commentsTotal %>"><%= stats.commentsTotal %></strong><span>Comments</span></a></li>

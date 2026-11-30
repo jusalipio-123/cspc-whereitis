@@ -50,13 +50,23 @@
   </article>
 
   <% if (claim.status === 'pending' && !canDecide) { %>
-    <p class="muted">Waiting for the person who posted this report to review your claim. You will get a notification when they decide.</p>
+    <p class="muted">
+      <% if (report.submitter_type === 'guest') { %>
+        Waiting for staff to review this claim. You will get a notification when they decide.
+      <% } else { %>
+        Waiting for the person who posted this report to review your claim. You will get a notification when they decide.
+      <% } %>
+    </p>
   <% } %>
 
   <% if (claim.status === 'pending' && canDecide) { %>
     <section class="claim-actions" aria-labelledby="decide-h">
       <h2 id="decide-h">Your decision</h2>
-      <p class="muted">You posted this report, so you decide who gets the item. Approving this claim rejects every other pending claim on it.</p>
+      <% if (canReviewGuest) { %>
+        <p class="muted">Staff/Admin review claims on guest reports. Compare the claimant's proof with the item held at the office or gate before deciding. Approving this claim rejects every other pending claim on it.</p>
+      <% } else { %>
+        <p class="muted">You posted this report, so you decide who gets the item. Approving this claim rejects every other pending claim on it.</p>
+      <% } %>
 
       <form method="post" action="/claims/<%= claim.id %>/approve" class="form inline"
             data-confirm="Approve this claim? This rejects every other pending claim on the same report.">

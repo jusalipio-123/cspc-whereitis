@@ -28,8 +28,6 @@ const DETAIL_SELECT = `
   JOIN locations l  ON l.id = r.location_id
 `;
 
-// Legacy visibility filter. Every report is public now (there is no review
-// step), so this is always true; it is a fixed fragment, never user input.
 // A report the uploader withdrew is archived with this exact reason (see
 // withdraw() below). Only the uploader may see such a report; every public
 // query below hides it through APPROVED / the fragments that follow.
@@ -38,6 +36,10 @@ const NOT_WITHDRAWN = `NOT (r.status = 'archived' AND COALESCE(r.archived_reason
 // Same condition for queries that read `reports` without the "r" alias.
 const NOT_WITHDRAWN_BARE = `NOT (status = 'archived' AND COALESCE(archived_reason, '') = '${WITHDRAWN_REASON}')`;
 const APPROVED = `r.moderation_status = 'approved' AND ${NOT_WITHDRAWN}`;
+const OFFICE_RECEIPT_LOCATIONS = Object.freeze({
+  lost_found_office: 'CSPC Lost and Found Office',
+  campus_gate_guard: 'Campus guard at gate',
+});
 
 // isWithdrawn: true when the uploader withdrew this report.
 function isWithdrawn(report) {
@@ -510,6 +512,7 @@ async function listForModeration(view = 'pending') {
             CASE WHEN c.is_other = 1 AND r.category_other IS NOT NULL AND r.category_other <> '' THEN CONCAT('Other: ', r.category_other) ELSE c.name END AS category_name,
             CASE WHEN l.is_other = 1 AND r.location_other IS NOT NULL AND r.location_other <> '' THEN CONCAT('Other: ', r.location_other) ELSE l.name END AS location_name,
             m.full_name AS moderator_name,
+            receiver.full_name AS office_receiver_name,
             (SELECT COUNT(*)
                FROM reports r2
               WHERE r2.submitter_ip_hash = r.submitter_ip_hash
@@ -518,11 +521,33 @@ async function listForModeration(view = 'pending') {
        LEFT JOIN categories c ON c.id = r.category_id
        LEFT JOIN locations l ON l.id = r.location_id
        LEFT JOIN users m ON m.id = r.moderated_by
+       LEFT JOIN users receiver ON receiver.id = r.office_received_by
       WHERE r.submitter_type = 'guest' AND r.moderation_status = ?
       ORDER BY r.created_at ASC, r.id ASC`,
     [decision]
   );
   return rows;
+}
+
+// Staff confirm physical receipt before a guest report can be published.
+async function recordOfficeReceipt(reportId, location, staffId) {
+  const holdingLocation = Object.prototype.hasOwnProperty.call(OFFICE_RECEIPT_LOCATIONS, location)
+    ? OFFICE_RECEIPT_LOCATIONS[location]
+    : null;
+  if (!holdingLocation) throw new Error('Choose a valid item drop-off location.');
+
+  const [result] = await pool.execute(
+    `UPDATE reports
+        SET office_received_location = ?, office_received_by = ?, office_received_at = NOW(),
+            holding_location = ?
+      WHERE id = ? AND kind = 'found' AND submitter_type = 'guest'
+        AND moderation_status = 'pending' AND office_received_at IS NULL`,
+    [location, staffId, holdingLocation, reportId]
+  );
+  if (!result.affectedRows) {
+    throw new Error('This pending guest report is already checked in or is no longer available.');
+  }
+  return true;
 }
 
 // moderate: approve or reject one guest report. A transaction keeps the
@@ -534,10 +559,25 @@ async function moderate(reportId, decision, moderatorId, note = null) {
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
+    const [rows] = await conn.execute(
+      `SELECT moderation_status, office_received_at
+         FROM reports
+        WHERE id = ? AND submitter_type = 'guest' AND kind = 'found'
+        FOR UPDATE`,
+      [reportId]
+    );
+    if (!rows.length) throw new Error('Guest report not found.');
+    if (rows[0].moderation_status !== 'pending') {
+      throw new Error('This guest report was already reviewed.');
+    }
+    if (decision === 'approved' && !rows[0].office_received_at) {
+      throw new Error('Confirm the item was received at the office or gate before publishing this report.');
+    }
+
     const [result] = await conn.execute(
       `UPDATE reports
           SET moderation_status = ?, moderated_by = ?, moderated_at = NOW(), moderation_note = ?
-        WHERE id = ? AND submitter_type = 'guest'`,
+        WHERE id = ? AND submitter_type = 'guest' AND moderation_status = 'pending'`,
       [decision, moderatorId, note, reportId]
     );
     if (!result.affectedRows) throw new Error('Guest report not found.');
@@ -643,7 +683,7 @@ async function createGuest(data) {
       data.title,
       data.description,
       data.occurred_on,
-      data.holding_location || null,
+      'Awaiting office check-in',
       data.photo_url || null,
       data.guest_contact_name || null,
       data.guest_contact_email || null,
@@ -743,6 +783,8 @@ module.exports = {
   expiringSoon,
   listForModeration,
   moderate,
+  recordOfficeReceipt,
+  OFFICE_RECEIPT_LOCATIONS,
   listForAdmin,
   countRecentGuestByIp,
   findDuplicateGuestTitle,

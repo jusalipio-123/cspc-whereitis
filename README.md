@@ -93,7 +93,7 @@ The schema has fourteen tables:
 |---|---|
 | `categories`, `locations` | Admin-managed lookup lists. |
 | `users` | Accounts: scrypt `password_hash`, `role`, email-verification and password-reset tokens, plus the legacy `pin_salt`/`pin_hash` pair used for one final sign-in before setting a password. |
-| `reports` | The core table — every lost or found item, its category, location, submitter type, moderation state and staff-only guest contact details. |
+| `reports` | The core table — every lost or found item, its category, location, submitter type, moderation state, staff-only guest contact details, and staff-confirmed office receipt. |
 | `claims` | A student's assertion that a found report belongs to them. |
 | `report_comments`, `report_status_history` | Owner follow-up notes and the append-only status audit trail (NFR-08). |
 | `bookmarks` | Many-to-many join between users and reports. |
@@ -110,6 +110,7 @@ The schema has fourteen tables:
 - `reports.status`: `open` | `matched` | `claimed` | `returned` | `archived`
 - `reports.submitter_type`: `registered` | `guest`
 - `reports.moderation_status`: `approved` | `pending` | `rejected`
+- `reports.office_received_location`: `lost_found_office` | `campus_gate_guard` | `NULL` until staff confirm physical receipt
 - `users.role`: `user` | `staff` | `teacher` | `admin`
 - `claims.status`: `pending` | `approved` | `rejected`
 
@@ -141,8 +142,8 @@ The schema has fourteen tables:
 | GET | `/claims/new` | Identity required | Claim form for a found report |
 | POST | `/claims` | Identity required | File a claim |
 | GET | `/claims/:id` | Identity required | Claim detail |
-| POST | `/claims/:id/approve` | Report owner only | Approve a claim on your own report |
-| POST | `/claims/:id/reject` | Report owner only | Reject a claim on your own report (reason required) |
+| POST | `/claims/:id/approve` | Report owner; Staff/Admin for guest reports | Approve a claim |
+| POST | `/claims/:id/reject` | Report owner; Staff/Admin for guest reports | Reject a claim (reason required) |
 | POST | `/reports/:reference/returned` | Report owner only | Mark your report's item as handed over |
 | GET | `/notifications` | Identity required | In-app notifications |
 | POST | `/notifications/read-all` | Identity required | Mark all notifications read |
@@ -168,12 +169,14 @@ The schema has fourteen tables:
 | GET, POST | `/admin/login` | Public | Compatibility redirect to `/sign-in?next=%2Fadmin` (all roles use one sign-in page) |
 | GET | `/admin` | Admin only | Dashboard, CSV export link, bulk update and lookup management links |
 | GET | `/admin/staff` | Staff or admin | Pending claims and aging found items |
+| POST | `/admin/staff/reports/:reference/status` | Staff or admin | Record a verified in-person item handover |
 | GET | `/admin/export.csv` | Admin only | CSV export of this month's reports |
 | GET, POST | `/admin/bulk` | Admin only | All-or-nothing bulk status update |
 | GET, POST | `/admin/categories` | Admin only | Add a category |
 | GET, POST | `/admin/locations` | Admin only | Add a location |
 | GET | `/admin/moderation` | Staff or admin | Guest-report review queue |
-| POST | `/admin/moderation/:reference/approve` | Staff or admin | Publish a guest report |
+| POST | `/admin/moderation/:reference/received` | Staff or admin | Record physical receipt at the Lost and Found Office or a campus gate |
+| POST | `/admin/moderation/:reference/approve` | Staff or admin | Publish a guest report after receipt is confirmed |
 | POST | `/admin/moderation/:reference/reject` | Staff or admin | Reject a guest report (reason required) |
 | GET | `/about` | Public | About page |
 | GET | `/privacy` | Public | Privacy Notice |
@@ -185,9 +188,13 @@ The schema has fourteen tables:
 
 ## Guest and registered reports
 
-Anyone can report a **found** item without an account. A guest report needs only an item name, category, description, where it was found, the date, and where the item is now; name, email and phone are optional and visible to staff only. Guest reports are created with `moderation_status = 'pending'` and stay invisible everywhere public (lists, counters, matching, detail page) until a staff member approves them at `/admin/moderation`. **Lost** reports still need an account, because the owner is the person who needs notifications and messages.
+Anyone can report a **found** item without an account. A guest report needs an item name, category, description, where and when it was found, and a photo; name, email and phone are optional and visible to staff only. The finder must bring the item and its report reference to the **CSPC Lost and Found Office** or a **campus guard at a gate**. A staff member must physically confirm receipt at one of these locations before the report can be approved. Guest reports start with `moderation_status = 'pending'` and remain invisible everywhere public (lists, counters, matching, detail page) until both receipt and staff approval are recorded. On upgrade, previously approved guest found reports without a receipt confirmation are returned to the staff review queue. The confirmed handoff location is shown on the public report. **Lost** reports still need an account, because the owner is the person who needs notifications and messages.
 
-Spam safeguards on `POST /reports/guest` (`lib/antispam.js`): hidden honeypot field, signed time token (rejects instant, forged and stale posts), per-source rate limit stored in the database (default 3 per 24 hours, keyed by an HMAC of the IP, never the raw IP), duplicate and link checks, and the staff approval step above, which is the control that actually stops abuse.
+Claim decisions depend on the report source: the owner decides claims on registered reports; Staff/Admin review claims on guest reports because those reports have no account owner. Staff queues and pending badges include only guest-report claims.
+
+Online claims require a signed-in account. A person without a CSPC account can bring the report reference and proof of ownership to the CSPC Lost and Found Office; staff verify the claim in person and record the handover on the report.
+
+Spam safeguards on `POST /reports/guest` (`lib/antispam.js`): hidden honeypot field, signed time token (rejects instant, forged and stale posts), per-source rate limit stored in the database (default 3 per 24 hours, keyed by an HMAC of the IP, never the raw IP), duplicate and link checks, and the staff-confirmed physical handoff plus approval step above, which is the control that actually stops fake items from becoming public.
 
 Registered users keep everything they had (full form with photo and tags, edit while open, withdraw, claims, bookmarks, My Reports) and additionally get in-app notifications (claim filed on their report, status changed, their claim decided, new message) and direct messages with other registered users about a report. Existing databases: run `add-guest-reports.sql` once. Fresh installs get it from `schema.sql`.
 
@@ -279,7 +286,7 @@ WhereITis follows the Data Privacy Act of 2012 (RA 10173): transparency (every c
 | # | Test case | Expected result |
 |---|---|---|
 | 1 | Report a lost item | Report created, reference `LF-YYYY-NNNN` shown, redirect 303 |
-| 2 | Report a found item | Report created with holding_location required, same as above |
+| 2 | Report a found item | Guest report stays private until staff confirm physical receipt and approve publication |
 | 3 | Search by keyword or reference | Only reports matching title, visible description, or reference number appear |
 | 4 | Filter by category + date range | Result set narrows to matching category and `occurred_on` window |
 | 5 | File a valid claim | Claim created with status `pending`, redirect to claim detail |
@@ -340,7 +347,7 @@ WhereITis follows the Data Privacy Act of 2012 (RA 10173): transparency (every c
 |---|---|---|
 | Registration, scrypt passwords, email verification, password reset | **Done** | `routes/myReports.js`, `lib/passwords.js`, `lib/mailer.js` |
 | Roles and DB-backed staff/admin guards | **Done** | `middleware/roles.js`; admin/moderation routers are mounted in `app.js` |
-| Guest found-item reports with anti-spam and staff approval | **Done** | `POST /reports/guest`, `lib/antispam.js`, `/admin/moderation` |
+| Guest found-item reports with anti-spam, staff-confirmed physical receipt, and approval | **Done** | `POST /reports/guest`, `/admin/moderation/:reference/received`, `/admin/moderation` |
 | Optional DB session store | **Done (opt-in)** | Set `SESSION_STORE=db`; default remains the signed cookie |
 | Same-origin check on state-changing requests | **Done** | Rejects cross-origin POSTs; defence in depth behind CSRF tokens |
 | CSRF tokens on every POST form | **Done** | `middleware/csrf.js`; multipart forms verified after multer |

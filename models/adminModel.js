@@ -8,7 +8,9 @@ async function badges() {
   const [rows] = await pool.query(
     `SELECT
        (SELECT COUNT(*) FROM reports WHERE submitter_type = 'guest' AND moderation_status = 'pending') AS guestPending,
-       (SELECT COUNT(*) FROM claims WHERE status = 'pending') AS claimsPending`
+       (SELECT COUNT(*) FROM claims cl
+          JOIN reports r ON r.id = cl.report_id
+         WHERE cl.status = 'pending' AND r.submitter_type = 'guest') AS claimsPending`
   );
   return { guestPending: Number(rows[0].guestPending), claimsPending: Number(rows[0].claimsPending) };
 }
@@ -94,8 +96,8 @@ async function setVisibility(id, visible, adminId, note) {
   const [result] = await pool.query(
     `UPDATE reports
         SET moderation_status = ?, moderated_by = ?, moderated_at = NOW(), moderation_note = ?
-      WHERE id = ?`,
-    [visible ? 'approved' : 'rejected', adminId, note, id]
+      WHERE id = ? AND (? = 0 OR submitter_type <> 'guest' OR office_received_at IS NOT NULL)`,
+    [visible ? 'approved' : 'rejected', adminId, note, id, visible ? 1 : 0]
   );
   return result.affectedRows > 0;
 }

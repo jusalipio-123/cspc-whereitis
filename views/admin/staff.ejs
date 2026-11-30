@@ -3,12 +3,12 @@
 <%- include('../partials/adminOpen', { title: 'Staff queue', active: 'claims' }) %>
 
   <h1>Staff queue</h1>
-  <p class="muted">Claims waiting for a decision and found items held longer than 60 days.</p>
+  <p class="muted">Claims on guest-submitted reports waiting for a staff decision, and found items held longer than 60 days.</p>
 
   <section aria-labelledby="claims-h">
-    <h2 id="claims-h">Pending claims</h2>
+    <h2 id="claims-h">Pending claims on guest reports</h2>
     <% if (!pendingClaims.length) { %>
-      <p>No claims are waiting for a decision.</p>
+      <p>No claims on guest reports are waiting for a staff decision.</p>
     <% } else { %>
       <div class="table-wrap">
         <table class="table">
