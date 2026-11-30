@@ -197,7 +197,7 @@
           <% recentComments.forEach(function (c) { %>
             <tr>
               <td class="adm-wrap"><%= c.body.length > 90 ? c.body.slice(0, 90) + '…' : c.body %> <a class="adm-small" href="/reports/<%= c.reference_no %>"><%= c.reference_no %></a></td>
-              <td><%= c.author_name %></td>
+              <td><div class="adm-person"><%- include('../partials/avatar', { person: c.author_name, photo: c.author_avatar, cls: 'avatar--sm' }) %><span><%= c.author_name %></span></div></td>
             </tr>
           <% }); %>
           <% if (!recentComments.length) { %><tr><td colspan="2" class="muted">No comments yet.</td></tr><% } %>

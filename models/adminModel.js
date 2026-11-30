@@ -18,7 +18,7 @@ const ACTIVE_MINUTES = 5;
 
 async function activeUsers() {
   const [rows] = await pool.query(
-    `SELECT id, student_no, full_name, email, role, last_seen_at
+    `SELECT id, student_no, full_name, email, role, avatar_url, last_seen_at
        FROM users
       WHERE last_seen_at >= NOW() - INTERVAL ${ACTIVE_MINUTES} MINUTE
       ORDER BY last_seen_at DESC, id DESC
@@ -66,7 +66,7 @@ async function listComments(filters = {}) {
   const [count] = await pool.query(`SELECT COUNT(*) AS total ${from}`, params);
   const [rows] = await pool.query(
     `SELECT rc.id, rc.body, rc.created_at, r.reference_no, r.title AS report_title,
-            u.full_name AS author_name, u.student_no AS author_no
+            u.full_name AS author_name, u.student_no AS author_no, u.avatar_url AS author_avatar
        ${from}
       ORDER BY rc.created_at DESC, rc.id DESC
       LIMIT ? OFFSET ?`,
@@ -114,7 +114,7 @@ async function listUsers(filters = {}) {
   const whereSql = `WHERE ${where.join(' AND ')}`;
   const [count] = await pool.query(`SELECT COUNT(*) AS total FROM users u ${whereSql}`, params);
   const [rows] = await pool.query(
-    `SELECT u.id, u.student_no, u.full_name, u.email, u.role, u.email_verified_at, u.created_at, u.last_seen_at,
+    `SELECT u.id, u.student_no, u.full_name, u.email, u.role, u.avatar_url, u.email_verified_at, u.created_at, u.last_seen_at,
             (SELECT COUNT(*) FROM reports r WHERE r.user_id = u.id) AS report_count
        FROM users u
        ${whereSql}

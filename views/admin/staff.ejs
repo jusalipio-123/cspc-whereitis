@@ -20,7 +20,7 @@
               <tr>
                 <td><code><%= c.reference_no %></code></td>
                 <td><%= c.report_title %></td>
-                <td><%= c.claimant_name %> (<%= c.claimant_student_no %>)</td>
+                <td><div class="adm-person"><%- include('../partials/avatar', { person: c.claimant_name, photo: c.claimant_avatar, cls: 'avatar--sm' }) %><span><%= c.claimant_name %> (<%= c.claimant_student_no %>)</span></div></td>
                 <td><%= fmtDateTime(c.created_at) %></td>
                 <td><a href="/claims/<%= c.id %>">Review claim</a></td>
               </tr>

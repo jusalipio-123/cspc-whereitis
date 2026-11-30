@@ -37,7 +37,7 @@
           <% result.rows.forEach(function (c) { %>
             <tr>
               <td class="adm-wrap" data-label="Comment"><%= c.body %></td>
-              <td data-label="Author"><%= c.author_name %><br><span class="muted adm-small"><%= c.author_no %></span></td>
+              <td data-label="Author"><div class="adm-person"><%- include('../partials/avatar', { person: c.author_name, photo: c.author_avatar, cls: 'avatar--sm' }) %><span><%= c.author_name %><br><span class="muted adm-small"><%= c.author_no %></span></span></div></td>
               <td data-label="On report"><a href="/reports/<%= c.reference_no %>"><%= c.reference_no %></a><br><span class="muted adm-small"><%= c.report_title %></span></td>
               <td data-label="Posted"><%= fmtDateTime(c.created_at) %></td>
               <td class="adm-col-actions">
