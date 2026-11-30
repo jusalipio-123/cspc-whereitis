@@ -33,6 +33,14 @@
     </div>
   </section>
 
+  <% if (!_lost) { %>
+    <section class="belonging-panel" aria-labelledby="guest-qr-heading" style="margin-bottom:1.25rem">
+      <h2 id="guest-qr-heading" style="margin-top:0">Found an item with a WhereITis QR sticker?</h2>
+      <p class="muted">Scan the sticker or enter its code instead of creating a public report. Staff will verify the handoff before the registered owner is privately notified.</p>
+      <a class="btn btn--primary" href="/qr/scan">Scan or enter a QR code</a>
+    </section>
+  <% } %>
+
   <% if (_errorKeys.length) { %>
     <div class="form-alert" role="alert" tabindex="-1" id="form-alert">
       <strong>We couldn't submit your report.</strong>
