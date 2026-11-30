@@ -84,22 +84,27 @@
       </div>
     </section>
 
-    <section class="how" aria-labelledby="how-h">
+    <section class="how" aria-labelledby="how-h" data-how>
       <h2 id="how-h" class="visually-hidden">How it works</h2>
       <ol class="how__steps">
-        <li>
+        <li data-how-step>
+          <button type="button" class="how__tap" data-how-tap aria-expanded="false" aria-controls="how-detail"><span class="visually-hidden">Report: show what this step does</span></button>
           <span class="how__num" aria-hidden="true">1</span>
           <div><strong>Report</strong><p>Lost or found something? File a report in under two minutes.</p></div>
         </li>
-        <li>
+        <li data-how-step>
+          <button type="button" class="how__tap" data-how-tap aria-expanded="false" aria-controls="how-detail"><span class="visually-hidden">Match: show what this step does</span></button>
           <span class="how__num" aria-hidden="true">2</span>
           <div><strong>Match</strong><p>Lost and found reports are compared, and the person who posted a report reviews possible matches.</p></div>
         </li>
-        <li>
+        <li data-how-step>
+          <button type="button" class="how__tap" data-how-tap aria-expanded="false" aria-controls="how-detail"><span class="visually-hidden">Claim: show what this step does</span></button>
           <span class="how__num" aria-hidden="true">3</span>
           <div><strong>Claim</strong><p>Send a claim with proof of ownership, then pick up your item.</p></div>
         </li>
       </ol>
+      <%# Phones only: shows the sentence of the tapped step (filled by home-collapse.js). %>
+      <p class="how__detail" id="how-detail" data-how-detail aria-live="polite" hidden></p>
     </section>
 
     <section class="trust-strip" aria-labelledby="trust-h" data-trust-strip>
@@ -230,5 +235,5 @@
   </div>
 </main>
 
-<script src="/js/home-collapse.js?v=1" defer></script>
+<script src="/js/home-collapse.js?v=2" defer></script>
 <%- include('partials/foot') %>
