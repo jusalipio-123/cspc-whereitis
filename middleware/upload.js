@@ -77,7 +77,9 @@ const NAME_RE = /^[a-f0-9]{32}\.(jpg|png|gif|webp)$/;
 // shared hosting) and drops the connection. So a photo is stored in small chunks: tiny
 // photos in one row, larger ones split across uploaded_image_chunks. Each query stays
 // well under the limit, whatever the server is set to.
-const CHUNK_BYTES = 256 * 1024;
+// Keep each piece under 64 KB (65,535 bytes): a plain BLOB column silently CUTS anything longer,
+// which is what made big photos come out cracked (top of the picture fine, the rest grey).
+const CHUNK_BYTES = 60 * 1024;
 
 // Writes a photo under `name`. Safe to call again for a name that already exists (it is skipped).
 // Returns true if it stored something.
@@ -94,6 +96,16 @@ async function storeImage(name, mime, buf) {
         await pool.query('INSERT INTO uploaded_image_chunks (name, seq, data) VALUES (?, ?, ?)',
           [name, seq, buf.subarray(i, i + CHUNK_BYTES)]);
       }
+    }
+    // Read the size back. If the database cut anything off (wrong column type, odd SQL mode),
+    // fail now instead of saving a broken picture that only shows up later as a cracked image.
+    const [[chk]] = await pool.query(
+      `SELECT COALESCE((SELECT SUM(LENGTH(data)) FROM uploaded_image_chunks WHERE name = ?), 0)
+            + COALESCE((SELECT LENGTH(data) FROM uploaded_images WHERE name = ?), 0) AS total`,
+      [name, name]
+    );
+    if (Number(chk.total) !== buf.length) {
+      throw new Error('Stored photo is ' + chk.total + ' bytes but ' + buf.length + ' were uploaded (column too small?)');
     }
   } catch (err) {
     // Never leave a half-written photo behind.
