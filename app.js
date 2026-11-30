@@ -52,6 +52,7 @@ app.use(helmet({
       styleSrc: ["'self'", "'unsafe-inline'"],
       imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
       fontSrc: ["'self'", 'data:'],
+      mediaSrc: ["'self'", 'blob:', 'data:', 'mediastream:'],
       connectSrc: ["'self'", 'https://accounts.google.com', 'https://challenges.cloudflare.com'],
       frameSrc: ['https://accounts.google.com', 'https://challenges.cloudflare.com'],
       upgradeInsecureRequests: [],
