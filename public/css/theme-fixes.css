@@ -76,7 +76,12 @@
 .adm-loc-table thead th { position: sticky; top: 0; z-index: 1; background: var(--brand-050); box-shadow: 0 1px 0 var(--border); }
 .adm-loc-table tr[hidden] { display: none; }
 .adm-loc-table .adm-col-actions { min-width: 17rem; white-space: normal; }
-.adm-loc-table .adm-col-actions > * { margin: .15rem 0 .15rem .25rem; vertical-align: middle; }
+.adm-loc-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .5rem; }
+.adm-loc-actions > * { margin: 0; }
+.adm-loc-actions .adm-inline { display: inline-flex; }
+@media (max-width: 720px) {
+  .adm-loc-actions { justify-content: flex-start; }
+}
 
 /* Status pills: tinted background + same-hue text, 5:1 or better in both themes */
 .adm-state { display: inline-block; padding: .15rem .6rem; border-radius: 999px; font-size: .75rem; font-weight: 700; white-space: nowrap; }
