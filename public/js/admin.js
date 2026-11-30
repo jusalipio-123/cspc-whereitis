@@ -214,11 +214,52 @@
     }
   }
 
+  /* ---------- bento cards: spotlight glow + gentle 3D tilt (mouse only), and the celebrate button ---------- */
+  function bento() {
+    var grid = document.getElementById('bn');
+    if (!grid) { return; }
+    grid.addEventListener('pointermove', function (e) {
+      if (e.pointerType && e.pointerType !== 'mouse') { return; }
+      var c = e.target.closest ? e.target.closest('.bn-card') : null;
+      if (!c) { return; }
+      var b = c.getBoundingClientRect(), x = (e.clientX - b.left) / b.width, y = (e.clientY - b.top) / b.height;
+      c.style.setProperty('--mx', (x * 100) + '%'); c.style.setProperty('--my', (y * 100) + '%');
+      if (!reduce) { c.style.setProperty('--ry', ((x - 0.5) * 6) + 'deg'); c.style.setProperty('--rx', ((0.5 - y) * 6) + 'deg'); }
+    });
+    grid.addEventListener('pointerout', function (e) {
+      var c = e.target.closest ? e.target.closest('.bn-card') : null;
+      if (c && !c.contains(e.relatedTarget)) { c.style.setProperty('--rx', '0deg'); c.style.setProperty('--ry', '0deg'); }
+    });
+
+    var btn = grid.querySelector('[data-celebrate]');
+    if (btn && !reduce) {
+      btn.addEventListener('click', function () {
+        var b = btn.getBoundingClientRect(), cs = ['--green', '--brand', '--accent-red', '--amber'].map(function (n) {
+          return window.getComputedStyle(root).getPropertyValue(n).trim() || '#1b6e43';
+        });
+        for (var i = 0; i < 46; i++) {
+          var p = document.createElement('i');
+          p.className = 'bn-pc'; p.setAttribute('aria-hidden', 'true');
+          p.style.background = cs[i % cs.length];
+          p.style.left = (b.left + b.width / 2) + 'px'; p.style.top = b.top + 'px';
+          document.body.appendChild(p);
+          var a = Math.random() * Math.PI - Math.PI, v = 140 + Math.random() * 220;
+          var anim = p.animate([
+            { transform: 'translate(0,0) rotate(0)', opacity: 1 },
+            { transform: 'translate(' + (Math.cos(a) * v) + 'px,' + (Math.sin(a) * v + 260) + 'px) rotate(' + (Math.random() * 720) + 'deg)', opacity: 0 }
+          ], { duration: 1100 + Math.random() * 500, easing: 'cubic-bezier(.2,.7,.4,1)' });
+          anim.onfinish = (function (el) { return function () { el.remove(); }; })(p);
+        }
+      });
+    }
+  }
+
   function init() {
     var st = document.querySelector('.my-stats');
     if (!still && st) { zero(st); }
     charts();
     donut();
+    bento();
     if (!still) { tiles(); }
   }
 

@@ -340,3 +340,87 @@
   @keyframes adm-dot-in { from { opacity: 0; } }
   @keyframes adm-pulse { 0%, 100% { stroke-width: 3; } 50% { stroke-width: 7; } }
 }
+
+/* =====================================================================
+   Overview: bento layout (from the Admin overview style lab)
+   Cards on a 12-column grid. Spotlight glow and 3D tilt are driven by
+   admin.js (pointer position -> --mx/--my/--rx/--ry). The grid reflows by
+   the width of the content area, not the window, so it also works beside
+   the navigation panel.
+   ===================================================================== */
+:root { --bn-r: 16px; --bn-hero: #10427a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bn-hero: #1d4f8a; } }
+:root[data-theme="dark"] { --bn-hero: #1d4f8a; }
+
+.bn-wrap { container-type: inline-size; }
+.bn { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; align-content: start; perspective: 1200px; margin-bottom: var(--s-4); }
+
+.bn-card {
+  position: relative; min-width: 0; overflow: hidden; margin: 0;
+  background: var(--card); border: 1px solid var(--border); border-radius: var(--bn-r); padding: 18px 20px;
+  box-shadow: 0 2px 10px rgba(16, 40, 80, .07);
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .15s, box-shadow .2s;
+}
+.bn-card > h2, .bn-card h2 { font-size: 1.05rem; }
+/* spotlight */
+.bn-card::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .2s;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--brand) 16%, transparent), transparent 70%);
+}
+@media (hover: hover) { .bn-card:hover::after { opacity: 1; } }
+
+.bn-hero { grid-column: span 8; background: var(--bn-hero); border-color: var(--bn-hero); color: #fff; display: flex; align-items: center; }
+.bn-hero::after { background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, .14), transparent 70%); }
+.bn-hero.page-head { margin-bottom: 0; }
+.bn-hero h1 { margin: .2rem 0; font-size: clamp(1.4rem, 2.4vw, 1.7rem); color: #fff; }
+.bn-hero .page-head__eyebrow { color: rgba(255, 255, 255, .8); }
+.bn-hero .page-head__eyebrow::before { background: rgba(255, 255, 255, .6); }
+.bn-hero .muted { color: rgba(255, 255, 255, .92); }
+.bn-hero .muted a, .bn-hero .muted strong { color: #fff; }
+.bn-hero .muted a { text-decoration: underline; text-underline-offset: 3px; }
+.bn-hero .adm-greet__icon { stroke: #fff; }
+.bn-hero a:focus-visible { outline-color: #fff; }
+
+.bn-ring { grid-column: span 4; grid-row: span 2; background: color-mix(in srgb, var(--green) 12%, var(--card)); margin-bottom: 0; flex-direction: column; align-items: flex-start; justify-content: center; gap: var(--s-2); }
+.bn-ring .adm-reunite__track { stroke: var(--card); }
+.bn-ring .adm-reunite__text p { margin: 0 0 .35rem; }
+.bn-ring .adm-reunite__ring { width: 130px; height: 130px; }
+.bn-go { min-height: 44px; padding: 0 18px; margin-top: .5rem; border: 0; border-radius: 10px; background: var(--green); color: var(--card); font: inherit; font-weight: 700; cursor: pointer; transition: transform .15s, filter .15s; }
+.bn-go:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.bn-go:focus-visible { outline: 3px solid #ffb703; outline-offset: 2px; }
+
+.bn-stats { grid-column: span 8; padding: 14px; align-content: start; }
+.bn .bn-stats .my-stats { margin: 0; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.bn .bn-stats .my-stats a { border-radius: calc(var(--bn-r) - 4px); padding: 10px 12px; box-shadow: none; }
+.bn .bn-stats .my-stats strong { font-size: 1.6rem; }
+.bn .bn-stats .my-stats span { font-size: .78rem; }
+.bn .bn-stats .my-stats a.adm-stat--act { background: color-mix(in srgb, var(--amber) 14%, var(--card)); border-color: color-mix(in srgb, var(--amber) 50%, var(--border)); }
+
+.bn-c7 { grid-column: span 7; } .bn-c5 { grid-column: span 5; } .bn-c12 { grid-column: span 12; }
+
+/* tables sit directly on the card */
+.bn .registry-wrap, .bn .table-wrap { border: 0; box-shadow: none; background: none; border-radius: 0; margin: 0; overflow-x: auto; }
+.bn .table { min-width: 0; }
+.bn .registry td, .bn .registry th, .bn .table td, .bn .table th { padding-left: .5rem; padding-right: .5rem; }
+.bn .my-section__head { margin: 0 0 .6rem; }
+.bn .my-section__head h2 { margin: 0; }
+.bn .adm-card__head h2 { margin-bottom: .6rem; }
+.bn-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin: .75rem 0 0; }
+
+/* reflow by the content area's own width */
+@container (max-width: 720px) {
+  .bn-hero, .bn-ring, .bn-stats, .bn-c7, .bn-c5, .bn-c12 { grid-column: span 12; grid-row: auto; }
+  .bn-ring { flex-direction: row; align-items: center; flex-wrap: wrap; }
+}
+@container (max-width: 420px) {
+  .bn-ring { flex-direction: column; align-items: flex-start; }
+  .bn .bn-stats .my-stats { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* confetti pieces (Celebrate a reunion) */
+.bn-pc { position: fixed; width: 9px; height: 14px; z-index: 9999; pointer-events: none; border-radius: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bn-card { transition: none; transform: none !important; }
+  .bn-go { transition: none; }
+}
