@@ -10,6 +10,9 @@
 <meta name="theme-color" content="#10427a">
 <meta name="apple-mobile-web-app-capable" content="yes">
   <!-- Public OAuth client id (not a secret). Empty when Google Sign-In is not configured. -->
+  <!-- Signed CSRF token for fetch() calls (read by /js/csrf-fetch.js). Same token the hidden _csrf form inputs carry. -->
+  <meta name="csrf-token" content="<%= typeof csrfToken !== 'undefined' ? csrfToken : '' %>">
+  <script src="/js/csrf-fetch.js?v=1"></script>
   <meta name="google-client-id" content="<%= typeof googleClientId !== 'undefined' ? googleClientId : '' %>">
   <!-- Theme: runs before first paint so there is no light/dark flash. Saved choice wins, otherwise the device setting. -->
   <script>
