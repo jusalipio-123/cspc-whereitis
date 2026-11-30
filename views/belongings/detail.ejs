@@ -11,7 +11,7 @@
   <% } %>
   <div class="vault-hero">
     <div>
-      <a href="/belongings" class="inbox__back">&larr; Back to Belongings Vault</a>
+      <a href="/belongings" class="inbox__back">&larr; Back to Tagged Items</a>
       <div style="display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;margin-top:.35rem">
         <span class="status-pill <%= belonging.status === 'lost' ? 'status-pill--lost' : 'status-pill--safe' %>">
           <%= belonging.status === 'lost' ? 'Marked lost' : 'Safe' %>
@@ -84,7 +84,7 @@
           <% } %>
           <a href="/qr/<%= encodeURIComponent(belonging.tag_code) %>" class="btn btn--ghost">Preview Scan Page</a>
           <form method="post" action="/belongings/<%= encodeURIComponent(belonging.tag_code) %>/delete" class="inline"
-                onsubmit="return confirm('Remove this belonging and deactivate its QR sticker?');">
+                onsubmit="return confirm('Remove this tagged item and deactivate its QR sticker?');">
             <button type="submit" class="btn btn--ghost" style="color:var(--lost, #b42318)">Remove</button>
           </form>
         </div>

@@ -548,7 +548,7 @@ CREATE TABLE IF NOT EXISTS email_otps (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ---------------------------------------------------------------------
--- belongings + belonging_alerts (Register Belonging & Digital QR Stickers)
+-- belongings + belonging_alerts (Tag My Item & Digital QR Stickers)
 -- Users can register personal items ahead of time and generate a unique
 -- digital QR code sticker (e.g. CSPC-LF-2026-5T3D8). Scanning the sticker
 -- reveals only safe item details and lets a finder message the owner

@@ -15,7 +15,7 @@
   <% } %>
   <div class="vault-hero">
     <div>
-      <p class="page-head__eyebrow">Belongings vault</p>
+      <p class="page-head__eyebrow">Tagged items</p>
       <h1 style="margin:0 0 .35rem">Tagged Items &amp; QR Stickers</h1>
       <p class="muted" style="margin:0;max-width:60ch">
         Tag valuable campus items ahead of time to get printable Digital QR Code Stickers. Reopen or reprint a replacement sticker anytime.
@@ -26,7 +26,7 @@
       <a href="/belongings/new" class="btn btn--primary">Tag My Item</a>
     </div>
   </div>
-  <div class="vault-stats" aria-label="Belongings summary">
+  <div class="vault-stats" aria-label="Tagged items summary">
     <div class="vault-stat">
       <div class="vault-stat__label">Tagged items</div>
       <div class="vault-stat__value"><%= _belongings.length %></div>
@@ -46,7 +46,7 @@
   </div>
   <% if (_belongings.length === 0) { %>
     <div class="empty-state">
-      <h3>Your belongings vault is empty</h3>
+      <h3>Your tagged items list is empty</h3>
       <p>Tag your laptop, tablet, ID, calculator, keys, or water bottle to generate a scannable QR sticker before anything goes missing.</p>
       <a href="/belongings/new" class="btn btn--primary">Tag My Item</a>
     </div>

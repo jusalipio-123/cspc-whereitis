@@ -12,7 +12,7 @@
   <a href="/" title="Home"<%- _dockOn(_dp === '/') %>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
   <a href="/reports" title="Reports"<%- _dockOn(_dp === '/reports' || (_dp.indexOf('/reports/') === 0 && _dp !== '/reports/new')) %>><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Board</span></a>
   <a class="glass-dock__plus" href="/reports/new" title="Report an item"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="visually-hidden">Report an item</span></a>
-  <a href="/belongings" title="Belongings Vault"<%- _dockOn(_dp.indexOf('/belongings') === 0) %>><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg><span>Vault</span></a>
+  <a href="/belongings" title="Tagged Items"<%- _dockOn(_dp.indexOf('/belongings') === 0) %>><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg><span>Vault</span></a>
   <button type="button" class="glass-dock__btn" data-dock-more aria-expanded="false" aria-controls="dock-more-sheet" title="Menu"<%- _dockOn(_dp.indexOf('/nexus') === 0 || _dp === '/qr/scan' || _dp === '/about' || _dp === '/help' || _dp === '/my-reports' || _dp === '/sign-in' || _dp.indexOf('/notifications') === 0 || _dp.indexOf('/messages') === 0) %>>
     <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
     <span>Menu</span>
@@ -63,7 +63,7 @@
     <ul class="dock-sheet__grid">
       <%- _dl('/my-reports', 'My Reports', _ic.mine, _dp === '/my-reports') %>
       <%- _dl('/notifications', 'Inbox', _ic.inbox, _dp.indexOf('/notifications') === 0 || _dp.indexOf('/messages') === 0, _dockUnread) %>
-      <%- _dl('/belongings', 'Belongings Vault', _ic.vault, _dp.indexOf('/belongings') === 0) %>
+      <%- _dl('/belongings', 'Tagged Items', _ic.vault, _dp.indexOf('/belongings') === 0) %>
       <%- _dl('/qr/scan', 'Scan QR Code', _ic.scan, _dp === '/qr/scan', 0, 'data-open-qr-scanner') %>
     </ul>
     <% } %>

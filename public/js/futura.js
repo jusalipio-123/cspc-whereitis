@@ -72,7 +72,7 @@
     { id: 'reports', label: 'All reports', hint: 'Browse the board', href: '/reports', keys: 'reports list board' },
     { id: 'lost', label: 'Lost items', hint: 'Open lost reports', href: '/reports?kind=lost', keys: 'lost missing' },
     { id: 'found', label: 'Found items', hint: 'Open found reports', href: '/reports?kind=found', keys: 'found recovered' },
-    { id: 'belongings', label: 'Belongings vault', hint: 'Your tagged QR items', href: '/belongings', keys: 'belongings vault qr sticker' },
+    { id: 'belongings', label: 'Tagged items', hint: 'Your tagged QR items', href: '/belongings', keys: 'belongings vault qr sticker' },
     { id: 'tag-my-item', label: 'Tag my item', hint: 'Get a digital QR sticker', href: '/belongings/new', keys: 'tag my item register belonging qr sticker' },
     { id: 'new-lost', label: 'Report a lost item', hint: 'File in two minutes', href: '/reports/new?kind=lost', keys: 'report lost new' },
     { id: 'new-found', label: 'Report a found item', hint: 'File in two minutes', href: '/reports/new?kind=found', keys: 'report found new' },
