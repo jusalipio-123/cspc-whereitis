@@ -169,8 +169,8 @@ async function list(filters = {}) {
     // '%q%' is a bound parameter, never interpolated into the SQL string.
     // A protected report's description is private, so it is not searchable
     // (otherwise a search for "cracked" would reveal which hidden items are cracked).
-    where.push('(r.title LIKE ? OR (r.hide_details = 0 AND r.description LIKE ?))');
-    params.push(`%${q}%`, `%${q}%`);
+    where.push('(r.title LIKE ? OR r.reference_no LIKE ? OR (r.hide_details = 0 AND r.description LIKE ?))');
+    params.push(`%${q}%`, `%${q}%`, `%${q}%`);
   }
 
   const whereClause = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
