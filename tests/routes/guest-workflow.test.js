@@ -91,6 +91,14 @@ describe('guest found-item workflow', () => {
     const staff = await findUser('staff.test@cspc.edu.ph');
     const belonging = await createTaggedItem(owner.id);
     const finderAgent = request.agent(app);
+    const guestForm = await finderAgent.get('/reports/new?kind=found');
+    expect(guestForm.status).toBe(200);
+    expect(guestForm.text).toContain('Scan or enter a QR code');
+    expect(guestForm.text).toContain('href="/qr/scan"');
+    const scannerPage = await finderAgent.get('/qr/scan');
+    expect(scannerPage.status).toBe(200);
+    expect(scannerPage.text).toContain('Or enter sticker / reference code');
+
     const scanPage = await finderAgent.get('/qr/' + encodeURIComponent(belonging.tag_code));
     expect(scanPage.status).toBe(200);
     const formToken = scanPage.text.match(/name="form_token"\s+value="([^"]+)"/);
