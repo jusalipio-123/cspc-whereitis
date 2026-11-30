@@ -507,6 +507,13 @@
     say(anyPlaced
       ? 'Pick a place from the list to edit it, or click a shape on the map.'
       : 'Pan and zoom to the CSPC campus first, then pick a place from the list and trace its roof.');
+
+    // Arriving from Manage locations with ?select=<id>: open that place straight away.
+    var wanted = Number(new URLSearchParams(window.location.search).get('select'));
+    if (wanted && state.byId[wanted]) {
+      select(wanted, true);
+      if (!isPlaced(state.byId[wanted])) say('Pan and zoom to where this place is, then trace its roof or drop a pin.');
+    }
   }).catch(function (err) {
     map.setView([state.start.lat, state.start.lng], state.start.zoom);
     say(err.message, 'bad');
