@@ -37,7 +37,7 @@
             </a>
               <div class="beacon__copy">
              <h3>Digital QR Sticker &amp; Handover</h3>
-              <p>Scan or show <code><%= report.reference_no %></code> at pickup. Print a QR sticker or receipt for this report.</p>
+              <p>Scan or show <code><%= report.reference_no %></code> at pickup. Print a QR sticker for this report.</p>
            </div>
             <div class="beacon__actions">
                <% if (report.status === 'open' || report.status === 'matched') { %>
@@ -47,10 +47,7 @@
                    data-sticker-code="<%= report.reference_no %>"
                    data-sticker-title="<%= report.title %>">QR Sticker</a>
               <% } %>
-              <a class="btn btn--ghost btn--sm" href="/reports/<%= encodeURIComponent(report.reference_no) %>/print">Receipt</a>
-           
               <button type="button" class="btn btn--ghost btn--sm" data-beacon-copy>Copy link</button>
-              <button type="button" class="btn btn--ghost btn--sm" data-beacon-share>Share</button>
             </div>
           </aside>
           <p class="detail__pills">
