@@ -30,6 +30,12 @@
 .nxmap-pop .nxmap-pop__quiet { color: var(--muted); }
 
 /* ---------- 4. Admin settings ---------- */
+body.staff-queue-page,
+:root[data-theme="dark"] body.staff-queue-page { background: var(--bg); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body.staff-queue-page { background: var(--bg); }
+}
+body.staff-queue-page .glass-ambient { display: none; }
 .adm-pagehead { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: flex-start; justify-content: space-between; margin-bottom: var(--s-3); }
 .adm-pagehead h1 { margin-bottom: .25rem; }
 .adm-pagehead p { margin: 0; max-width: 62ch; }
