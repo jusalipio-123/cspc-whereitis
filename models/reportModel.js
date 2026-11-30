@@ -678,10 +678,10 @@ async function createGuest(data) {
   await pool.query(
     `INSERT INTO reports (
        reference_no, user_id, kind, category_id, category_other, location_id, location_other,
-       title, description, occurred_on, holding_location, photo_url,
+       title, description, occurred_on, holding_location, photo_url, guest_dropoff_location,
        submitter_type, moderation_status, guest_contact_name, guest_contact_email,
        guest_contact_phone, submitter_ip_hash
-     ) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'guest', 'pending', ?, ?, ?, ?)`,
+     ) VALUES (?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'guest', 'pending', ?, ?, ?, ?)`,
     [
       referenceNo,
       data.kind,
@@ -694,6 +694,7 @@ async function createGuest(data) {
       data.occurred_on,
       'Awaiting office check-in',
       data.photo_url || null,
+      data.guest_dropoff_location || null,
       data.guest_contact_name || null,
       data.guest_contact_email || null,
       data.guest_contact_phone || null,

@@ -44,6 +44,7 @@
               <dl class="mod-facts">
                 <div><dt>Where</dt><dd><%= r.location_name %></dd></div>
                 <div><dt>Found</dt><dd><%= fmtDate(r.occurred_on, { year: undefined }) %></dd></div>
+                <% if (r.guest_dropoff_location) { %><div><dt>Planned drop-off</dt><dd><%= officeReceiptLocations[r.guest_dropoff_location] || 'Unknown location' %></dd></div><% } %>
                 <div><dt>Office check-in</dt><dd>
                   <% if (r.office_received_at) { %>
                     <%= officeReceiptLocations[r.office_received_location] || 'Unknown location' %> &middot; <%= _fmt(r.office_received_at) %>
@@ -130,6 +131,7 @@
               <td>
                 <%= r.location_name %><br>
                 <span class="muted">Found <%= fmtDate(r.occurred_on, { year: undefined }) %></span><br>
+                <% if (r.guest_dropoff_location) { %><span class="muted">Planned drop-off: <%= officeReceiptLocations[r.guest_dropoff_location] || 'Unknown location' %></span><br><% } %>
                 <span class="muted">Held: <%= r.holding_location %></span><br>
                 <% if (r.office_received_at) { %><span class="muted">Checked in at <%= officeReceiptLocations[r.office_received_location] || 'Unknown location' %> by <%= r.office_receiver_name || 'staff' %></span><br><% if (r.office_received_proof_type) { %><span class="muted">Proof: <%= receiptProofTypes[r.office_received_proof_type] %> &middot; <%= r.office_received_proof_ref %></span><br><% } %><% } %>
                 <span class="muted">Sent <%= _fmt(r.created_at) %></span>
