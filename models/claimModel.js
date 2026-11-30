@@ -13,7 +13,7 @@ const DETAIL_SELECT = `
   SELECT
     cl.*,
     r.reference_no, r.title AS report_title, r.kind AS report_kind, r.status AS report_status,
-    u.full_name AS claimant_name, u.student_no AS claimant_student_no
+    u.full_name AS claimant_name, u.student_no AS claimant_student_no, u.avatar_url AS claimant_avatar
   FROM claims cl
   JOIN reports r ON r.id = cl.report_id
   JOIN users u   ON u.id = cl.claimant_user_id
@@ -192,7 +192,7 @@ async function listPending() {
     `SELECT cl.*, r.reference_no, r.title AS report_title, r.kind AS report_kind,
             r.photo_url AS report_photo, r.status AS report_status,
             u.full_name AS claimant_name, u.email AS claimant_email,
-            u.student_no AS claimant_student_no
+            u.student_no AS claimant_student_no, u.avatar_url AS claimant_avatar
        FROM claims cl
        JOIN reports r ON r.id = cl.report_id
        JOIN users u ON u.id = cl.claimant_user_id

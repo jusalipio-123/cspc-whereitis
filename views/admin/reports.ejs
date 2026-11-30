@@ -79,7 +79,7 @@
                 </div>
               </td>
               <td data-label="Type"><span class="kind-badge kind-badge--<%= r.kind %>"><%= r.kind === 'lost' ? 'Lost' : 'Found' %></span></td>
-              <td data-label="Posted by"><%= r.submitter_type === 'guest' ? 'Guest' : (r.reporter_name || '—') %></td>
+              <td data-label="Posted by"><% if (r.submitter_type === 'guest' || !r.reporter_name) { %><%= r.submitter_type === 'guest' ? 'Guest' : '—' %><% } else { %><div class="adm-person"><%- include('../partials/avatar', { person: r.reporter_name, photo: r.reporter_avatar, cls: 'avatar--sm' }) %><span><%= r.reporter_name %></span></div><% } %></td>
               <td data-label="Status"><span class="status-pill status-pill--<%= r.status %>"><%= r.status.charAt(0).toUpperCase() + r.status.slice(1) %></span></td>
               <td data-label="Visibility">
                 <% if (r.moderation_status === 'approved') { %><span class="adm-tag">Public</span>

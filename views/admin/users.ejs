@@ -56,7 +56,7 @@
             <tr>
               <td data-label="User">
                 <div class="adm-user">
-                  <span class="adm-user__av" aria-hidden="true"><%= _ini(u.full_name) %></span>
+                  <span class="adm-user__av" aria-hidden="true"><span class="adm-av__ini"><%= _ini(u.full_name) %></span><% if (u.avatar_url) { %><img src="<%= u.avatar_url %>" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()"><% } %></span>
                   <div class="adm-user__txt">
                     <strong><%= u.full_name %></strong>
                     <span class="adm-small muted"><%= u.student_no %> · <%= u.email %></span>
@@ -100,7 +100,7 @@
       <ul class="adm-activelist">
         <% active.forEach(function (a) { %>
           <li class="adm-active__row">
-            <span class="adm-active__av<%= _mins(a.last_seen_at) >= 3 ? ' is-idle' : '' %>" aria-hidden="true"><%= _ini(a.full_name) %></span>
+            <span class="adm-active__av<%= _mins(a.last_seen_at) >= 3 ? ' is-idle' : '' %>" aria-hidden="true"><span class="adm-av__ini"><%= _ini(a.full_name) %></span><% if (a.avatar_url) { %><img src="<%= a.avatar_url %>" alt="" decoding="async" referrerpolicy="no-referrer" onerror="this.remove()"><% } %></span>
             <span class="adm-active__who">
               <strong title="<%= a.full_name %>"><%= a.full_name %><% if (a.id === meId) { %> <span class="muted">(you)</span><% } %></strong>
               <span class="adm-active__sub"><%= a.student_no %></span>
