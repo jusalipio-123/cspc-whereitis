@@ -114,22 +114,24 @@
               <% if (l.is_other) { %>
                 <span class="muted adm-small">System option</span>
               <% } else { %>
-                <% if (!l.parent_id) { %>
-                  <a class="btn btn--ghost btn--sm" href="/admin/map?select=<%= l.id %>"><%= _isPlaced ? 'Edit pin' : 'Place on map' %></a>
-                <% } %>
-                <form method="post" action="/admin/locations/<%= l.id %>/visibility" class="adm-inline">
-                  <input type="hidden" name="is_public" value="<%= l.is_public ? '0' : '1' %>">
-                  <button class="btn btn--ghost btn--sm" type="submit"><%= l.is_public ? 'Make staff-only' : 'Make public' %></button>
-                </form>
-                <% if (_u.reports > 0) { %>
-                  <span class="muted adm-small">In use</span>
-                <% } else if (_u.rooms > 0) { %>
-                  <span class="muted adm-small"><%= _u.rooms %> <%= _u.rooms === 1 ? 'room' : 'rooms' %> inside</span>
-                <% } else { %>
-                  <form method="post" action="/admin/locations/<%= l.id %>/delete" class="adm-inline" data-confirm="Delete <%= l.name %>? This cannot be undone.">
-                    <button class="btn btn--ghost btn--sm adm-del" type="submit">Delete</button>
+                <div class="adm-loc-actions">
+                  <% if (!l.parent_id) { %>
+                    <a class="btn btn--ghost btn--sm" href="/admin/map?select=<%= l.id %>"><%= _isPlaced ? 'Edit pin' : 'Place on map' %></a>
+                  <% } %>
+                  <form method="post" action="/admin/locations/<%= l.id %>/visibility" class="adm-inline">
+                    <input type="hidden" name="is_public" value="<%= l.is_public ? '0' : '1' %>">
+                    <button class="btn btn--ghost btn--sm" type="submit"><%= l.is_public ? 'Make staff-only' : 'Make public' %></button>
                   </form>
-                <% } %>
+                  <% if (_u.reports > 0) { %>
+                    <span class="muted adm-small">In use</span>
+                  <% } else if (_u.rooms > 0) { %>
+                    <span class="muted adm-small"><%= _u.rooms %> <%= _u.rooms === 1 ? 'room' : 'rooms' %> inside</span>
+                  <% } else { %>
+                    <form method="post" action="/admin/locations/<%= l.id %>/delete" class="adm-inline" data-confirm="Delete <%= l.name %>? This cannot be undone.">
+                      <button class="btn btn--ghost btn--sm adm-del" type="submit">Delete</button>
+                    </form>
+                  <% } %>
+                </div>
               <% } %>
             </td>
           </tr>
