@@ -19,7 +19,7 @@
   <%- include('../partials/flash') %>
   <section class="board-hero board-hero--all">
     <div>
-      <p class="page-head__eyebrow">Belongings vault</p>
+      <p class="page-head__eyebrow">Tagged items</p>
       <h1>Tag My Item</h1>
       <p>Protect your campus essentials with a unique Digital QR Code Sticker. If your item is ever found, anyone can scan it to message you safely without seeing your personal details.</p>
     </div>
@@ -96,7 +96,7 @@
           <% if (_errors.photo) { %><p class="field-error" id="err-photo"><%= _errors.photo %></p><% } %>
           <p class="field-hint" id="hint-photo">JPG, PNG, GIF or WebP up to 5 MB.</p>
           <div class="photo-preview" data-photo-preview hidden>
-            <img alt="Preview of belonging photo" data-photo-img>
+            <img alt="Preview of item photo" data-photo-img>
             <p class="field-hint" data-photo-msg hidden>We couldn't load that image. Choose a different file.</p>
           </div>
         </div>

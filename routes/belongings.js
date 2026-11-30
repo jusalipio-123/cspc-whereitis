@@ -1,7 +1,7 @@
 // routes/belongings.js
 // CSPC WhereITis — Lost & Found Management System
 // -----------------------------------------------------------------------
-// Belongings Vault & "Tag My Item" flow.
+// Tagged Items & "Tag My Item" flow.
 // Signed-in users register personal items, generate/reopen Digital QR Code
 // Stickers, view finder scan alerts, edit/mark lost, or start a Lost report.
 // -----------------------------------------------------------------------
@@ -69,7 +69,7 @@ function validateBelongingFields(body, categories) {
   };
 }
 
-// GET /belongings — Personal Belongings Vault
+// GET /belongings — Personal Tagged Items
 router.get('/', requireIdentity, async (req, res, next) => {
   try {
     const [belongings, reports] = await Promise.all([
@@ -94,7 +94,7 @@ router.get('/', requireIdentity, async (req, res, next) => {
     }
 
     res.render('belongings/index', {
-      title: 'Belongings Vault',
+      title: 'Tagged Items',
       belongings,
       unclaimedReports,
       autoSticker,
@@ -206,7 +206,7 @@ router.get('/:code/edit', requireIdentity, async (req, res, next) => {
 
     const categories = await categoryModel.list();
     res.render('belongings/edit', {
-      title: 'Edit Belonging - ' + belonging.tag_code,
+      title: 'Edit Tagged Item - ' + belonging.tag_code,
       belonging,
       categories,
       values: {
@@ -248,7 +248,7 @@ router.post('/:code/edit', requireIdentity, upload.parsePhoto, async (req, res, 
 
     if (!ok) {
       return res.status(422).render('belongings/edit', {
-        title: 'Edit Belonging - ' + belonging.tag_code,
+        title: 'Edit Tagged Item - ' + belonging.tag_code,
         belonging,
         categories,
         values,
@@ -275,7 +275,7 @@ router.post('/:code/edit', requireIdentity, upload.parsePhoto, async (req, res, 
     return res.redirect(
       303,
       '/belongings/' + encodeURIComponent(belonging.tag_code) +
-        '?flash=ok:' + encodeURIComponent('Belonging details updated.')
+        '?flash=ok:' + encodeURIComponent('Tagged item details updated.')
     );
   } catch (err) {
     next(err);
@@ -326,7 +326,7 @@ router.post('/:code/delete', requireIdentity, async (req, res, next) => {
 
     return res.redirect(
       303,
-      '/belongings?flash=ok:' + encodeURIComponent('Belonging removed from your vault.')
+      '/belongings?flash=ok:' + encodeURIComponent('Tagged item removed from your list.')
     );
   } catch (err) {
     next(err);

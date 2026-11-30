@@ -10,7 +10,7 @@
   <section class="board-hero board-hero--all">
     <div>
       <p class="page-head__eyebrow"><%= belonging.tag_code %></p>
-      <h1>Edit Belonging</h1>
+      <h1>Edit Tagged Item</h1>
       <p>Update details for your tagged item. Your QR code sticker stays the same, so you never have to reprint unless you want a fresh copy.</p>
     </div>
   </section>
@@ -71,7 +71,7 @@
           <input id="photo" name="photo" class="input" type="file" accept="image/jpeg,image/png,image/gif,image/webp" data-photo-file>
           <% if (_errors.photo) { %><p class="field-error"><%= _errors.photo %></p><% } %>
           <div class="photo-preview" data-photo-preview hidden>
-            <img alt="Preview of belonging photo" data-photo-img>
+            <img alt="Preview of item photo" data-photo-img>
             <p class="field-hint" data-photo-msg hidden>We couldn't load that image. Choose a different file.</p>
           </div>
         </div>

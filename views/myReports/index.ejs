@@ -102,7 +102,7 @@
   </header>
 
   <ul class="my-stats" aria-label="Summary">
-    <li><a href="#my-belongings-h"><strong><%= _belongings.length %></strong><span>Belongings vault</span></a></li>
+    <li><a href="#my-belongings-h"><strong><%= _belongings.length %></strong><span>Tagged items</span></a></li>
     <li><a href="#my-reports-h"><strong><%= reports.length %></strong><span>My reports</span></a></li>
     <li><a href="#incoming-h"><strong><%= incomingClaims.length %></strong><span>Claims on my items<% if (_pendingIncoming) { %> <em><%= _pendingIncoming %> to review</em><% } %></span></a></li>
     <li><a href="#my-claims-h"><strong><%= claims.length %></strong><span>My claims</span></a></li>
@@ -111,7 +111,7 @@
 
   <section class="my-section" aria-labelledby="my-belongings-h">
     <div class="my-section__head my-section__head--tools">
-      <h2 id="my-belongings-h">Belongings vault &amp; QR stickers <span class="my-count"><%= _belongings.length %></span></h2>
+      <h2 id="my-belongings-h">Tagged items &amp; QR stickers <span class="my-count"><%= _belongings.length %></span></h2>
       <div class="vault-actions" role="group" aria-label="Vault actions">
         <button class="btn btn--ghost btn--sm my-action" type="button" data-open-qr-scanner>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M4 12h16"/></svg>
