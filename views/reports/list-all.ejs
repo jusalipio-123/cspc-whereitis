@@ -1,51 +1,51 @@
 <!-- All reports — REGISTRY / DASHBOARD: totals, sortable table -->
-<section class="board-hero board-hero--all">
+<section class="board-hero board-hero--all board-hero--filters">
   <div>
     <p class="page-head__eyebrow">Registry</p>
     <h1>All Reports</h1>
     <p>The complete record of every lost and found report, including closed ones. Looking for something specific? Use the <a href="/reports?kind=lost">Lost board</a> or the <a href="/reports?kind=found">Found claim centre</a>.</p>
   </div>
-</section>
 
-<form class="toolbar" method="get" action="/reports">
-  <div class="toolbar__field toolbar__field--grow">
-    <label for="f-q">Search</label>
-    <input id="f-q" type="search" name="q" class="input" placeholder="Title, description or reference no." value="<%= filters.q || '' %>">
-  </div>
-  <div class="toolbar__field">
-    <label for="f-cat">Category</label>
-    <select id="f-cat" name="category" class="select"><option value="">Any</option>
-      <% categories.forEach(function (c) { %><option value="<%= c.slug %>" <%= filters.category === c.slug ? 'selected' : '' %>><%= c.name %></option><% }); %>
-    </select>
-  </div>
-  <div class="toolbar__field">
-    <label for="f-loc">Location</label>
-    <select id="f-loc" name="location" class="select"><option value="">Any</option>
-      <% locations.forEach(function (l) { %><option value="<%= l.id %>" <%= String(filters.location) === String(l.id) ? 'selected' : '' %>><%= l.name %></option><% }); %>
-    </select>
-  </div>
-  <div class="toolbar__field">
-    <label for="f-from">From</label>
-    <input id="f-from" type="date" name="from" class="input" value="<%= filters.from || '' %>">
-  </div>
-  <div class="toolbar__field">
-    <label for="f-to">To</label>
-    <input id="f-to" type="date" name="to" class="input" value="<%= filters.to || '' %>">
-  </div>
-  <div class="toolbar__field">
-    <label for="f-sort">Sort by</label>
-    <select id="f-sort" name="sort" class="select">
-      <option value="newest" <%= sort === 'newest' ? 'selected' : '' %>>Recently reported</option>
-      <option value="recent" <%= sort === 'recent' ? 'selected' : '' %>>Newest incident</option>
-      <option value="oldest" <%= sort === 'oldest' ? 'selected' : '' %>>Oldest incident</option>
-      <option value="title"  <%= sort === 'title'  ? 'selected' : '' %>>Title A–Z</option>
-    </select>
-  </div>
-  <div class="toolbar__actions">
-    <button class="btn btn--primary" type="submit">Apply</button>
-    <a class="btn btn--ghost" href="/reports">Reset</a>
-  </div>
-</form>
+  <form class="hero-filters" method="get" action="/reports" aria-label="Filter reports">
+    <div class="hero-filters__f">
+      <label for="f-q">Search</label>
+      <input id="f-q" type="search" name="q" class="input" placeholder="Title, description or ref no." value="<%= filters.q || '' %>">
+    </div>
+    <div class="hero-filters__f">
+      <label for="f-cat">Category</label>
+      <select id="f-cat" name="category" class="select"><option value="">Any</option>
+        <% categories.forEach(function (c) { %><option value="<%= c.slug %>" <%= filters.category === c.slug ? 'selected' : '' %>><%= c.name %></option><% }); %>
+      </select>
+    </div>
+    <div class="hero-filters__f">
+      <label for="f-loc">Location</label>
+      <select id="f-loc" name="location" class="select"><option value="">Any</option>
+        <% locations.forEach(function (l) { %><option value="<%= l.id %>" <%= String(filters.location) === String(l.id) ? 'selected' : '' %>><%= l.name %></option><% }); %>
+      </select>
+    </div>
+    <div class="hero-filters__f hero-filters__f--s3">
+      <label for="f-from">From</label>
+      <input id="f-from" type="date" name="from" class="input" value="<%= filters.from || '' %>">
+    </div>
+    <div class="hero-filters__f hero-filters__f--s3">
+      <label for="f-to">To</label>
+      <input id="f-to" type="date" name="to" class="input" value="<%= filters.to || '' %>">
+    </div>
+    <div class="hero-filters__f hero-filters__f--s3">
+      <label for="f-sort">Sort by</label>
+      <select id="f-sort" name="sort" class="select">
+        <option value="newest" <%= sort === 'newest' ? 'selected' : '' %>>Recently reported</option>
+        <option value="recent" <%= sort === 'recent' ? 'selected' : '' %>>Newest incident</option>
+        <option value="oldest" <%= sort === 'oldest' ? 'selected' : '' %>>Oldest incident</option>
+        <option value="title"  <%= sort === 'title'  ? 'selected' : '' %>>Title A–Z</option>
+      </select>
+    </div>
+    <div class="hero-filters__actions">
+      <button class="btn btn--primary" type="submit">Apply</button>
+      <a class="btn btn--ghost" href="/reports">Reset</a>
+    </div>
+  </form>
+</section>
 
 <p class="result-count"><strong><%= total %></strong> report<%= total === 1 ? '' : 's' %> · page <%= page %> of <%= totalPages %></p>
 
