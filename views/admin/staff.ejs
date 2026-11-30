@@ -6,7 +6,7 @@
   <p class="muted">Verify guest QR item handoffs, review claims on guest reports, and track found items held longer than 60 days.</p>
 
   <section aria-labelledby="qr-handoffs-h">
-    <h2 id="qr-handoffs-h">Guest QR handoffs awaiting receipt</h2>
+    <h2 id="qr-handoffs-h">Guest QR handoffs awaiting receipt <span class="muted">(<%= pendingGuestQrAlerts.length %> pending)</span></h2>
     <p class="muted">Confirm only after physically receiving the tagged item and checking its matching QR code or a paper receipt. The owner is notified privately after confirmation.</p>
     <% if (!pendingGuestQrAlerts.length) { %>
       <p>No guest QR handoffs are waiting for receipt.</p>
@@ -46,6 +46,9 @@
                     <label class="sr-only" for="qr-proof-ref-<%= a.id %>">QR tag code or paper receipt number</label>
                     <input id="qr-proof-ref-<%= a.id %>" name="proof_reference" class="input" type="text" maxlength="120" required
                            placeholder="QR tag code or receipt number" style="margin-top:.4rem">
+                    <button type="button" class="btn btn--ghost btn--sm" data-open-qr-scanner
+                            data-qr-scanner-target="qr-proof-ref-<%= a.id %>"
+                            data-qr-proof-type-target="qr-proof-type-<%= a.id %>" style="margin-top:.4rem">Scan QR</button>
                     <button type="submit" class="btn btn--primary" style="margin-top:.4rem">Confirm handoff</button>
                   </form>
                 </td>

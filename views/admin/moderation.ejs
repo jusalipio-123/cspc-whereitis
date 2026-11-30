@@ -81,6 +81,9 @@
                   <label for="proof-ref-<%= r.id %>">QR/reference code or paper receipt number</label>
                   <input id="proof-ref-<%= r.id %>" name="proof_reference" class="input" type="text" maxlength="120" required
                          placeholder="Enter code or receipt number">
+                  <button type="button" class="btn btn--ghost btn--sm" data-open-qr-scanner
+                          data-qr-scanner-target="proof-ref-<%= r.id %>"
+                          data-qr-proof-type-target="proof-type-<%= r.id %>">Scan QR</button>
                   <button class="btn btn--ghost btn--sm" type="submit">Confirm physical receipt</button>
                 </form>
                 <p class="field-hint">Only confirm after physically checking that the item was handed in.</p>
@@ -158,6 +161,9 @@
                       <label class="visually-hidden" for="proof-ref-<%= r.id %>">QR/reference code or paper receipt number for <%= r.reference_no %></label>
                       <input id="proof-ref-<%= r.id %>" name="proof_reference" class="input" type="text" maxlength="120" required
                              placeholder="QR/reference code or receipt number">
+                      <button type="button" class="btn btn--ghost btn--sm" data-open-qr-scanner
+                              data-qr-scanner-target="proof-ref-<%= r.id %>"
+                              data-qr-proof-type-target="proof-type-<%= r.id %>">Scan QR</button>
                       <button class="btn btn--ghost btn--sm" type="submit">Confirm receipt</button>
                     </form>
                   <% } else { %>

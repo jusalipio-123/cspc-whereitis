@@ -137,6 +137,9 @@
 
   /* ===== QR CODE SCANNER (MODAL + DEDICATED PAGE) ===== */
   var activeScanners = [];
+  var modalScannerRoot = null;
+  var activeScanTarget = null;
+  var activeScanProofTypeTarget = null;
 
   function initScanner(root) {
     if (!root || root.dataset.qrInit === '1') return null;
@@ -157,6 +160,7 @@
     var canvas = document.createElement('canvas');
     var ctx = canvas.getContext('2d', { willReadFrequently: true });
     var detector = null;
+    var decodedHandled = false;
     if (typeof window.BarcodeDetector === 'function') {
       try {
         detector = new window.BarcodeDetector({ formats: ['qr_code'] });
@@ -179,12 +183,28 @@
     }
 
     function handleDecoded(rawText) {
+      if (decodedHandled) return true;
       var code = extractCode(rawText);
       if (!code) {
         setStatus('Scanned QR code is not a CSPC WhereITis sticker.', true);
         return false;
       }
       stopCamera(true);
+      decodedHandled = true;
+      if (root === modalScannerRoot && activeScanTarget) {
+        var target = activeScanTarget;
+        var proofTypeTarget = activeScanProofTypeTarget;
+        target.value = code;
+        target.dispatchEvent(new Event('input', { bubbles: true }));
+        target.dispatchEvent(new Event('change', { bubbles: true }));
+        if (proofTypeTarget) {
+          proofTypeTarget.value = 'qr_code';
+          proofTypeTarget.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        closeScannerModal();
+        target.focus();
+        return true;
+      }
       setStatus('Sticker found (' + code + '). Opening...', false);
       window.location.href = '/qr/' + encodeURIComponent(code);
       return true;
@@ -275,6 +295,7 @@
 
     function startCamera() {
       if (starting || stream) return;
+      decodedHandled = false;
       if (!window.isSecureContext) {
         setStatus('The camera only works on a secure (https://) connection. Open the site with https, or upload a QR photo / type the code below.', true);
         return;
@@ -342,6 +363,7 @@
       fileInput.addEventListener('change', function () {
         var file = fileInput.files && fileInput.files[0];
         if (!file) return;
+        decodedHandled = false;
         setStatus('Reading QR code from image...', false);
         loadJsQR().then(function (jsQR) {
           var url = URL.createObjectURL(file);
@@ -388,7 +410,8 @@
           manualInput.focus();
           return;
         }
-        window.location.href = '/qr/' + encodeURIComponent(code);
+        decodedHandled = false;
+        handleDecoded(code);
       });
     }
 
@@ -399,14 +422,16 @@
 
   var modalScannerController = null;
   if (scannerModal) {
-    var modalScannerRoot = scannerModal.querySelector('[data-qr-scanner-root]');
+    modalScannerRoot = scannerModal.querySelector('[data-qr-scanner-root]');
     modalScannerController = initScanner(modalScannerRoot);
     scannerModal.querySelectorAll('[data-scanner-close]').forEach(function (el) {
       el.addEventListener('click', closeScannerModal);
     });
   }
 
-  function openScannerModal() {
+  function openScannerModal(target, proofTypeTarget) {
+    activeScanTarget = target || null;
+    activeScanProofTypeTarget = proofTypeTarget || null;
     if (!scannerModal) {
       window.location.href = '/qr/scan';
       return;
@@ -422,6 +447,8 @@
     if (!scannerModal || scannerModal.hidden) return;
     if (modalScannerController) modalScannerController.stopCamera();
     scannerModal.hidden = true;
+    activeScanTarget = null;
+    activeScanProofTypeTarget = null;
     if (!stickerModal || stickerModal.hidden) document.body.style.overflow = '';
   }
 
@@ -430,13 +457,18 @@
     if (!openBtn) return;
     if (!scannerModal) return;
     e.preventDefault();
+    var targetId = openBtn.getAttribute('data-qr-scanner-target');
+    var proofTypeTargetId = openBtn.getAttribute('data-qr-proof-type-target');
+    var target = targetId ? document.getElementById(targetId) : null;
+    var proofTypeTarget = proofTypeTargetId ? document.getElementById(proofTypeTargetId) : null;
+    if ((targetId && !target) || (proofTypeTargetId && !proofTypeTarget)) return;
     // Close bottom dock sheet if open
     var sheet = document.querySelector('[data-dock-sheet]');
     if (sheet && sheet.classList.contains('is-open')) {
       var closeSheetBtn = sheet.querySelector('[data-dock-sheet-close]');
       if (closeSheetBtn) closeSheetBtn.click();
     }
-    openScannerModal();
+    openScannerModal(target, proofTypeTarget);
   });
 
   // Init dedicated /qr/scan page if present

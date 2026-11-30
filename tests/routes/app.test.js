@@ -3,6 +3,7 @@ const request = require('supertest');
 const app = require('../../app');
 const { pool } = require('../../db');
 const hmac = require('../../lib/hmac');
+const notificationModel = require('../../models/notificationModel');
 
 afterAll(async () => { await pool.end(); });
 
@@ -103,6 +104,32 @@ describe('authenticated routes', () => {
     const res = await agent.get('/my-reports');
     expect(res.status).toBe(200);
     expect(res.text).toContain('My Reports');
+  });
+
+  it('hides read notifications from the inbox while retaining their read state', async () => {
+    const [[user]] = await pool.execute(
+      'SELECT id FROM users WHERE email = ? LIMIT 1',
+      ['student.test@cspc.edu.ph']
+    );
+    const body = 'Inbox read-state test ' + Math.random().toString(36).slice(2);
+    const [result] = await pool.execute(
+      `INSERT INTO notifications (user_id, type, body, link)
+       VALUES (?, 'status_changed', ?, '/my-reports')`,
+      [user.id, body]
+    );
+
+    try {
+      expect((await notificationModel.listByUser(user.id)).some((n) => n.id === result.insertId)).toBe(true);
+      await notificationModel.markRead(result.insertId, user.id);
+      expect((await notificationModel.listByUser(user.id)).some((n) => n.id === result.insertId)).toBe(false);
+      const [[stored]] = await pool.execute(
+        'SELECT is_read FROM notifications WHERE id = ? AND user_id = ?',
+        [result.insertId, user.id]
+      );
+      expect(stored.is_read).toBe(1);
+    } finally {
+      await pool.execute('DELETE FROM notifications WHERE id = ?', [result.insertId]);
+    }
   });
 
   it('next=/admin cannot escalate a student into the admin area', async () => {
