@@ -515,10 +515,14 @@ router.post('/categories', requireAdmin, async (req, res, next) => {
 router.get('/locations', requireAdmin, async (req, res, next) => {
   try {
     const [locations, usage] = await Promise.all([locationModel.list(), locationModel.usage()]);
+    // After "Add location" we come back here with ?new=<id> so the page can offer the next step: pin it on the map.
+    const newId = Number.parseInt(req.query.new, 10);
+    const newLocation = Number.isInteger(newId) ? locations.find((l) => l.id === newId && !l.is_other) || null : null;
     res.render('admin/locations', {
       title: 'Manage locations',
       locations,
       usage,
+      newLocation,
       values: {},
       errors: {},
     });
@@ -555,8 +559,9 @@ router.post('/locations', requireAdmin, async (req, res, next) => {
       });
     }
 
+    let created = null;
     try {
-      await locationModel.create({
+      created = await locationModel.create({
         name: nameResult.value,
         zone: zoneResult.value || null,
         is_public: isPublic,
@@ -575,7 +580,26 @@ router.post('/locations', requireAdmin, async (req, res, next) => {
       throw err;
     }
 
-    res.redirect(303, '/admin/locations?flash=ok:Location%20added');
+    res.redirect(303, '/admin/locations?flash=ok:Location%20added' + (created && created.id ? '&new=' + created.id : ''));
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /admin/locations/:id/visibility   (is_public = 1 | 0)
+router.post('/locations/:id/visibility', requireAdmin, async (req, res, next) => {
+  try {
+    const id = Number.parseInt(req.params.id, 10);
+    const makePublic = req.body.is_public === '1' || req.body.is_public === 'true';
+    const loc = Number.isInteger(id) ? await locationModel.findById(id) : null;
+    if (!loc || loc.is_other) {
+      return res.redirect(303, '/admin/locations?flash=err:' + encodeURIComponent('That location cannot be changed.'));
+    }
+    await locationModel.setVisibility(id, makePublic);
+    const msg = makePublic
+      ? loc.name + ' is now public.' + (loc.lat === null || loc.lat === undefined ? ' Place it on the campus map to show it on Nexus.' : '')
+      : loc.name + ' is now staff-only.';
+    res.redirect(303, '/admin/locations?flash=ok:' + encodeURIComponent(msg));
   } catch (err) {
     next(err);
   }
