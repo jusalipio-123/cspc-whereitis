@@ -8,6 +8,7 @@
 const express = require('express');
 const router = express.Router();
 const adminModel = require('../models/adminModel');
+const upload = require('../middleware/upload');
 const reportModel = require('../models/reportModel');
 const { requireAdmin } = require('../middleware/roles');
 
@@ -147,6 +148,28 @@ router.post('/users/:id/role', requireAdmin, async (req, res, next) => {
     const ok = await adminModel.setUserRole(id, role);
     if (ok) console.log(`[admin] ${req.viewer.email} set user ${id} role to ${role}`);
     res.redirect(303, backWith(back, ok ? 'ok' : 'err', ok ? 'Role updated.' : 'Could not change that account (admin accounts are protected).'));
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/users/:id/delete', requireAdmin, async (req, res, next) => {
+  try {
+    const back = safeBack(req.body.return_to, '/admin/users');
+    const id = Number(req.params.id);
+    if (id === req.viewer.id) return res.redirect(303, backWith(back, 'err', 'You cannot delete your own account.'));
+    const out = await adminModel.deleteUser(id);
+    if (!out.ok) {
+      const msg = {
+        missing: 'That account no longer exists.',
+        protected: 'Admin accounts are protected and cannot be deleted.',
+        in_use: 'This account has handled other people\u2019s reports, so it cannot be deleted. Change its role to Student instead.',
+      }[out.reason] || 'Could not delete that account.';
+      return res.redirect(303, backWith(back, 'err', msg));
+    }
+    console.log(`[admin] ${req.viewer.email} deleted user ${id}`);
+    for (const f of out.files) { try { await upload.removePhoto(f); } catch (e) { /* file already gone */ } }
+    res.redirect(303, backWith(back, 'ok', 'Account deleted.'));
   } catch (err) {
     next(err);
   }

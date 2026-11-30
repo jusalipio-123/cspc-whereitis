@@ -78,6 +78,10 @@
                     </select>
                     <button class="btn btn--ghost btn--sm" type="submit">Save</button>
                   </form>
+                  <form method="post" action="/admin/users/<%= u.id %>/delete" class="adm-inline" data-confirm="Permanently delete <%= u.full_name %>'s account? Their <%= u.report_count %> report<%= Number(u.report_count) === 1 ? '' : 's' %>, claims, comments and messages will be deleted too. This cannot be undone.">
+                    <input type="hidden" name="return_to" value="<%= _here %>">
+                    <button class="btn btn--ghost btn--sm adm-del" type="submit">Delete</button>
+                  </form>
                 <% } %>
               </td>
             </tr>

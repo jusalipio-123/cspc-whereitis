@@ -471,3 +471,6 @@
 .adm-active__av::after { z-index: 1; }
 .adm-person { display: flex; align-items: center; gap: .6rem; min-width: 0; }
 .adm-person > span:last-child { min-width: 0; line-height: 1.3; }
+
+.adm-split .adm-col-actions form + form { margin-left: .5rem; }
+.adm-split .adm-col-actions { width: auto; }
