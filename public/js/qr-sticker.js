@@ -184,13 +184,16 @@
         setStatus('Scanned QR code is not a CSPC WhereITis sticker.', true);
         return false;
       }
-      stopCamera();
+      stopCamera(true);
       setStatus('Sticker found (' + code + '). Opening...', false);
       window.location.href = '/qr/' + encodeURIComponent(code);
       return true;
     }
 
-    function stopCamera() {
+    function stopCamera(keepStatus) {
+      startId++;
+      starting = false;
+      if (startBtn) startBtn.disabled = false;
       if (rafId) {
         cancelAnimationFrame(rafId);
         rafId = 0;
@@ -234,32 +237,98 @@
       rafId = requestAnimationFrame(tick);
     }
 
+    var startId = 0;      // bumps on every start/stop so stale async results are ignored
+    var starting = false;
+
+    var IN_APP_RE = /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|MicroMessenger|Snapchat|TikTok|; wv\)/i;
+
+    function cameraErrorMessage(err) {
+      var name = (err && err.name) || '';
+      if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') {
+        var hint = IN_APP_RE.test(navigator.userAgent || '')
+          ? ' This looks like an in-app browser (Facebook, Messenger, etc.) which blocks the camera: open this page in Chrome or Safari instead.'
+          : ' Tap the lock / camera icon next to the address bar, set Camera to Allow, then tap Start Camera again (iPhone: Settings > Safari > Camera).';
+        return 'Camera access is blocked.' + hint + ' You can also upload a QR photo or type the code below.';
+      }
+      if (name === 'NotFoundError' || name === 'DevicesNotFoundError' || name === 'OverconstrainedError') {
+        return 'No camera was found on this device. Upload a QR photo or type the code below.';
+      }
+      if (name === 'NotReadableError' || name === 'TrackStartError' || name === 'AbortError') {
+        return 'The camera is being used by another app or tab. Close it and try again.';
+      }
+      return 'Could not start the camera' + (name ? ' (' + name + ')' : '') + '. Upload a QR photo or type the code below.';
+    }
+
+    // Ask for the rear camera first; if the device rejects those constraints,
+    // fall back to any camera. A permission denial is NOT retried.
+    function requestStream() {
+      var gum = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+      return gum({
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false,
+      }).catch(function (err) {
+        var name = (err && err.name) || '';
+        if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') throw err;
+        return gum({ video: true, audio: false });
+      });
+    }
+
     function startCamera() {
+      if (starting || stream) return;
+      if (!window.isSecureContext) {
+        setStatus('The camera only works on a secure (https://) connection. Open the site with https, or upload a QR photo / type the code below.', true);
+        return;
+      }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         setStatus('Camera access is not available in this browser. Upload a QR photo or type the code below.', true);
         return;
       }
-      setStatus('Starting camera...', false);
-      Promise.all([
-        navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' } },
-          audio: false,
-        }),
-        loadJsQR().catch(function () { return null; }),
-      ]).then(function (results) {
-        stream = results[0];
-        if (!video) return;
-        video.srcObject = stream;
+      if (!video) return;
+
+      var myId = ++startId;
+      starting = true;
+      if (startBtn) startBtn.disabled = true;
+      setStatus('Requesting camera... tap Allow when your browser asks.', false);
+
+      // iOS Safari needs these as real attributes/properties, not just markup.
+      video.muted = true;
+      video.setAttribute('muted', '');
+      video.setAttribute('playsinline', '');
+      video.setAttribute('webkit-playsinline', '');
+
+      // getUserMedia must be called straight from the tap (no awaiting anything
+      // first), otherwise mobile browsers can drop the permission prompt.
+      requestStream().then(function (s) {
+        if (myId !== startId) { // user closed/stopped while the prompt was open
+          s.getTracks().forEach(function (t) { t.stop(); });
+          return;
+        }
+        stream = s;
+        video.srcObject = s;
         video.hidden = false;
         if (placeholder) placeholder.hidden = true;
         if (startBtn) startBtn.hidden = true;
         if (stopBtn) stopBtn.hidden = false;
         setStatus('Point your camera at the QR sticker.', false);
-        var playPromise = video.play();
-        if (playPromise && typeof playPromise.catch === 'function') playPromise.catch(function () {});
+
+        var p = video.play();
+        if (p && typeof p.catch === 'function') p.catch(function () {});
+
+        // Load the JS decoder in the background; BarcodeDetector (if present) works meanwhile.
+        loadJsQR().catch(function () {
+          if (!detector && myId === startId) {
+            setStatus('The QR decoder could not load. Upload a QR photo or type the code below.', true);
+          }
+        });
         rafId = requestAnimationFrame(tick);
-      }).catch(function () {
-        setStatus('Camera permission was declined or unavailable. You can still upload a QR photo or enter the code below.', true);
+      }).catch(function (err) {
+        if (myId !== startId) return;
+        if (window.console && console.warn) console.warn('[qr] camera error', err);
+        stopCamera(true);
+        setStatus(cameraErrorMessage(err), true);
+      }).then(function () {
+        if (myId === startId) starting = false;
+        if (startBtn) startBtn.disabled = false;
       });
     }
 

@@ -44,12 +44,14 @@
     </div>
     <div class="qr-modal__actions">
       <button class="btn btn--ghost" type="button" data-sticker-close>Close</button>
-      <button class="btn btn--ghost" type="button" data-sticker-open-scan>
+      <% if (typeof identity !== 'undefined' && identity) { %>
+<button class="btn btn--ghost" type="button" data-sticker-open-scan>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect x="7" y="7" width="4" height="4" rx=".5"/><rect x="13" y="7" width="4" height="4" rx=".5"/><rect x="7" y="13" width="4" height="4" rx=".5"/><path d="M14 14h3v3h-3z"/>
         </svg>
         Scan QR Code
       </button>
+<% } %>
       <button class="btn btn--primary" type="button" data-sticker-print>
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>
@@ -57,12 +59,15 @@
         Print Sticker
       </button>
     </div>
+    <% if (typeof identity !== 'undefined' && identity) { %>
     <p class="qr-modal__tip">
       Tip: this button is just for testing. A finder can skip it entirely and scan the sticker with their phone's own Camera app
     </p>
-    <a class="qr-modal__sheet-link" data-sticker-print-link href="/qr/scan">Open printable sticker sheet &rarr;</a>
+    <% } %>
+    <a class="qr-modal__sheet-link" data-sticker-print-link href="#">Open printable sticker sheet &rarr;</a>
   </div>
 </div>
+<% if (typeof identity !== 'undefined' && identity) { %>
 <div class="qr-modal" data-qr-scanner-modal role="dialog" aria-modal="true" aria-labelledby="qr-scanner-modal-title" hidden>
   <div class="qr-modal__backdrop" data-scanner-close></div>
   <div class="qr-modal__dialog">
@@ -101,3 +106,4 @@
     </div>
   </div>
 </div>
+<% } %>

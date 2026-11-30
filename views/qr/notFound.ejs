@@ -13,7 +13,9 @@
       <% } %>
     </p>
     <div style="display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center;margin-top:1rem">
+      <% if (typeof identity !== 'undefined' && identity) { %>
       <a href="/qr/scan" class="btn btn--primary">Try Scanner Again</a>
+      <% } %>
       <a href="/reports" class="btn btn--ghost">Browse Reports</a>
     </div>
   </div>

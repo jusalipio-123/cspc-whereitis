@@ -591,6 +591,9 @@
   object-fit: cover;
   display: block;
 }
+.qr-scanner-video[hidden],
+.qr-scanner-placeholder[hidden] { display: none !important; }
+.qr-scanner-video { transform: none; background: #0b1322; }
 .qr-scanner-placeholder {
   padding: 1.5rem;
   text-align: center;
