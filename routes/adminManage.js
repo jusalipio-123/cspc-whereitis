@@ -125,8 +125,11 @@ router.get('/users', requireAdmin, async (req, res, next) => {
     const q = text(req.query.q, 80);
     const role = USER_ROLES.includes(req.query.role) ? req.query.role : '';
     const page = Math.max(Number(req.query.page) || 1, 1);
-    const result = await adminModel.listUsers({ q, role, page, perPage: 25 });
-    res.render('admin/users', { title: 'Manage users', q, role, result, meId: req.viewer.id });
+    const [result, active] = await Promise.all([
+      adminModel.listUsers({ q, role, page, perPage: 25 }),
+      adminModel.activeUsers(),
+    ]);
+    res.render('admin/users', { title: 'Manage users', q, role, result, active, activeMinutes: adminModel.ACTIVE_MINUTES, meId: req.viewer.id });
   } catch (err) {
     next(err);
   }

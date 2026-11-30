@@ -424,3 +424,12 @@
   .bn-card { transition: none; transform: none !important; }
   .bn-go { transition: none; }
 }
+
+/* ---------- Users page: who is active right now ---------- */
+.bn-active { margin-bottom: var(--s-4); }
+.adm-live { display: inline-block; width: 10px; height: 10px; margin-right: .5rem; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 50%, transparent); animation: adm-live 2s ease-out infinite; }
+@keyframes adm-live { to { box-shadow: 0 0 0 9px transparent; } }
+.adm-activelist { list-style: none; margin: .5rem 0 0; padding: 0; max-height: 18rem; overflow: auto; }
+.adm-activelist li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .75rem; align-items: center; padding: .5rem 0; border-top: 1px solid var(--border); }
+@media (max-width: 560px) { .adm-activelist li { grid-template-columns: minmax(0, 1fr) auto; } .adm-activelist li > :last-child { grid-column: 1 / -1; } }
+@media (prefers-reduced-motion: reduce) { .adm-live { animation: none; } }
