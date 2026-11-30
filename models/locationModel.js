@@ -180,6 +180,15 @@ async function update(id, data) {
   return result.affectedRows > 0;
 }
 
+// setVisibility: show / hide a location on public forms, the Nexus radar and the Nexus map.
+async function setVisibility(id, isPublic) {
+  const [result] = await pool.execute(
+    'UPDATE locations SET is_public = ? WHERE id = ? AND is_other = 0',
+    [isPublic ? 1 : 0, id]
+  );
+  return result.affectedRows > 0;
+}
+
 // usage: how many reports and rooms each location has, so the admin list can say what is safe to delete.
 async function usage() {
   const [reports] = await pool.execute('SELECT location_id AS id, COUNT(*) AS n FROM reports GROUP BY location_id');
@@ -216,5 +225,5 @@ async function remove(id) {
 module.exports = {
   list, listPublic, usage, remove, findBySlug, findById, create,
   setPlacement, clearPlacement, setParent, mapPlaces, parseOutline,
-  listForMap, update,
+  listForMap, update, setVisibility,
 };
