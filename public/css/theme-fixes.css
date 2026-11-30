@@ -29,10 +29,16 @@
 .leaflet-container a.leaflet-popup-close-button { color: var(--muted); }
 .nxmap-pop .nxmap-pop__quiet { color: var(--muted); }
 
-/* ---------- 4. Admin > Manage locations ---------- */
+/* ---------- 4. Admin settings ---------- */
 .adm-pagehead { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: flex-start; justify-content: space-between; margin-bottom: var(--s-3); }
 .adm-pagehead h1 { margin-bottom: .25rem; }
 .adm-pagehead p { margin: 0; max-width: 62ch; }
+.adm-eyebrow { margin: 0 0 .25rem !important; color: var(--brand); font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.adm-category-total { display: flex; align-items: baseline; gap: .45rem; padding: .55rem .85rem; color: var(--muted); background: var(--card); border: 1px solid var(--border); border-radius: 999px; font-size: .86rem; }
+.adm-category-total strong { color: var(--ink); font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.adm-section-head { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin: 0 0 var(--s-2); }
+.adm-section-head h2 { margin: 0; font-size: 1.15rem; }
+.adm-section-head p { margin: .15rem 0 0; font-size: .88rem; }
 
 .adm-callout {
   display: flex; flex-wrap: wrap; gap: .5rem .9rem; align-items: center; margin: 0 0 var(--s-3); padding: .8rem 1rem;
@@ -54,6 +60,29 @@
   .adm-add__form { grid-template-columns: minmax(0, 1fr); }
   .adm-add__public { padding-bottom: 0; }
 }
+.adm-category-add { margin-top: 0; }
+.adm-category-form { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.3fr) minmax(0, 1fr) 8rem auto; }
+.adm-category-actions { display: flex; align-items: end; padding-bottom: .05rem; }
+.adm-category-list { margin-top: var(--s-4); }
+.adm-category-wrap { margin-bottom: var(--s-4); }
+.adm-category-table { min-width: 620px; }
+.adm-category-table th,
+.adm-category-table td { padding: .85rem 1rem; }
+.adm-category-table thead th { border-bottom-color: var(--border); }
+.adm-category-table tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--brand-050) 35%, var(--card)); }
+.adm-category-table tbody tr:hover td { background: var(--brand-050); }
+.adm-category-name { font-weight: 700; }
+.adm-code { display: inline-block; padding: .2rem .45rem; color: var(--ink); background: var(--brand-050); border: 1px solid var(--border); border-radius: 5px; font-size: .83em; overflow-wrap: anywhere; }
+.adm-order { display: inline-grid; min-width: 2rem; min-height: 2rem; place-items: center; color: var(--muted); background: var(--card); border: 1px solid var(--border); border-radius: 7px; font-size: .84rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.adm-category-empty { padding: 2rem !important; text-align: center !important; }
+@media (max-width: 900px) {
+  .adm-category-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .adm-category-actions { grid-column: 1 / -1; }
+}
+@media (max-width: 520px) {
+  .adm-category-form { grid-template-columns: minmax(0, 1fr); }
+  .adm-category-actions { grid-column: auto; }
+}
 
 /* Search + filter chips */
 .adm-loc-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin: 0 0 var(--s-3); }
@@ -70,18 +99,22 @@
 .adm-chips button[aria-pressed="true"] span { color: inherit; }
 .adm-loc-count { margin: 0; font-size: .85rem; }
 
-/* The list scrolls inside its own box and keeps its header, so the page itself stays short. */
+/* Keep the long list and its header together without squeezing the row controls. */
 .adm-loc-wrap { max-height: min(68vh, 640px); overflow: auto; }
-.adm-loc-table { min-width: 760px; }
+.adm-loc-table { min-width: 1020px; table-layout: fixed; }
+.adm-loc-col-name { width: 20%; }
+.adm-loc-col-zone { width: 12%; }
+.adm-loc-col-visibility { width: 14%; }
+.adm-loc-col-map { width: 17%; }
+.adm-loc-col-reports { width: 7%; }
+.adm-loc-col-actions { width: 30%; }
 .adm-loc-table thead th { position: sticky; top: 0; z-index: 1; background: var(--brand-050); box-shadow: 0 1px 0 var(--border); }
 .adm-loc-table tr[hidden] { display: none; }
-.adm-loc-table .adm-col-actions { min-width: 17rem; white-space: normal; }
-.adm-loc-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: .5rem; }
+.adm-loc-table .adm-col-actions { min-width: 18rem; white-space: normal; text-align: left !important; vertical-align: middle; }
+.adm-loc-actions { display: grid; grid-template-columns: repeat(2, max-content); justify-content: start; align-items: center; gap: .45rem .55rem; }
 .adm-loc-actions > * { margin: 0; }
 .adm-loc-actions .adm-inline { display: inline-flex; }
-@media (max-width: 720px) {
-  .adm-loc-actions { justify-content: flex-start; }
-}
+.adm-loc-actions .adm-small { white-space: nowrap; }
 
 /* Status pills: tinted background + same-hue text, 5:1 or better in both themes */
 .adm-state { display: inline-block; padding: .15rem .6rem; border-radius: 999px; font-size: .75rem; font-weight: 700; white-space: nowrap; }

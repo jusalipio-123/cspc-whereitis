@@ -2,64 +2,91 @@
 <%
   const _errors = errors || {};
   const _values = values || {};
+  const _hasErrors = Object.keys(_errors).length > 0;
 %>
 <%- include('../partials/adminOpen', { title: 'Manage categories', active: 'categories' }) %>
 
-  <h1>Manage categories</h1>
-  <p class="muted">Categories appear in report forms and filters. Adding one here makes it available immediately.</p>
+  <div class="adm-category-page">
+    <div class="adm-pagehead">
+      <div>
+        <p class="adm-eyebrow">Admin settings</p>
+        <h1>Manage categories</h1>
+        <p class="muted">Organize the options people use when filing and filtering reports.</p>
+      </div>
+      <div class="adm-category-total" aria-label="<%= categories.length %> categories">
+        <strong><%= categories.length %></strong>
+        <span><%= categories.length === 1 ? 'category' : 'categories' %></span>
+      </div>
+    </div>
 
-  <div class="table-wrap">
-    <table class="table">
-      <thead><tr><th>Name</th><th>Slug</th><th>Icon key</th><th>Order</th></tr></thead>
-      <tbody>
-        <% categories.forEach(function (c) { %>
-          <tr>
-            <td><%= c.name %><% if (c.is_other) { %> <span class="pill pill--info">Other</span><% } %></td>
-            <td><code><%= c.slug %></code></td>
-            <td><%= c.icon_key || '—' %></td>
-            <td><%= c.sort_order %></td>
-          </tr>
-        <% }); %>
-      </tbody>
-    </table>
+    <details class="adm-add adm-category-add" id="add-category" <%= _hasErrors ? 'open' : '' %>>
+      <summary><span class="adm-add__plus" aria-hidden="true">+</span> Add a category</summary>
+      <form method="post" action="/admin/categories" class="adm-add__form adm-category-form" novalidate>
+        <div class="field">
+          <label for="name">Name <span class="req" aria-hidden="true">*</span></label>
+          <input id="name" name="name" class="input" type="text" maxlength="60" required value="<%= _values.name || '' %>"
+                 <%= _errors.name ? 'aria-invalid="true" aria-describedby="err-name"' : '' %>>
+          <% if (_errors.name) { %><p class="field-error" id="err-name"><%= _errors.name %></p><% } %>
+        </div>
+
+        <div class="field">
+          <label for="slug">Slug <span class="req" aria-hidden="true">*</span></label>
+          <input id="slug" name="slug" class="input" type="text" maxlength="60" required
+                 placeholder="e.g. lab-equipment" value="<%= _values.slug || '' %>"
+                 <%= _errors.slug ? 'aria-invalid="true" aria-describedby="err-slug"' : 'aria-describedby="hint-slug"' %>>
+          <% if (_errors.slug) { %><p class="field-error" id="err-slug"><%= _errors.slug %></p><% } %>
+          <p class="field-hint" id="hint-slug">Lowercase letters, numbers and hyphens only.</p>
+        </div>
+
+        <div class="field">
+          <label for="icon_key">Icon key <span class="muted">(optional)</span></label>
+          <input id="icon_key" name="icon_key" class="input" type="text" maxlength="40" value="<%= _values.icon_key || '' %>"
+                 <%= _errors.icon_key ? 'aria-invalid="true" aria-describedby="err-icon"' : '' %>>
+          <% if (_errors.icon_key) { %><p class="field-error" id="err-icon"><%= _errors.icon_key %></p><% } %>
+        </div>
+
+        <div class="field">
+          <label for="sort_order">Sort order</label>
+          <input id="sort_order" name="sort_order" class="input" type="number" min="0" max="999"
+                 value="<%= _values.sort_order === undefined || _values.sort_order === '' ? 0 : _values.sort_order %>"
+                 <%= _errors.sort_order ? 'aria-invalid="true" aria-describedby="err-order"' : '' %>>
+          <% if (_errors.sort_order) { %><p class="field-error" id="err-order"><%= _errors.sort_order %></p><% } %>
+        </div>
+
+        <div class="adm-category-actions">
+          <button type="submit" class="btn btn--primary">Add category</button>
+        </div>
+      </form>
+    </details>
+
+    <section class="adm-category-list" aria-labelledby="category-list-heading">
+      <div class="adm-section-head">
+        <div>
+          <h2 id="category-list-heading">Current categories</h2>
+          <p class="muted">These options are available on report forms.</p>
+        </div>
+      </div>
+
+      <div class="table-wrap adm-category-wrap">
+        <table class="table adm-category-table">
+          <thead>
+            <tr><th scope="col">Category</th><th scope="col">Slug</th><th scope="col">Icon key</th><th scope="col">Order</th></tr>
+          </thead>
+          <tbody>
+            <% categories.forEach(function (c) { %>
+              <tr>
+                <td><strong class="adm-category-name"><%= c.name %></strong><% if (c.is_other) { %> <span class="pill pill--info">Other</span><% } %></td>
+                <td><code class="adm-code"><%= c.slug %></code></td>
+                <td><% if (c.icon_key) { %><code class="adm-code"><%= c.icon_key %></code><% } else { %><span class="muted">Not set</span><% } %></td>
+                <td><span class="adm-order"><%= c.sort_order %></span></td>
+              </tr>
+            <% }); %>
+            <% if (!categories.length) { %>
+              <tr><td colspan="4" class="muted adm-category-empty">No categories yet. Add one above to make it available on report forms.</td></tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </section>
   </div>
-
-  <h2>Add a category</h2>
-  <form method="post" action="/admin/categories" class="form" novalidate>
-    <div class="field">
-      <label for="name">Name <span class="req" aria-hidden="true">*</span></label>
-      <input id="name" name="name" class="input" type="text" maxlength="60" required value="<%= _values.name || '' %>"
-             <%= _errors.name ? 'aria-invalid="true" aria-describedby="err-name"' : '' %>>
-      <% if (_errors.name) { %><p class="field-error" id="err-name"><%= _errors.name %></p><% } %>
-    </div>
-
-    <div class="field">
-      <label for="slug">Slug <span class="req" aria-hidden="true">*</span></label>
-      <input id="slug" name="slug" class="input" type="text" maxlength="60" required
-             placeholder="e.g. lab-equipment" value="<%= _values.slug || '' %>"
-             <%= _errors.slug ? 'aria-invalid="true" aria-describedby="err-slug"' : 'aria-describedby="hint-slug"' %>>
-      <% if (_errors.slug) { %><p class="field-error" id="err-slug"><%= _errors.slug %></p><% } %>
-      <p class="field-hint" id="hint-slug">Lowercase letters, numbers and hyphens only.</p>
-    </div>
-
-    <div class="field">
-      <label for="icon_key">Icon key (optional)</label>
-      <input id="icon_key" name="icon_key" class="input" type="text" maxlength="40" value="<%= _values.icon_key || '' %>"
-             <%= _errors.icon_key ? 'aria-invalid="true" aria-describedby="err-icon"' : '' %>>
-      <% if (_errors.icon_key) { %><p class="field-error" id="err-icon"><%= _errors.icon_key %></p><% } %>
-    </div>
-
-    <div class="field">
-      <label for="sort_order">Sort order</label>
-      <input id="sort_order" name="sort_order" class="input" type="number" min="0" max="999"
-             value="<%= _values.sort_order === undefined || _values.sort_order === '' ? 0 : _values.sort_order %>"
-             <%= _errors.sort_order ? 'aria-invalid="true" aria-describedby="err-order"' : '' %>>
-      <% if (_errors.sort_order) { %><p class="field-error" id="err-order"><%= _errors.sort_order %></p><% } %>
-    </div>
-
-    <div class="form-actions">
-      <button type="submit" class="btn btn--primary">Add category</button>
-      <a href="/admin" class="btn btn--ghost">Cancel</a>
-    </div>
-  </form>
 <%- include('../partials/adminClose') %>
