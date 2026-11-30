@@ -4,7 +4,7 @@
   const _errors = errors || {};
   const _fieldIds = {
     form: 'form-alert', title: 'title', category_id: 'category_id', description: 'description', photo: 'photo',
-    location_id: 'location_id', occurred_on: 'occurred_on', holding_location: 'holding_location',
+    location_id: 'location_id', occurred_on: 'occurred_on',
     contact_name: 'contact_name', contact_email: 'contact_email', contact_phone: 'contact_phone'
   };
   const _errorKeys = Object.keys(_fieldIds).filter(function (k) { return _errors[k]; });
@@ -24,7 +24,7 @@
       <% if (_lost) { %>
         <p>Lost something on campus? Please sign in so we can notify you when someone finds it.</p>
       <% } else { %>
-        <p>Found something on campus? Tell us what it is and where it is now. Staff review every guest report before it appears in the public list.</p>
+        <p>Found something on campus? Tell us what it is and where you found it. Staff verify the item was handed in before approving it for the public list.</p>
       <% } %>
       <p class="kind-switch"><span class="seg" role="group" aria-label="Type of report">
         <a href="/reports/new?kind=lost" <%- _lost ? 'aria-current="true"' : '' %>>I lost something</a>
@@ -118,15 +118,7 @@
         </div>
 
         <% if (!_lost) { %>
-        <div class="field">
-          <label for="holding_location">Where is the item now? <span class="req" aria-hidden="true">*</span></label>
-          <input id="holding_location" name="holding_location" class="input" type="text" maxlength="160" required
-                 placeholder="e.g. Handed to the guard at the Main Gate"
-                 value="<%= values.holding_location || '' %>"
-                 <%= _errors.holding_location ? 'aria-invalid="true" aria-describedby="err-hold"' : 'aria-describedby="hint-hold"' %>>
-          <% if (_errors.holding_location) { %><p class="field-error" id="err-hold"><%= _errors.holding_location %></p><% } %>
-          <p class="field-hint" id="hint-hold">The office or person holding it, so the owner knows where to go.</p>
-        </div>
+          <p class="field-hint">Before staff can publish the report, hand the item to the CSPC Lost and Found Office or a campus guard at a gate. After submitting, show staff your report reference so they can check it in.</p>
         <% } %>
       </section>
 
@@ -202,8 +194,9 @@
         <h2>What happens next</h2>
         <ol>
           <li>You get a reference number straight away.</li>
-          <li>Staff review your report before it appears in the public list.</li>
-          <li>Once approved, the owner can find it and staff check any claim before the item is released.</li>
+          <li>Bring the item to the CSPC Lost and Found Office or hand it to a campus guard at a gate.</li>
+          <li>Staff confirm they received it, then review and publish the report.</li>
+          <li>The owner can claim online with an account, or visit the office with proof; staff verify before releasing the item.</li>
         </ol>
       </div>
 

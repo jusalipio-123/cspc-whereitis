@@ -32,6 +32,7 @@ router.get('/', async (req, res, next) => {
       view,
       reports: rows,
       pendingCount: pending.length,
+      officeReceiptLocations: reportModel.OFFICE_RECEIPT_LOCATIONS,
     });
   } catch (err) {
     next(err);
@@ -73,6 +74,40 @@ async function decide(req, res, next, decision) {
     next(err);
   }
 }
+
+// POST /admin/moderation/:reference/received
+router.post('/:reference/received', async (req, res, next) => {
+  try {
+    const report = await reportModel.findByReference(req.params.reference);
+    if (!report || report.submitter_type !== 'guest' || report.kind !== 'found') {
+      return res.status(404).render('errors/404', { title: 'Not found' });
+    }
+
+    const back = req.body.return_to === 'report'
+      ? '/reports/' + req.params.reference
+      : '/admin/moderation';
+    const locationResult = validate.oneOf(
+      Object.keys(reportModel.OFFICE_RECEIPT_LOCATIONS),
+      'Drop-off location'
+    )(req.body.received_location);
+    if (!locationResult.ok) {
+      return res.redirect(303, back + '?flash=err:' + encodeURIComponent(locationResult.error));
+    }
+
+    try {
+      await reportModel.recordOfficeReceipt(report.id, locationResult.value, req.viewer.id);
+    } catch (err) {
+      return res.redirect(303, back + '?flash=err:' + encodeURIComponent(err.message));
+    }
+
+    res.redirect(
+      303,
+      back + '?flash=ok:' + encodeURIComponent(report.reference_no + ' checked in. Staff can now review it for publication.')
+    );
+  } catch (err) {
+    next(err);
+  }
+});
 
 // POST /admin/moderation/:reference/approve
 router.post('/:reference/approve', (req, res, next) => decide(req, res, next, 'approved'));

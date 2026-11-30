@@ -197,6 +197,7 @@ async function listPending() {
        JOIN reports r ON r.id = cl.report_id
        JOIN users u ON u.id = cl.claimant_user_id
       WHERE cl.status = 'pending'
+        AND r.submitter_type = 'guest'
       ORDER BY cl.created_at ASC, cl.id ASC`
   );
   return rows;

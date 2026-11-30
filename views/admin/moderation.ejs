@@ -6,7 +6,7 @@
 <%- include('../partials/adminOpen', { title: title, active: 'moderation' }) %>
 
   <h1>Guest report review</h1>
-  <p class="muted">Guest reports stay hidden from the public until a staff member approves them. Contact details below are for staff only.</p>
+  <p class="muted">Guest reports stay private until staff confirm the item is physically at the Lost and Found Office or with a campus gate guard, then approve it. Contact details below are for staff only.</p>
 
   <nav class="mod-tabs" aria-label="Review status">
     <% _tabs.forEach(function (t) { %>
@@ -44,7 +44,12 @@
               <dl class="mod-facts">
                 <div><dt>Where</dt><dd><%= r.location_name %></dd></div>
                 <div><dt>Found</dt><dd><%= fmtDate(r.occurred_on, { year: undefined }) %></dd></div>
-                <div><dt>Held at</dt><dd><%= r.holding_location %></dd></div>
+                <div><dt>Office check-in</dt><dd>
+                  <% if (r.office_received_at) { %>
+                    <%= officeReceiptLocations[r.office_received_location] || 'Unknown location' %> &middot; <%= _fmt(r.office_received_at) %>
+                    <% if (r.office_receiver_name) { %><br><span class="muted">Confirmed by <%= r.office_receiver_name %></span><% } %>
+                  <% } else { %><span class="muted">Not yet confirmed</span><% } %>
+                </dd></div>
                 <div><dt>Sent</dt><dd><%= _fmt(r.created_at) %></dd></div>
                 <div><dt>Contact (staff only)</dt><dd>
                   <% if (r.guest_contact_name || r.guest_contact_email || r.guest_contact_phone) { %>
@@ -57,9 +62,22 @@
               </dl>
             </div>
             <div class="mod-card__actions">
-              <form method="post" action="/admin/moderation/<%= r.reference_no %>/approve" class="mod-form">
-                <button class="btn btn--primary btn--sm" type="submit">Approve</button>
-              </form>
+              <% if (!r.office_received_at) { %>
+                <form method="post" action="/admin/moderation/<%= r.reference_no %>/received" class="mod-form">
+                  <label for="received-<%= r.id %>">Confirm item received at</label>
+                  <select id="received-<%= r.id %>" name="received_location" class="select" required>
+                    <option value="">Choose drop-off point</option>
+                    <option value="lost_found_office">CSPC Lost and Found Office</option>
+                    <option value="campus_gate_guard">Campus guard at gate</option>
+                  </select>
+                  <button class="btn btn--ghost btn--sm" type="submit">Confirm physical receipt</button>
+                </form>
+                <p class="field-hint">Only confirm after physically checking that the item was handed in.</p>
+              <% } else { %>
+                <form method="post" action="/admin/moderation/<%= r.reference_no %>/approve" class="mod-form">
+                  <button class="btn btn--primary btn--sm" type="submit">Approve and publish</button>
+                </form>
+              <% } %>
               <form method="post" action="/admin/moderation/<%= r.reference_no %>/reject" class="mod-form mod-form--reject">
                 <div class="mod-form__note">
                   <label class="visually-hidden" for="note-<%= r.id %>">Reason for rejecting <%= r.reference_no %></label>
@@ -79,7 +97,7 @@
         <thead>
           <tr>
             <th>Report</th><th>Where / when</th><th>Contact (staff only)</th>
-            <th><%= view === 'pending' ? 'Decision' : 'Decided' %></th>
+            <th><%= view === 'pending' ? 'Office check-in / decision' : 'Decision' %></th>
           </tr>
         </thead>
         <tbody>
@@ -99,6 +117,7 @@
                 <%= r.location_name %><br>
                 <span class="muted">Found <%= fmtDate(r.occurred_on, { year: undefined }) %></span><br>
                 <span class="muted">Held: <%= r.holding_location %></span><br>
+                <% if (r.office_received_at) { %><span class="muted">Checked in at <%= officeReceiptLocations[r.office_received_location] || 'Unknown location' %> by <%= r.office_receiver_name || 'staff' %></span><br><% } %>
                 <span class="muted">Sent <%= _fmt(r.created_at) %></span>
               </td>
               <td>
@@ -110,9 +129,21 @@
               </td>
               <td>
                 <% if (view === 'pending') { %>
-                  <form method="post" action="/admin/moderation/<%= r.reference_no %>/approve" class="mod-form">
-                    <button class="btn btn--primary btn--sm" type="submit">Approve</button>
-                  </form>
+                  <% if (!r.office_received_at) { %>
+                    <form method="post" action="/admin/moderation/<%= r.reference_no %>/received" class="mod-form">
+                      <label class="visually-hidden" for="received-<%= r.id %>">Confirm office receipt for <%= r.reference_no %></label>
+                      <select id="received-<%= r.id %>" name="received_location" class="select" required>
+                        <option value="">Choose drop-off point</option>
+                        <option value="lost_found_office">CSPC Lost and Found Office</option>
+                        <option value="campus_gate_guard">Campus guard at gate</option>
+                      </select>
+                      <button class="btn btn--ghost btn--sm" type="submit">Confirm receipt</button>
+                    </form>
+                  <% } else { %>
+                    <form method="post" action="/admin/moderation/<%= r.reference_no %>/approve" class="mod-form">
+                      <button class="btn btn--primary btn--sm" type="submit">Approve and publish</button>
+                    </form>
+                  <% } %>
                   <form method="post" action="/admin/moderation/<%= r.reference_no %>/reject" class="mod-form">
                     <label class="visually-hidden" for="note-<%= r.id %>">Reason for rejecting <%= r.reference_no %></label>
                     <input id="note-<%= r.id %>" name="note" class="input" type="text" minlength="5" maxlength="255" required placeholder="Reason (min. 5 characters)">

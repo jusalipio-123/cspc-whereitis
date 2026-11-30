@@ -228,14 +228,16 @@ CREATE TABLE counter_sequence (
 --   * moderation_status is deliberately a SEPARATE column from `status`.
 --     `status` is the item's life cycle (open -> returned), driven by
 --     lib/status.js. Moderation is "may the public see this at all?" A
---     guest reports are created 'approved' (public immediately)
---     or 'rejected'. Registered reports are 'approved' on insert, so
---     nothing changes for them. Every public query filters on 'approved'.
+--     guest reports are created 'pending' and remain private until staff
+--     confirm physical receipt and approve them. Registered reports are
+--     'approved' on insert, so nothing changes for them.
 --   * guest_contact_* are optional and staff-only. They exist so staff can
 --     phone or email the finder; no public query or view ever selects them.
 --   * submitter_ip_hash is an HMAC, not an IP. It is enough to say "these
 --     three reports came from the same connection" and to rate-limit, but
 --     it cannot be reversed to an address (RA 10173 data minimisation).
+--   * office_received_* records which staff member physically confirmed
+--     the item at the Lost and Found Office or a campus gate guard.
 -- ---------------------------------------------------------------------
 CREATE TABLE reports (
   id                INT AUTO_INCREMENT PRIMARY KEY,
@@ -246,6 +248,9 @@ CREATE TABLE reports (
   moderated_by      INT          NULL,
   moderated_at      DATETIME     NULL,
   moderation_note   VARCHAR(255) NULL,
+  office_received_location ENUM('lost_found_office','campus_gate_guard') NULL,
+  office_received_by INT          NULL,
+  office_received_at DATETIME     NULL,
   guest_contact_name  VARCHAR(120) NULL,   -- optional, staff-only: never rendered on a public page
   guest_contact_email VARCHAR(160) NULL,   -- optional, staff-only
   guest_contact_phone VARCHAR(20)  NULL,   -- optional, staff-only
@@ -281,6 +286,8 @@ CREATE TABLE reports (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT,
   CONSTRAINT fk_reports_moderated_by
     FOREIGN KEY (moderated_by) REFERENCES users(id) ON DELETE SET NULL,
+  CONSTRAINT fk_reports_office_received_by
+    FOREIGN KEY (office_received_by) REFERENCES users(id) ON DELETE SET NULL,
   CONSTRAINT fk_reports_category
     FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE RESTRICT,
   CONSTRAINT fk_reports_location

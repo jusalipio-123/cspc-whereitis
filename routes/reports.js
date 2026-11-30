@@ -131,8 +131,9 @@ function validateReportFields(body, allTags, lookups) {
   values.occurred_on = occurredOnResult.value;
   if (!occurredOnResult.ok) errors.occurred_on = occurredOnResult.error;
 
-  // Cross-field rule: a FOUND report must record where the item is held.
-  if (kindResult.value === 'found') {
+  // Guest found reports receive their public holding location only after
+  // staff physically confirm the item has been handed in.
+  if (kindResult.value === 'found' && !lookups.skipHoldingLocation) {
     const holdingResult = validate.compose(
       validate.required('Holding location'),
       validate.maxLen(160, 'Holding location')
@@ -342,7 +343,7 @@ router.get('/guest/thanks', (req, res) => {
 });
 
 // POST /guest — public found-item report. Layered spam checks run first;
-// the report is stored as 'pending' and stays invisible until staff approve.
+// the report stays private until staff confirm physical receipt and approve it.
 router.post('/guest', upload.parsePhoto, async (req, res, next) => {
   async function renderErrors(errors) {
     const [categories, locations] = await Promise.all([
@@ -360,6 +361,10 @@ router.post('/guest', upload.parsePhoto, async (req, res, next) => {
   }
 
   try {
+    if (req.body.kind !== 'found') {
+      return renderErrors({ form: 'Guest reports can only be used for found items.' });
+    }
+
     // Honeypot: a filled trap stores nothing and reveals nothing.
     if (String(req.body[antispam.HONEYPOT_FIELD] || '').trim()) {
       return renderErrors({ form: 'We could not submit your report. Please try again.' });
@@ -379,7 +384,11 @@ router.post('/guest', upload.parsePhoto, async (req, res, next) => {
       categoryModel.list(),
       locationModel.listPublic(),
     ]);
-    const validated = validateReportFields(req.body, [], { categories, locations });
+    const validated = validateReportFields(req.body, [], {
+      categories,
+      locations,
+      skipHoldingLocation: true,
+    });
     const { values, errors } = validated;
     let ok = validated.ok;
 
@@ -511,11 +520,12 @@ router.get('/:reference', async (req, res, next) => {
       return res.status(404).render('errors/404', { title: 'Not found' });
     }
 
+    const viewer = req.identity ? await userModel.findById(req.identity.userId) : null;
+    const isStaff = !!viewer && (viewer.role === 'staff' || viewer.role === 'admin');
+
     // A pending/rejected guest report is staff-only. Everyone else gets the
     // same 404 as a report that never existed, including its reference.
     if (report.moderation_status && report.moderation_status !== 'approved') {
-      const viewer = req.identity ? await userModel.findById(req.identity.userId) : null;
-      const isStaff = viewer && (viewer.role === 'staff' || viewer.role === 'admin');
       if (!isStaff) {
         return res.status(404).render('errors/404', { title: 'Not found' });
       }
@@ -546,6 +556,7 @@ router.get('/:reference', async (req, res, next) => {
       comments,
       possibleMatches,
       claims,
+      isStaff,
       bookmarked: false,
       identity: req.identity,
     };

@@ -76,12 +76,16 @@ async function reportAction(req, res, next, action) {
       return res.redirect(303, backWith(back, 'ok', report.reference_no + ' was deleted.'));
     }
     const visible = action === 'unhide';
-    await adminModel.setVisibility(
+    if (visible && report.submitter_type === 'guest' && !report.office_received_at) {
+      return res.redirect(303, backWith(back, 'err', 'A guest report cannot be made public until staff confirm the item was received at the office or gate.'));
+    }
+    const updated = await adminModel.setVisibility(
       report.id,
       visible,
       req.viewer.id,
       visible ? null : 'Hidden by an administrator'
     );
+    if (!updated) return res.redirect(303, backWith(back, 'err', 'That report could not be updated. Check its current review status.'));
     console.log(`[admin] ${req.viewer.email} ${action} report ${report.reference_no}`);
     return res.redirect(303, backWith(back, 'ok', report.reference_no + (visible ? ' is public again.' : ' is now hidden from the public.')));
   } catch (err) {

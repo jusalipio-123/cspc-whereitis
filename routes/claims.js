@@ -10,6 +10,7 @@ const claimModel = require('../models/claimModel');
 const reportModel = require('../models/reportModel');
 const validate = require('../middleware/validate');
 const { requireIdentity } = require('../middleware/identity');
+const { requireViewer } = require('../middleware/roles');
 const notificationModel = require('../models/notificationModel');
 
 // Shared validation for the claim form — used by both the pre-check and
@@ -61,15 +62,7 @@ function validateAnswer(body, report, values, errors) {
   if (!r.ok) errors.verification_answer = r.error;
 }
 
-// routes/claims.js — the specific requireIdentity gate change,
-// GET /claims/new only. Every other route in this file is unchanged
-// and still uses the shared requireIdentity middleware as-is.
-
-// BEFORE:
-//   router.get('/new', requireIdentity, async (req, res, next) => { ... });
-
-// AFTER — inline gate replacing the shared requireIdentity for this
-// one route, so the redirect can carry a next= back to the claim form:
+// Keep a return path when redirecting guests to sign in before they claim.
 router.get('/new', async (req, res, next) => {
   if (!req.identity) {
     const reportRef = req.query.report || '';
@@ -216,11 +209,8 @@ router.post('/', requireIdentity, async (req, res, next) => {
   }
 });
 
-// loadOwnedClaim: shared guard for the claim pages.
-// Only two people may open a claim: the claimant who filed it, and the user
-// who uploaded the report it is against (the "owner"). Anyone else gets the
-// same 404 as a missing claim, so the claim's existence is never confirmed.
-// Returns { claim, report, isOwner, isClaimant } or null (response already sent).
+// Claim details are visible to the claimant, the registered report owner,
+// or Staff/Admin reviewing a claim on a guest report.
 async function loadClaimForViewer(req, res) {
   const claim = await claimModel.findById(req.params.id);
   const report = claim ? await reportModel.findById(claim.report_id) : null;
@@ -228,20 +218,22 @@ async function loadClaimForViewer(req, res) {
 
   const isClaimant = !!claim && claim.claimant_user_id === userId;
   const isOwner = !!report && !!report.user_id && report.user_id === userId;
+  const canReviewGuest = !!report && report.submitter_type === 'guest'
+    && ['staff', 'admin'].includes(req.viewer.role) && !isClaimant;
 
-  if (!claim || !report || (!isClaimant && !isOwner)) {
+  if (!claim || !report || (!isClaimant && !isOwner && !canReviewGuest)) {
     res.status(404).render('errors/404', { title: 'Not found' });
     return null;
   }
-  return { claim, report, isOwner, isClaimant };
+  return { claim, report, isOwner, isClaimant, canReviewGuest };
 }
 
 // GET /:id
-router.get('/:id', requireIdentity, async (req, res, next) => {
+router.get('/:id', requireViewer, async (req, res, next) => {
   try {
     const ctx = await loadClaimForViewer(req, res);
     if (!ctx) return;
-    const { claim, report, isOwner, isClaimant } = ctx;
+    const { claim, report, isOwner, isClaimant, canReviewGuest } = ctx;
 
     // A claimant must not read the hidden description/photo while their claim is
     // pending or rejected; the finder always can, and an approved claimant can.
@@ -253,8 +245,8 @@ router.get('/:id', requireIdentity, async (req, res, next) => {
       report,
       isOwner,
       isClaimant,
-      // Only the report's uploader decides, and only while the claim is open.
-      canDecide: isOwner && claim.status === 'pending',
+      canReviewGuest,
+      canDecide: claim.status === 'pending' && (isOwner || canReviewGuest),
     });
   } catch (err) {
     next(err);
@@ -262,17 +254,16 @@ router.get('/:id', requireIdentity, async (req, res, next) => {
 });
 
 // POST /:id/approve  (report owner only)
-router.post('/:id/approve', requireIdentity, async (req, res, next) => {
+router.post('/:id/approve', requireViewer, async (req, res, next) => {
   try {
     const ctx = await loadClaimForViewer(req, res);
     if (!ctx) return;
-    const { claim, report, isOwner } = ctx;
+    const { claim, report, isOwner, isClaimant, canReviewGuest } = ctx;
 
-    // The claimant can see the page but must not be able to approve their own claim.
-    if (!isOwner) {
+    if (isClaimant || (!isOwner && !canReviewGuest)) {
       return res.status(403).render('errors/404', {
         title: 'Not allowed',
-        flash: { type: 'err', message: 'Only the person who posted this report can approve or reject claims on it.' },
+        flash: { type: 'err', message: 'Only the report owner may decide registered-report claims. Staff or admins review claims on guest reports.' },
       });
     }
 
@@ -287,7 +278,7 @@ router.post('/:id/approve', requireIdentity, async (req, res, next) => {
       // claimModel.approve runs in one transaction: it approves this
       // claim, auto-rejects every other pending claim on the same
       // report, and sets the report's status to 'claimed' (FR-06).
-      await claimModel.approve(claim.id, req.identity.userId, note);
+      await claimModel.approve(claim.id, req.viewer.id, note);
     } catch (err) {
       if (err.message === 'This claim was already decided.') {
         return res.redirect(303, `/claims/${claim.id}?flash=err:${encodeURIComponent(err.message)}`);
@@ -310,16 +301,16 @@ router.post('/:id/approve', requireIdentity, async (req, res, next) => {
 });
 
 // POST /:id/reject  (report owner only)
-router.post('/:id/reject', requireIdentity, async (req, res, next) => {
+router.post('/:id/reject', requireViewer, async (req, res, next) => {
   try {
     const ctx = await loadClaimForViewer(req, res);
     if (!ctx) return;
-    const { claim, isOwner } = ctx;
+    const { claim, isOwner, isClaimant, canReviewGuest } = ctx;
 
-    if (!isOwner) {
+    if (isClaimant || (!isOwner && !canReviewGuest)) {
       return res.status(403).render('errors/404', {
         title: 'Not allowed',
-        flash: { type: 'err', message: 'Only the person who posted this report can approve or reject claims on it.' },
+        flash: { type: 'err', message: 'Only the report owner may decide registered-report claims. Staff or admins review claims on guest reports.' },
       });
     }
 
@@ -334,7 +325,7 @@ router.post('/:id/reject', requireIdentity, async (req, res, next) => {
     }
 
     try {
-      await claimModel.reject(claim.id, req.identity.userId, noteResult.value);
+      await claimModel.reject(claim.id, req.viewer.id, noteResult.value);
     } catch (err) {
       if (err.message === 'This claim was already decided.') {
         return res.redirect(303, `/claims/${claim.id}?flash=err:${encodeURIComponent(err.message)}`);
