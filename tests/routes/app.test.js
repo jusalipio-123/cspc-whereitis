@@ -39,11 +39,14 @@ describe('public routes and security gates', () => {
     expect(res.body).toMatchObject({ status: 'ok', db: 'up' });
   });
 
-  it('GET /sign-in renders a CSRF input and a CSP nonce', async () => {
+  it('GET /sign-in keeps the nonce and Turnstile in the effective CSP', async () => {
     const res = await request(app).get('/sign-in');
     expect(res.status).toBe(200);
     expect(res.text).toMatch(/name="_csrf" value="[a-f0-9]+\.[a-f0-9]+"/);
-    expect(res.headers['content-security-policy']).toContain("script-src 'self' 'nonce-");
+    const csp = res.headers['content-security-policy'];
+    expect(csp).toContain("script-src 'self' 'nonce-");
+    expect(csp).toContain('https://challenges.cloudflare.com');
+    expect(csp).not.toMatch(/script-src[^;]*'unsafe-inline'/);
   });
 
   it('POST without a CSRF token is forbidden', async () => {
