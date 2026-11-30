@@ -203,7 +203,7 @@
         var ul = el('ul');
         busyRooms.slice(0, 8).forEach(function (r) {
           var li = el('li');
-          li.appendChild(link('/reports?location_id=' + encodeURIComponent(r.id), r.name));
+          li.appendChild(link('/reports?location=' + encodeURIComponent(r.id) + '&status=open', r.name));
           li.appendChild(el('span', String(r.lost + r.found)));
           ul.appendChild(li);
         });
@@ -212,7 +212,7 @@
       } else if (p.rooms.length) {
         box.appendChild(el('p', p.rooms.length + ' room' + (p.rooms.length === 1 ? '' : 's') + ' inside.', 'nxmap-pop__quiet'));
       }
-      box.appendChild(link('/reports?location_id=' + encodeURIComponent(p.id), 'See reports here'));
+      box.appendChild(link('/reports?location=' + encodeURIComponent(p.id) + '&status=open', 'See reports here'));
       return box;
     }
 
