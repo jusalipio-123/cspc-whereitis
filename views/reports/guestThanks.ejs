@@ -12,7 +12,13 @@
     <% } %>
     <p>Your report stays private until staff confirm the item was handed in and approve it. Keep your reference number; you cannot edit a guest report afterwards.</p>
     <% if (kind === 'found') { %>
-      <p>Bring the item and this reference number to the CSPC Lost and Found Office or a campus guard at a gate. Staff will check in the item before the report can be published. Please do not leave it unattended.</p>
+      <p>Bring the item and show this report QR code or a paper receipt at the CSPC Lost and Found Office or a campus guard at a gate. Staff will record the code or receipt number when checking in the item. Please do not leave it unattended.</p>
+      <% if (ref) { %>
+        <figure style="margin:1rem auto;max-width:220px;text-align:center">
+          <img src="/qr/<%= encodeURIComponent(ref) %>/image.svg" alt="QR code for report <%= ref %>" width="176" height="176">
+          <figcaption class="muted">Report <code><%= ref %></code></figcaption>
+        </figure>
+      <% } %>
     <% } %>
 
     <div class="card upgrade-card thanks__upgrade">

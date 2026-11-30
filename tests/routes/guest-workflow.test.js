@@ -138,14 +138,36 @@ describe('guest found-item workflow', () => {
 
     const staffAgent = request.agent(app);
     await signIn(staffAgent, 'staff.test@cspc.edu.ph', 'StaffPass123!');
-    const queue = await staffAgent.get('/admin/staff');
+    let queue = await staffAgent.get('/admin/staff');
     expect(queue.status).toBe(200);
     expect(queue.text).toContain(belonging.tag_code);
-    const queueCsrf = queue.text.match(/name="_csrf"\s+value="([^"]+)"/);
+    let queueCsrf = queue.text.match(/name="_csrf"\s+value="([^"]+)"/);
     expect(queueCsrf).toBeTruthy();
+    const invalidQr = await staffAgent.post('/admin/staff/qr-alerts/' + alerts[0].id + '/received')
+      .type('form')
+      .send({
+        _csrf: queueCsrf[1],
+        received_location: 'lost_found_office',
+        proof_type: 'qr_code',
+        proof_reference: 'CSPC-LF-2099-ABCDE',
+      });
+    expect(invalidQr.status).toBe(303);
+    const [stillPending] = await pool.execute(
+      'SELECT awaiting_office_receipt FROM belonging_alerts WHERE id = ?',
+      [alerts[0].id]
+    );
+    expect(stillPending[0].awaiting_office_receipt).toBe(1);
+
+    queue = await staffAgent.get('/admin/staff');
+    queueCsrf = queue.text.match(/name="_csrf"\s+value="([^"]+)"/);
     const received = await staffAgent.post('/admin/staff/qr-alerts/' + alerts[0].id + '/received')
       .type('form')
-      .send({ _csrf: queueCsrf[1], received_location: 'lost_found_office' });
+      .send({
+        _csrf: queueCsrf[1],
+        received_location: 'lost_found_office',
+        proof_type: 'qr_code',
+        proof_reference: belonging.tag_code,
+      });
     expect(received.status).toBe(303);
 
     const updatedAlerts = await belongingModel.listAlerts(belonging.id);
@@ -153,6 +175,8 @@ describe('guest found-item workflow', () => {
     expect(updatedAlerts[0].office_received_location).toBe('lost_found_office');
     expect(updatedAlerts[0].office_received_by).toBe(staff.id);
     expect(updatedAlerts[0].office_received_at).toBeTruthy();
+    expect(updatedAlerts[0].office_received_proof_type).toBe('qr_code');
+    expect(updatedAlerts[0].office_received_proof_ref).toBe(belonging.tag_code);
     [notifications] = await pool.execute(
       `SELECT id FROM notifications
         WHERE user_id = ? AND type = 'belonging_found' AND body LIKE ?`,
@@ -197,14 +221,33 @@ describe('guest found-item workflow', () => {
     expect((await request(app).get(`/reports/${report.reference_no}`)).status).toBe(404);
 
     token = await csrfFor(agent, '/admin/moderation');
+    const invalidProof = await agent.post(`/admin/moderation/${report.reference_no}/received`)
+      .type('form').send({
+        _csrf: token,
+        received_location: 'campus_gate_guard',
+        proof_type: 'qr_code',
+        proof_reference: 'LF-2099-9999',
+      });
+    expect(invalidProof.status).toBe(303);
+    current = await reportModel.findByReference(report.reference_no);
+    expect(current.office_received_at).toBeNull();
+
+    token = await csrfFor(agent, '/admin/moderation');
     const received = await agent.post(`/admin/moderation/${report.reference_no}/received`)
-      .type('form').send({ _csrf: token, received_location: 'campus_gate_guard' });
+      .type('form').send({
+        _csrf: token,
+        received_location: 'campus_gate_guard',
+        proof_type: 'qr_code',
+        proof_reference: report.reference_no,
+      });
     expect(received.status).toBe(303);
 
     current = await reportModel.findByReference(report.reference_no);
     expect(current.office_received_location).toBe('campus_gate_guard');
     expect(current.office_received_by).toBe(staff.id);
     expect(current.holding_location).toBe('Campus guard at gate');
+    expect(current.office_received_proof_type).toBe('qr_code');
+    expect(current.office_received_proof_ref).toBe(report.reference_no);
 
     token = await csrfFor(agent, '/admin/moderation');
     const approved = await agent.post(`/admin/moderation/${report.reference_no}/approve`)
@@ -224,6 +267,20 @@ describe('guest found-item workflow', () => {
     current = await reportModel.findByReference(report.reference_no);
     expect(current.status).toBe('returned');
     expect(current.returned_to).toBe('Walk-in claimant');
+
+    const paperReport = await createGuestReport();
+    token = await csrfFor(agent, '/admin/moderation');
+    const paperReceipt = await agent.post(`/admin/moderation/${paperReport.reference_no}/received`)
+      .type('form').send({
+        _csrf: token,
+        received_location: 'lost_found_office',
+        proof_type: 'paper_receipt',
+        proof_reference: 'CSPC-INTAKE-2026-0088',
+      });
+    expect(paperReceipt.status).toBe(303);
+    current = await reportModel.findByReference(paperReport.reference_no);
+    expect(current.office_received_proof_type).toBe('paper_receipt');
+    expect(current.office_received_proof_ref).toBe('CSPC-INTAKE-2026-0088');
   });
 
   it('lets Staff/Admin decide guest claims, but not their own claims or registered-report claims', async () => {
@@ -231,7 +288,9 @@ describe('guest found-item workflow', () => {
     const student = await findUser('student.test@cspc.edu.ph');
     const owner = await findUser('owner.test@cspc.edu.ph');
     const guestReport = await createGuestReport();
-    await reportModel.recordOfficeReceipt(guestReport.id, 'lost_found_office', staff.id);
+    await reportModel.recordOfficeReceipt(
+      guestReport.id, 'lost_found_office', staff.id, 'qr_code', guestReport.reference_no
+    );
     await reportModel.moderate(guestReport.id, 'approved', staff.id);
 
     const guestClaim = await claimModel.create({
@@ -254,7 +313,12 @@ describe('guest found-item workflow', () => {
     expect((await claimModel.findById(guestClaim.id)).status).toBe('approved');
 
     const ownGuestReport = await createGuestReport();
-    await reportModel.recordOfficeReceipt(ownGuestReport.id, 'campus_gate_guard', staff.id);
+    await reportModel.recordOfficeReceipt(
+      ownGuestReport.id, 'campus_gate_guard', staff.id, 'paper_receipt', 'CSPC-GATE-2026-001'
+    );
+    const ownGuestReceipt = await reportModel.findByReference(ownGuestReport.reference_no);
+    expect(ownGuestReceipt.office_received_proof_type).toBe('paper_receipt');
+    expect(ownGuestReceipt.office_received_proof_ref).toBe('CSPC-GATE-2026-001');
     await reportModel.moderate(ownGuestReport.id, 'approved', staff.id);
     const staffClaim = await claimModel.create({
       report_id: ownGuestReport.id,

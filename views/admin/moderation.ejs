@@ -6,7 +6,7 @@
 <%- include('../partials/adminOpen', { title: title, active: 'moderation' }) %>
 
   <h1>Guest report review</h1>
-  <p class="muted">Guest reports stay private until staff confirm the item is physically at the Lost and Found Office or with a campus gate guard, then approve it. Contact details below are for staff only.</p>
+  <p class="muted">Guest reports stay private until staff confirm the item is physically at the Lost and Found Office or with a campus gate guard, then approve it. Staff must check the report QR/reference or a paper receipt and record its code/number. Contact details below are for staff only.</p>
 
   <nav class="mod-tabs" aria-label="Review status">
     <% _tabs.forEach(function (t) { %>
@@ -48,6 +48,7 @@
                   <% if (r.office_received_at) { %>
                     <%= officeReceiptLocations[r.office_received_location] || 'Unknown location' %> &middot; <%= _fmt(r.office_received_at) %>
                     <% if (r.office_receiver_name) { %><br><span class="muted">Confirmed by <%= r.office_receiver_name %></span><% } %>
+                    <% if (r.office_received_proof_type) { %><br><span class="muted">Proof: <%= receiptProofTypes[r.office_received_proof_type] %> &middot; <%= r.office_received_proof_ref %></span><% } %>
                   <% } else { %><span class="muted">Not yet confirmed</span><% } %>
                 </dd></div>
                 <div><dt>Sent</dt><dd><%= _fmt(r.created_at) %></dd></div>
@@ -70,6 +71,16 @@
                     <option value="lost_found_office">CSPC Lost and Found Office</option>
                     <option value="campus_gate_guard">Campus guard at gate</option>
                   </select>
+                  <label for="proof-type-<%= r.id %>">Proof checked</label>
+                  <select id="proof-type-<%= r.id %>" name="proof_type" class="select" required>
+                    <option value="">Choose proof</option>
+                    <% Object.keys(receiptProofTypes).forEach(function (key) { %>
+                      <option value="<%= key %>"><%= receiptProofTypes[key] %></option>
+                    <% }); %>
+                  </select>
+                  <label for="proof-ref-<%= r.id %>">QR/reference code or paper receipt number</label>
+                  <input id="proof-ref-<%= r.id %>" name="proof_reference" class="input" type="text" maxlength="120" required
+                         placeholder="Enter code or receipt number">
                   <button class="btn btn--ghost btn--sm" type="submit">Confirm physical receipt</button>
                 </form>
                 <p class="field-hint">Only confirm after physically checking that the item was handed in.</p>
@@ -117,7 +128,7 @@
                 <%= r.location_name %><br>
                 <span class="muted">Found <%= fmtDate(r.occurred_on, { year: undefined }) %></span><br>
                 <span class="muted">Held: <%= r.holding_location %></span><br>
-                <% if (r.office_received_at) { %><span class="muted">Checked in at <%= officeReceiptLocations[r.office_received_location] || 'Unknown location' %> by <%= r.office_receiver_name || 'staff' %></span><br><% } %>
+                <% if (r.office_received_at) { %><span class="muted">Checked in at <%= officeReceiptLocations[r.office_received_location] || 'Unknown location' %> by <%= r.office_receiver_name || 'staff' %></span><br><% if (r.office_received_proof_type) { %><span class="muted">Proof: <%= receiptProofTypes[r.office_received_proof_type] %> &middot; <%= r.office_received_proof_ref %></span><br><% } %><% } %>
                 <span class="muted">Sent <%= _fmt(r.created_at) %></span>
               </td>
               <td>
@@ -137,6 +148,16 @@
                         <option value="lost_found_office">CSPC Lost and Found Office</option>
                         <option value="campus_gate_guard">Campus guard at gate</option>
                       </select>
+                      <label class="visually-hidden" for="proof-type-<%= r.id %>">Proof type for <%= r.reference_no %></label>
+                      <select id="proof-type-<%= r.id %>" name="proof_type" class="select" required>
+                        <option value="">Choose proof</option>
+                        <% Object.keys(receiptProofTypes).forEach(function (key) { %>
+                          <option value="<%= key %>"><%= receiptProofTypes[key] %></option>
+                        <% }); %>
+                      </select>
+                      <label class="visually-hidden" for="proof-ref-<%= r.id %>">QR/reference code or paper receipt number for <%= r.reference_no %></label>
+                      <input id="proof-ref-<%= r.id %>" name="proof_reference" class="input" type="text" maxlength="120" required
+                             placeholder="QR/reference code or receipt number">
                       <button class="btn btn--ghost btn--sm" type="submit">Confirm receipt</button>
                     </form>
                   <% } else { %>
