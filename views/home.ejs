@@ -102,8 +102,14 @@
       </ol>
     </section>
 
-    <section class="trust-strip" aria-labelledby="trust-h">
+    <section class="trust-strip" aria-labelledby="trust-h" data-trust-strip>
       <h2 id="trust-h" class="visually-hidden">Why the CSPC community can trust WhereITis</h2>
+      <%# Phones only (see mobile.css): this row collapses the three items below. Hidden on larger screens. %>
+      <button type="button" class="trust-toggle" data-trust-toggle aria-expanded="false">
+        <span class="trust-toggle__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.6 3 8.3 7 10 4-1.7 7-5.4 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
+        <span class="trust-toggle__text"><strong>Why trust WhereITis?</strong><small>Verified &middot; Moderated &middot; Private</small></span>
+        <svg class="trust-toggle__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
       <div class="trust-strip__item">
         <span class="trust-strip__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.6 3 8.3 7 10 4-1.7 7-5.4 7-10V6z"/><path d="m9 12 2 2 4-4"/></svg></span>
         <div><strong>School-verified accounts</strong><p>Sign-in uses CSPC email addresses and modern scrypt password protection.</p></div>
@@ -224,4 +230,5 @@
   </div>
 </main>
 
+<script src="/js/home-collapse.js?v=1" defer></script>
 <%- include('partials/foot') %>
