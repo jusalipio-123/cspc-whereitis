@@ -125,6 +125,36 @@ async function listUsers(filters = {}) {
   return { rows, total: Number(count[0].total), page, perPage };
 }
 
+// Delete an account and everything it owns (reports with their claims/comments/history,
+// the user's own claims, comments and messages). Admin accounts are protected.
+// Returns { ok, reason, files } - files are upload paths to clean off disk afterwards.
+async function deleteUser(id) {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const [[user]] = await conn.query('SELECT id, role, avatar_url FROM users WHERE id = ? FOR UPDATE', [id]);
+    if (!user) { await conn.rollback(); return { ok: false, reason: 'missing' }; }
+    if (user.role === 'admin') { await conn.rollback(); return { ok: false, reason: 'protected' }; }
+    const [photos] = await conn.query('SELECT photo_url FROM reports WHERE user_id = ? AND photo_url IS NOT NULL', [id]);
+    await conn.query('DELETE FROM reports WHERE user_id = ?', [id]);
+    await conn.query('DELETE FROM claims WHERE claimant_user_id = ?', [id]);
+    await conn.query('DELETE FROM report_comments WHERE user_id = ?', [id]);
+    await conn.query('DELETE FROM messages WHERE sender_user_id = ?', [id]);
+    await conn.query('DELETE FROM conversations WHERE owner_user_id = ? OR starter_user_id = ?', [id, id]);
+    await conn.query('DELETE FROM sessions WHERE user_id = ?', [id]).catch(() => {});
+    const [res] = await conn.query("DELETE FROM users WHERE id = ? AND role <> 'admin'", [id]);
+    await conn.commit();
+    return { ok: res.affectedRows > 0, files: [user.avatar_url].concat(photos.map((p) => p.photo_url)).filter(Boolean) };
+  } catch (err) {
+    await conn.rollback().catch(() => {});
+    // 1451 = still referenced (e.g. a staff member who changed the status of other people's reports)
+    if (err && err.errno === 1451) return { ok: false, reason: 'in_use' };
+    throw err;
+  } finally {
+    conn.release();
+  }
+}
+
 // Admin accounts can never be created or changed here: the admin role comes
 // only from ADMIN_EMAILS (see lib/migrate.js) or a manual SQL update.
 async function setUserRole(id, role) {
@@ -138,5 +168,5 @@ async function setUserRole(id, role) {
 
 module.exports = {
   badges, counts, activeUsers, ACTIVE_MINUTES, listComments, deleteComment,
-  deleteReport, setVisibility, listUsers, setUserRole,
+  deleteReport, setVisibility, listUsers, setUserRole, deleteUser,
 };
