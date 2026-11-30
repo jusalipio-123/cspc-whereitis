@@ -425,11 +425,18 @@
   .bn-go { transition: none; }
 }
 
-/* ---------- Users page: who is active right now ---------- */
-.bn-active { margin-bottom: var(--s-4); }
+/* ---------- Users page: who is active right now (small column on the right) ---------- */
+.adm-split { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: var(--s-4); align-items: start; }
+.adm-split__main { min-width: 0; }
+.bn-active { position: sticky; top: 5.75rem; order: 2; padding: var(--s-3); }
+.bn-active h2 { font-size: 1.05rem; margin: 0 0 .25rem; }
+.bn-active .adm-card__head { display: block; }
+.bn-active .adm-card__head p { margin: 0 0 .25rem; }
 .adm-live { display: inline-block; width: 10px; height: 10px; margin-right: .5rem; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 50%, transparent); animation: adm-live 2s ease-out infinite; }
 @keyframes adm-live { to { box-shadow: 0 0 0 9px transparent; } }
-.adm-activelist { list-style: none; margin: .5rem 0 0; padding: 0; max-height: 18rem; overflow: auto; }
-.adm-activelist li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: .75rem; align-items: center; padding: .5rem 0; border-top: 1px solid var(--border); }
-@media (max-width: 560px) { .adm-activelist li { grid-template-columns: minmax(0, 1fr) auto; } .adm-activelist li > :last-child { grid-column: 1 / -1; } }
+.adm-activelist { list-style: none; margin: .5rem 0 0; padding: 0; max-height: 26rem; overflow: auto; }
+.adm-activelist li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .1rem .5rem; align-items: center; padding: .5rem 0; border-top: 1px solid var(--border); }
+.adm-activelist__who { min-width: 0; overflow-wrap: anywhere; }
+.adm-activelist li > :last-child { grid-column: 1 / -1; }
+@media (max-width: 1100px) { .adm-split { grid-template-columns: minmax(0, 1fr); } .bn-active { position: static; order: -1; } }
 @media (prefers-reduced-motion: reduce) { .adm-live { animation: none; } }
