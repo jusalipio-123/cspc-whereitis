@@ -8,6 +8,12 @@
   const baseUrl = '/admin/users' + (_parts.length ? '?' + _parts.join('&') : '');
   const _here = baseUrl + (page > 1 ? (baseUrl.indexOf('?') === -1 ? '?' : '&') + 'page=' + page : '');
   const _label = { user: 'Student', staff: 'Staff', teacher: 'Teacher', admin: 'Admin' };
+  const _ini = function (n) { return String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w.charAt(0); }).join('').toUpperCase() || '?'; };
+  const _ago = function (d) {
+    const m = Math.max(0, Math.floor((Date.now() - new Date(d).getTime()) / 60000));
+    return m < 1 ? 'Just now' : m + ' min ago';
+  };
+  const _mins = function (d) { return Math.max(0, Math.floor((Date.now() - new Date(d).getTime()) / 60000)); };
 %>
 <%- include('../partials/adminOpen', { title: title, active: 'users' }) %>
   <header class="page-head">
@@ -44,16 +50,24 @@
   <% } else { %>
     <div class="registry-wrap">
       <table class="registry">
-        <thead><tr><th scope="col">Name</th><th scope="col">ID / email</th><th scope="col">Role</th><th scope="col">Reports</th><th scope="col">Joined</th><th scope="col">Change role</th></tr></thead>
+        <thead><tr><th scope="col">User</th><th scope="col">Role</th><th scope="col" class="adm-num">Reports</th><th scope="col">Joined</th><th scope="col">Change role</th></tr></thead>
         <tbody>
           <% result.rows.forEach(function (u) { %>
             <tr>
-              <td data-label="Name"><strong><%= u.full_name %></strong><% if (!u.email_verified_at) { %><br><span class="adm-tag adm-tag--muted">Email not verified</span><% } %></td>
-              <td data-label="ID / email"><span class="adm-small"><%= u.student_no %></span><br><span class="muted adm-small"><%= u.email %></span></td>
+              <td data-label="User">
+                <div class="adm-user">
+                  <span class="adm-user__av" aria-hidden="true"><%= _ini(u.full_name) %></span>
+                  <div class="adm-user__txt">
+                    <strong><%= u.full_name %></strong>
+                    <span class="adm-small muted"><%= u.student_no %> · <%= u.email %></span>
+                    <% if (!u.email_verified_at) { %><span class="adm-tag adm-tag--muted">Email not verified</span><% } %>
+                  </div>
+                </div>
+              </td>
               <td data-label="Role"><span class="adm-tag<%= u.role === 'admin' ? ' adm-tag--strong' : '' %>"><%= _label[u.role] || u.role %></span></td>
-              <td data-label="Reports"><%= u.report_count %></td>
-              <td data-label="Joined"><%= fmtDate(u.created_at) %></td>
-              <td class="adm-col-actions">
+              <td data-label="Reports" class="adm-num"><%= u.report_count %></td>
+              <td data-label="Joined" class="adm-nowrap"><%= fmtDate(u.created_at) %></td>
+              <td data-label="Change role" class="adm-col-actions">
                 <% if (u.role === 'admin' || u.id === meId) { %>
                   <span class="muted adm-small"><%= u.id === meId ? 'This is you' : 'Protected' %></span>
                 <% } else { %>
@@ -75,19 +89,24 @@
   <% } %>
   </div>
   <aside class="adm-card bn-active" id="active" aria-labelledby="active-h">
-    <div class="adm-card__head">
+    <div class="adm-active__head">
       <h2 id="active-h"><i class="adm-live" aria-hidden="true"></i>Active now</h2>
-      <p class="muted adm-small"><strong><%= active.length %></strong> signed-in <%= active.length === 1 ? 'user' : 'users' %> opened a page in the last <%= activeMinutes %> minutes. Visitors who are not signed in are not counted.</p>
+      <span class="adm-active__count" aria-label="<%= active.length %> online"><%= active.length %></span>
     </div>
+    <p class="adm-active__note">Signed-in users seen in the last <%= activeMinutes %> minutes.</p>
     <% if (!active.length) { %>
-      <p class="muted">Nobody is signed in and active right now.</p>
+      <p class="adm-active__empty">Nobody is signed in and active right now.</p>
     <% } else { %>
       <ul class="adm-activelist">
         <% active.forEach(function (a) { %>
-          <li>
-            <span class="adm-activelist__who"><strong><%= a.full_name %></strong><% if (a.id === meId) { %> <span class="muted">(you)</span><% } %><br><span class="muted adm-small"><%= a.student_no %></span></span>
+          <li class="adm-active__row">
+            <span class="adm-active__av<%= _mins(a.last_seen_at) >= 3 ? ' is-idle' : '' %>" aria-hidden="true"><%= _ini(a.full_name) %></span>
+            <span class="adm-active__who">
+              <strong title="<%= a.full_name %>"><%= a.full_name %><% if (a.id === meId) { %> <span class="muted">(you)</span><% } %></strong>
+              <span class="adm-active__sub"><%= a.student_no %></span>
+              <time class="adm-active__sub" datetime="<%= new Date(a.last_seen_at).toISOString() %>" title="<%= fmtDateTime(a.last_seen_at) %>"><%= _ago(a.last_seen_at) %></time>
+            </span>
             <span class="adm-tag<%= a.role === 'admin' ? ' adm-tag--strong' : '' %>"><%= _label[a.role] || a.role %></span>
-            <span class="muted adm-small">seen <%= fmtDateTime(a.last_seen_at) %></span>
           </li>
         <% }); %>
       </ul>
