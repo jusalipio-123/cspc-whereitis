@@ -190,7 +190,7 @@ The schema has fourteen tables:
 
 ## Guest and registered reports
 
-Anyone can report a **found** item without an account. A guest report needs an item name, category, description, where and when it was found, and a photo; name, email and phone are optional and visible to staff only. The finder must bring the item and its report reference to the **CSPC Lost and Found Office** or a **campus guard at a gate**. A staff member must physically confirm receipt at one of these locations before the report can be approved. Guest reports start with `moderation_status = 'pending'` and remain invisible everywhere public (lists, counters, matching, detail page) until both receipt and staff approval are recorded. On upgrade, previously approved guest found reports without a receipt confirmation are returned to the staff review queue. The confirmed handoff location is shown on the public report. **Lost** reports still need an account, because the owner is the person who needs notifications and messages.
+Anyone can report a **found** item without an account. A guest report needs an item name, category, description, where and when it was found, and a photo; name, email and phone are optional and visible to staff only. The finder must bring the item and show its report QR/reference code or a paper intake receipt at the **CSPC Lost and Found Office** or a **campus guard at a gate**. Staff record the matching code or receipt number when confirming physical receipt. Guest reports start with `moderation_status = 'pending'` and remain invisible everywhere public (lists, counters, matching, detail page) until both receipt and staff approval are recorded. On upgrade, previously approved guest found reports without a receipt confirmation are returned to the staff review queue. The confirmed handoff location and proof checked are recorded. **Lost** reports still need an account, because the owner is the person who needs notifications and messages.
 
 Claim decisions depend on the report source: the owner decides claims on registered reports; Staff/Admin review claims on guest reports because those reports have no account owner. Staff queues and pending badges include only guest-report claims.
 
@@ -202,7 +202,7 @@ Registered users keep everything they had (full form with photo and tags, edit w
 
 ### Guest finds an item with a WhereITis QR tag
 
-A guest can scan a recognized tag and submit finder details without creating an account. The details remain private and the owner is not notified until Staff/Admin physically confirm receipt at the CSPC Lost and Found Office or a campus gate. That confirmation privately alerts the registered owner; it does not create a public report. If the tag is not recognized, the QR page links to the ordinary guest found-report form, which still requires staff receipt and approval before publication.
+A guest can scan a recognized tag and submit finder details without creating an account. Staff must check the matching item QR code or a paper receipt number when physically receiving the item at the CSPC Lost and Found Office or a campus gate. The details remain private and the owner is not notified until staff confirm receipt; that confirmation privately alerts the registered owner and does not create a public report. If the tag is not recognized, the QR page links to the ordinary guest found-report form, which also requires staff receipt proof and approval before publication.
 
 ## Accounts, identity and roles
 

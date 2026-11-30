@@ -14,6 +14,7 @@
 const express = require('express');
 const router = express.Router();
 const reportModel = require('../models/reportModel');
+const receiptProof = require('../lib/receiptProof');
 const validate = require('../middleware/validate');
 const { requireStaff } = require('../middleware/roles');
 
@@ -33,6 +34,7 @@ router.get('/', async (req, res, next) => {
       reports: rows,
       pendingCount: pending.length,
       officeReceiptLocations: reportModel.OFFICE_RECEIPT_LOCATIONS,
+      receiptProofTypes: receiptProof.TYPES,
     });
   } catch (err) {
     next(err);
@@ -94,8 +96,35 @@ router.post('/:reference/received', async (req, res, next) => {
       return res.redirect(303, back + '?flash=err:' + encodeURIComponent(locationResult.error));
     }
 
+    const proofTypeResult = validate.oneOf(
+      Object.keys(receiptProof.TYPES),
+      'Proof type'
+    )(req.body.proof_type);
+    const proofReferenceResult = validate.compose(
+      validate.required('QR code or paper receipt number'),
+      validate.maxLen(120, 'QR code or paper receipt number')
+    )(req.body.proof_reference);
+    if (!proofTypeResult.ok || !proofReferenceResult.ok) {
+      const error = !proofTypeResult.ok ? proofTypeResult.error : proofReferenceResult.error;
+      return res.redirect(303, back + '?flash=err:' + encodeURIComponent(error));
+    }
+    const proofResult = receiptProof.validate(
+      proofTypeResult.value,
+      proofReferenceResult.value,
+      report.reference_no
+    );
+    if (!proofResult.ok) {
+      return res.redirect(303, back + '?flash=err:' + encodeURIComponent(proofResult.error));
+    }
+
     try {
-      await reportModel.recordOfficeReceipt(report.id, locationResult.value, req.viewer.id);
+      await reportModel.recordOfficeReceipt(
+        report.id,
+        locationResult.value,
+        req.viewer.id,
+        proofTypeResult.value,
+        proofResult.value
+      );
     } catch (err) {
       return res.redirect(303, back + '?flash=err:' + encodeURIComponent(err.message));
     }

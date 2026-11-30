@@ -10,6 +10,7 @@ const { pool } = require('../db');
 const db = require('../db');
 const { nextReference } = require('../lib/refs');
 const officeReceipt = require('../lib/officeReceipt');
+const receiptProof = require('../lib/receiptProof');
 const { canTransition } = require('../lib/status');
 const tagModel = require('./tagModel');
 
@@ -528,17 +529,29 @@ async function listForModeration(view = 'pending') {
 }
 
 // Staff confirm physical receipt before a guest report can be published.
-async function recordOfficeReceipt(reportId, location, staffId) {
+async function recordOfficeReceipt(reportId, location, staffId, proofType, proofReference) {
   const holdingLocation = officeReceipt.labelFor(location);
   if (!holdingLocation) throw new Error('Choose a valid item drop-off location.');
+
+  const [reports] = await pool.execute(
+    `SELECT reference_no FROM reports
+      WHERE id = ? AND kind = 'found' AND submitter_type = 'guest'
+        AND moderation_status = 'pending' AND office_received_at IS NULL`,
+    [reportId]
+  );
+  if (!reports.length) {
+    throw new Error('This pending guest report is already checked in or is no longer available.');
+  }
+  const proofResult = receiptProof.validate(proofType, proofReference, reports[0].reference_no);
+  if (!proofResult.ok) throw new Error(proofResult.error);
 
   const [result] = await pool.execute(
     `UPDATE reports
         SET office_received_location = ?, office_received_by = ?, office_received_at = NOW(),
-            holding_location = ?
+            office_received_proof_type = ?, office_received_proof_ref = ?, holding_location = ?
       WHERE id = ? AND kind = 'found' AND submitter_type = 'guest'
         AND moderation_status = 'pending' AND office_received_at IS NULL`,
-    [location, staffId, holdingLocation, reportId]
+    [location, staffId, proofType, proofResult.value, holdingLocation, reportId]
   );
   if (!result.affectedRows) {
     throw new Error('This pending guest report is already checked in or is no longer available.');
