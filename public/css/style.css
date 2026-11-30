@@ -1649,6 +1649,9 @@ input, textarea { caret-color: var(--brand); }
 /* Guest confirmation page */
 .thanks { max-width: 62ch; padding: var(--s-4) 0; }
 .thanks__ref { font-size: 1.1em; font-weight: 700; }
+.thanks__qr { width: min(100%, 17rem); margin: var(--s-3) auto var(--s-4); text-align: center; }
+.thanks__qr img { display: block; width: min(100%, 12rem); height: auto; margin: 0 auto; background: #fff; }
+.thanks__qr figcaption { margin-top: var(--s-2); }
 .thanks__upgrade { margin: var(--s-4) 0; }
 .thanks__links { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 

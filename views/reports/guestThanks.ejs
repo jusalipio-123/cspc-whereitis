@@ -10,15 +10,15 @@
     <% if (ref) { %>
       <p>Your reference number is <code class="thanks__ref"><%= ref %></code>. Please write it down; it is how staff will identify your report.</p>
     <% } %>
+    <% if (kind === 'found' && ref) { %>
+      <figure class="card thanks__qr">
+        <img src="/qr/<%= encodeURIComponent(ref) %>/image.svg" alt="QR code for report <%= ref %>" width="192" height="192">
+        <figcaption class="muted">Show this QR code or give staff your reference number at drop-off.</figcaption>
+      </figure>
+    <% } %>
     <p>Your report stays private until staff confirm the item was handed in and approve it. Keep your reference number; you cannot edit a guest report afterwards.</p>
     <% if (kind === 'found') { %>
       <p>Bring the item and show this report QR code or a paper receipt at the CSPC Lost and Found Office or a campus guard at a gate. Staff will record the code or receipt number when checking in the item. Please do not leave it unattended.</p>
-      <% if (ref) { %>
-        <figure style="margin:1rem auto;max-width:220px;text-align:center">
-          <img src="/qr/<%= encodeURIComponent(ref) %>/image.svg" alt="QR code for report <%= ref %>" width="176" height="176">
-          <figcaption class="muted">Report <code><%= ref %></code></figcaption>
-        </figure>
-      <% } %>
     <% } %>
 
     <div class="card upgrade-card thanks__upgrade">
