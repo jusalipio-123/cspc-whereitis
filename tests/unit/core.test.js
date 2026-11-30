@@ -2,6 +2,7 @@
 const matching = require('../../lib/matching');
 const passwords = require('../../lib/passwords');
 const validate = require('../../middleware/validate');
+const reportModel = require('../../models/reportModel');
 const { pool } = require('../../db');
 
 afterAll(async () => { await pool.end(); });
@@ -55,6 +56,29 @@ describe('deterministic matching (lib/matching.js)', () => {
     const result = matching.scoreMatch(baseA, baseB);
     expect(result.reasons.length).toBeGreaterThan(0);
     result.reasons.forEach((reason) => expect(typeof reason).toBe('string'));
+  });
+});
+
+describe('report list search (models/reportModel.js)', () => {
+  it('searches report references with a bound parameter', async () => {
+    const execute = vi.spyOn(pool, 'execute')
+      .mockResolvedValueOnce([[{ total: 0 }], []])
+      .mockResolvedValueOnce([[], []]);
+
+    try {
+      await reportModel.list({ q: 'LF-2026-0123' });
+
+      const [sql, params] = execute.mock.calls[0];
+      expect(sql).toContain('r.reference_no LIKE ?');
+      expect(sql).not.toContain('LF-2026-0123');
+      expect(params).toEqual([
+        '%LF-2026-0123%',
+        '%LF-2026-0123%',
+        '%LF-2026-0123%',
+      ]);
+    } finally {
+      execute.mockRestore();
+    }
   });
 });
 
