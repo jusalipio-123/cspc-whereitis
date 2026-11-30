@@ -536,6 +536,10 @@ describe('guest found-item workflow', () => {
     const updatedReport = await reportModel.findByReference(report.reference_no);
     expect(updatedReport.status).toBe('returned');
     expect(updatedReport.returned_to).toBe('Walk-in claimant');
+    const latestReports = await reportModel.latestN(50);
+    expect(latestReports.some((latest) => latest.id === report.id)).toBe(false);
+    const recentlyReturned = await reportModel.latestReturned(50);
+    expect(recentlyReturned.some((returned) => returned.id === report.id)).toBe(true);
     const [[guestRequest]] = await pool.execute(
       'SELECT status FROM guest_claim_requests WHERE id = ?',
       [guestRequestId]
