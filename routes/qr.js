@@ -183,7 +183,7 @@ router.post('/:code/message', async (req, res, next) => {
       return res.redirect(
         303,
         '/qr/' + encodeURIComponent(belonging.tag_code) +
-          '?flash=info:' + encodeURIComponent('This is your own registered belonging.')
+          '?flash=info:' + encodeURIComponent('This is your own tagged item.')
       );
     }
 
