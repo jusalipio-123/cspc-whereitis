@@ -106,11 +106,12 @@ describe('authenticated routes', () => {
     expect(res.text).toContain('My Reports');
   });
 
-  it('hides read notifications from the inbox while retaining their read state', async () => {
+  it('keeps read notifications in inbox history without counting them as unread', async () => {
     const [[user]] = await pool.execute(
       'SELECT id FROM users WHERE email = ? LIMIT 1',
       ['student.test@cspc.edu.ph']
     );
+    const unreadBefore = await notificationModel.unreadCount(user.id);
     const body = 'Inbox read-state test ' + Math.random().toString(36).slice(2);
     const [result] = await pool.execute(
       `INSERT INTO notifications (user_id, type, body, link)
@@ -121,12 +122,22 @@ describe('authenticated routes', () => {
     try {
       expect((await notificationModel.listByUser(user.id)).some((n) => n.id === result.insertId)).toBe(true);
       await notificationModel.markRead(result.insertId, user.id);
-      expect((await notificationModel.listByUser(user.id)).some((n) => n.id === result.insertId)).toBe(false);
+      const history = await notificationModel.listByUser(user.id);
+      expect(history.find((n) => n.id === result.insertId).is_read).toBe(1);
+      expect(await notificationModel.unreadCount(user.id)).toBe(unreadBefore);
       const [[stored]] = await pool.execute(
         'SELECT is_read FROM notifications WHERE id = ? AND user_id = ?',
         [result.insertId, user.id]
       );
       expect(stored.is_read).toBe(1);
+
+      const agent = request.agent(app);
+      await signIn(agent, 'student.test@cspc.edu.ph', 'StudentPass123!');
+      const inbox = await agent.get('/notifications');
+      expect(inbox.status).toBe(200);
+      expect(inbox.text).toContain('History');
+      expect(inbox.text).toContain(body);
+      expect(inbox.text).not.toContain(`data-read-url="/notifications/${result.insertId}/read"`);
     } finally {
       await pool.execute('DELETE FROM notifications WHERE id = ?', [result.insertId]);
     }

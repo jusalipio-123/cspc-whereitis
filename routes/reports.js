@@ -391,6 +391,15 @@ router.post('/guest', upload.parsePhoto, async (req, res, next) => {
     });
     const { values, errors } = validated;
     let ok = validated.ok;
+    const dropoffResult = validate.oneOf(
+      Object.keys(reportModel.OFFICE_RECEIPT_LOCATIONS),
+      'Drop-off location'
+    )(req.body.guest_dropoff_location);
+    values.guest_dropoff_location = dropoffResult.value || '';
+    if (!dropoffResult.ok) {
+      errors.guest_dropoff_location = dropoffResult.error;
+      ok = false;
+    }
 
     // Optional staff-only contact details must still be usable if supplied.
     const contactName = validate.optional(validate.maxLen(120, 'Name'))(req.body.contact_name);
@@ -434,6 +443,7 @@ router.post('/guest', upload.parsePhoto, async (req, res, next) => {
       guest_contact_phone: contactPhone.value || null,
       submitter_ip_hash: sourceHash,
     });
+    await notificationModel.notifyStaffOfGuestReport(created);
 
     return res.redirect(
       303,

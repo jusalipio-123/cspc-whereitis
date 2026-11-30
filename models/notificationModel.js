@@ -25,12 +25,29 @@ async function create({ user_id, type, report_id = null, body, link }) {
   }
 }
 
+async function notifyStaffOfGuestReport(report) {
+  const body = `New guest report awaiting review: ${report.title} (${report.reference_no})`.slice(0, 255);
+  try {
+    const [result] = await pool.execute(
+      `INSERT INTO notifications (user_id, type, report_id, body, link)
+       SELECT id, 'guest_report_submitted', ?, ?, '/admin/moderation'
+         FROM users
+        WHERE role IN ('staff', 'admin')`,
+      [report.id, body]
+    );
+    return result.affectedRows;
+  } catch (err) {
+    console.error('[notifications] could not notify staff about guest report:', err.message);
+    return 0;
+  }
+}
+
 async function listByUser(userId, limit = 50) {
   const safe = Math.min(Math.max(Number(limit) || 50, 1), 200);
   const [rows] = await pool.execute(
     `SELECT id, type, report_id, body, link, is_read, created_at
-     FROM notifications WHERE user_id = ? AND is_read = 0
-     ORDER BY created_at DESC, id DESC LIMIT ?`,
+     FROM notifications WHERE user_id = ?
+     ORDER BY is_read ASC, created_at DESC, id DESC LIMIT ?`,
     [userId, String(safe)]
   );
   return rows;
@@ -99,6 +116,6 @@ async function setEmailPref(userId, enabled) {
 }
 
 module.exports = {
-  create, listByUser, listAll, unreadCount, markRead, markAllRead, markLinkRead,
+  create, notifyStaffOfGuestReport, listByUser, listAll, unreadCount, markRead, markAllRead, markLinkRead,
   getEmailPref, setEmailPref,
 };

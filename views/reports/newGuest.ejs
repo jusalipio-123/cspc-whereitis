@@ -5,6 +5,7 @@
   const _fieldIds = {
     form: 'form-alert', title: 'title', category_id: 'category_id', description: 'description', photo: 'photo',
     location_id: 'location_id', occurred_on: 'occurred_on',
+    guest_dropoff_location: 'guest_dropoff_location',
     contact_name: 'contact_name', contact_email: 'contact_email', contact_phone: 'contact_phone'
   };
   const _errorKeys = Object.keys(_fieldIds).filter(function (k) { return _errors[k]; });
@@ -126,7 +127,18 @@
         </div>
 
         <% if (!_lost) { %>
-          <p class="field-hint">Before staff can publish the report, hand the item to the CSPC Lost and Found Office or a campus guard at a gate. After submitting, show staff your report reference so they can check it in.</p>
+          <div class="field">
+            <label for="guest_dropoff_location">Where will you hand in the item? <span class="req" aria-hidden="true">*</span></label>
+            <select id="guest_dropoff_location" name="guest_dropoff_location" class="select" required
+                    <%= _errors.guest_dropoff_location ? 'aria-invalid="true" aria-describedby="err-dropoff"' : '' %>>
+              <option value="">Choose a drop-off point</option>
+              <option value="lost_found_office" <%= values.guest_dropoff_location === 'lost_found_office' ? 'selected' : '' %>>CSPC Lost and Found Office</option>
+              <option value="campus_gate_guard" <%= values.guest_dropoff_location === 'campus_gate_guard' ? 'selected' : '' %>>Campus guard at gate</option>
+            </select>
+            <% if (_errors.guest_dropoff_location) { %><p class="field-error" id="err-dropoff"><%= _errors.guest_dropoff_location %></p><% } %>
+            <p class="field-hint">Staff will verify where the item is actually handed in.</p>
+          </div>
+          <p class="field-hint">Staff confirm the handoff, then decide whether to approve and publish the report. Show them your report QR code or reference number.</p>
         <% } %>
       </section>
 
