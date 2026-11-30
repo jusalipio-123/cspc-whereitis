@@ -29,7 +29,7 @@ async function listByUser(userId, limit = 50) {
   const safe = Math.min(Math.max(Number(limit) || 50, 1), 200);
   const [rows] = await pool.execute(
     `SELECT id, type, report_id, body, link, is_read, created_at
-     FROM notifications WHERE user_id = ?
+     FROM notifications WHERE user_id = ? AND is_read = 0
      ORDER BY created_at DESC, id DESC LIMIT ?`,
     [userId, String(safe)]
   );
