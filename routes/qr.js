@@ -19,7 +19,6 @@ const notificationModel = require('../models/notificationModel');
 const validate = require('../middleware/validate');
 const antispam = require('../lib/antispam');
 const qr = require('../lib/qr');
-const { requireIdentity } = require('../middleware/identity');
 
 const MAX_FINDER_ALERTS_PER_DAY = 6;
 
@@ -52,11 +51,8 @@ async function resolveTarget(rawCode, identity) {
   return { type: 'report', code: report.reference_no, report };
 }
 
-// GET /qr/scan — Dedicated camera / upload / manual QR scanner page.
-// Signed-in users only; guests are sent to /sign-in?next=/qr/scan.
-// (Individual sticker pages, /qr/:code, stay public so a finder can scan a
-// sticker with their phone's Camera app without an account.)
-router.get('/scan', requireIdentity, (req, res) => {
+// GET /qr/scan — Public camera / upload / manual scanner for guest finders.
+router.get('/scan', (req, res) => {
   res.render('qr/scan', {
     title: 'Scan QR Code',
   });

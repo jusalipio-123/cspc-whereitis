@@ -128,6 +128,7 @@ The schema has fourteen tables:
 | GET | `/api/nexus/radar` | Public | JSON zone counts for the campus radar |
 | POST | `/api/nexus/scan` | Public | Explainable match scan against open reports (rate-limited) |
 | GET | `/health` | Public | JSON liveness/DB check |
+| GET | `/qr/scan` | Public | Scan, upload, or enter a WhereITis tag or report code |
 | GET | `/reports` | Public | List + filter reports |
 | GET | `/reports/new` | Public | Guests get the simple found-item form; signed-in users get the full form (`?kind=lost` needs sign-in) |
 | POST | `/reports` | Identity required | Create a report (registered users; published immediately) |
