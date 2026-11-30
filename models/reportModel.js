@@ -145,7 +145,7 @@ async function findById(id) {
 // are concatenated; every user value goes through the params array.
 async function list(filters = {}) {
   const {
-    kind, category_id, location_id, status, from, to, q, tag_slug,
+    kind, category_id, location_id, location_ids, status, from, to, q, tag_slug,
     sort = 'newest', active_only = false,
     page = 1, perPage = 12,
   } = filters;
@@ -155,7 +155,10 @@ async function list(filters = {}) {
 
   if (kind) { where.push('r.kind = ?'); params.push(kind); }
   if (category_id) { where.push('r.category_id = ?'); params.push(category_id); }
-  if (location_id) { where.push('r.location_id = ?'); params.push(location_id); }
+  if (Array.isArray(location_ids) && location_ids.length) {
+    where.push('r.location_id IN (' + location_ids.map(() => '?').join(',') + ')');
+    params.push(...location_ids);
+  } else if (location_id) { where.push('r.location_id = ?'); params.push(location_id); }
   if (status) { where.push('r.status = ?'); params.push(status); }
   // Lost / Found boards only show items that are still unresolved unless asked otherwise.
   else if (active_only) { where.push("r.status IN ('open','matched')"); }
