@@ -178,11 +178,13 @@
   }
 
   stack.addEventListener('submit', function (e) {
-    e.preventDefault();
     var form = e.target;
+    var action = form && form.getAttribute('action') || '';
+    if (!/\/(?:approve|reject)$/.test(action)) { return; }
+    e.preventDefault();
     var card = form.closest('.mod-card');
     if (!card || card !== topCard()) { return; }
-    var kind = /\/approve$/.test(form.getAttribute('action')) ? 'approve' : 'reject';
+    var kind = /\/approve$/.test(action) ? 'approve' : 'reject';
     if (kind === 'reject') {
       if (!card.classList.contains('is-rejecting')) { openReject(card); return; }
       if (!form.checkValidity()) { form.reportValidity(); return; }
