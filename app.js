@@ -119,6 +119,7 @@ app.use((req, res, next) => {
 app.use(require('./middleware/logger'));
 app.use(require('./middleware/flash'));
 app.use(require('./middleware/identity').optionalIdentity);
+app.use(require('./middleware/lastSeen'));
 app.use(require('./middleware/csrf').middleware); // must run after identity (cookie jar) and after body parsing
 app.use(require('./middleware/unread'));
 
