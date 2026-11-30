@@ -180,8 +180,41 @@ async function update(id, data) {
   return result.affectedRows > 0;
 }
 
+// usage: how many reports and rooms each location has, so the admin list can say what is safe to delete.
+async function usage() {
+  const [reports] = await pool.execute('SELECT location_id AS id, COUNT(*) AS n FROM reports GROUP BY location_id');
+  const [rooms] = await pool.execute('SELECT parent_id AS id, COUNT(*) AS n FROM locations WHERE parent_id IS NOT NULL GROUP BY parent_id');
+  const out = {};
+  reports.forEach((r) => { out[r.id] = { reports: Number(r.n), rooms: 0 }; });
+  rooms.forEach((r) => { (out[r.id] = out[r.id] || { reports: 0, rooms: 0 }).rooms = Number(r.n); });
+  return out;
+}
+
+// remove: delete a location only when nothing depends on it. Reports keep their location for good
+// (the schema uses ON DELETE RESTRICT), the "Other" row is a system row, and a building must lose its rooms first.
+// Returns { ok: true } or { ok: false, reason }.
+async function remove(id) {
+  const loc = await findById(id);
+  if (!loc) return { ok: false, reason: 'That location no longer exists.' };
+  if (loc.is_other) return { ok: false, reason: 'The "Other" location is a system option and cannot be deleted.' };
+  const u = (await usage())[id] || { reports: 0, rooms: 0 };
+  if (u.reports > 0) {
+    return { ok: false, reason: loc.name + ' is used by ' + u.reports + (u.reports === 1 ? ' report' : ' reports') + ' and cannot be deleted. Set it to staff-only instead to hide it from the forms.' };
+  }
+  if (u.rooms > 0) {
+    return { ok: false, reason: loc.name + ' still has ' + u.rooms + (u.rooms === 1 ? ' room' : ' rooms') + ' inside it. Delete or move them first.' };
+  }
+  try {
+    const [r] = await pool.execute('DELETE FROM locations WHERE id = ? AND is_other = 0', [id]);
+    return r.affectedRows > 0 ? { ok: true, name: loc.name } : { ok: false, reason: 'That location no longer exists.' };
+  } catch (err) {
+    if (err.errno === 1451) return { ok: false, reason: loc.name + ' is still in use and cannot be deleted.' };
+    throw err;
+  }
+}
+
 module.exports = {
-  list, listPublic, findBySlug, findById, create,
+  list, listPublic, usage, remove, findBySlug, findById, create,
   setPlacement, clearPlacement, setParent, mapPlaces, parseOutline,
   listForMap, update,
 };
