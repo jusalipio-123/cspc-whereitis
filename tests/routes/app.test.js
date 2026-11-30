@@ -4,6 +4,8 @@ const app = require('../../app');
 const { pool } = require('../../db');
 const hmac = require('../../lib/hmac');
 const notificationModel = require('../../models/notificationModel');
+const categoryModel = require('../../models/categoryModel');
+const locationModel = require('../../models/locationModel');
 
 afterAll(async () => { await pool.end(); });
 
@@ -170,3 +172,118 @@ describe('authenticated routes', () => {
     expect(after.headers.location).toContain('/sign-in');
   });
 });
+
+describe('admin lookup management', () => {
+  it('validates lookup edits, preserves location visibility, and blocks deleting a used category', async () => {
+    const agent = request.agent(app);
+    const login = await signIn(agent, 'admin.test@cspc.edu.ph', 'AdminPass123!');
+    expect(login.status).toBe(303);
+
+    const suffix = Date.now().toString(36);
+    const category = await categoryModel.create({
+      name: 'Lookup test ' + suffix,
+      slug: 'lookup-test-' + suffix,
+      icon_key: null,
+      sort_order: 2,
+    });
+    const location = await locationModel.create({
+      name: 'Lookup location ' + suffix,
+      zone: 'Test zone',
+      is_public: false,
+    });
+    let reportId = null;
+
+    try {
+      const categoryEdit = await agent.get('/admin/categories/' + category.id + '/edit');
+      expect(categoryEdit.status).toBe(200);
+      const invalidCategory = await agent
+        .post('/admin/categories/' + category.id + '/edit')
+        .type('form')
+        .send({ name: category.name, slug: 'Bad Slug', icon_key: '', sort_order: '2', _csrf: csrfToken(categoryEdit) });
+      expect(invalidCategory.status).toBe(422);
+      expect(invalidCategory.text).toContain('Slug must be lowercase');
+
+      const validCategory = await agent
+        .post('/admin/categories/' + category.id + '/edit')
+        .type('form')
+        .send({
+          name: category.name + ' Updated',
+          slug: 'lookup-updated-' + suffix,
+          icon_key: 'box',
+          sort_order: '3',
+          _csrf: csrfToken(categoryEdit),
+        });
+      expect(validCategory.status).toBe(303);
+      expect((await categoryModel.findById(category.id)).slug).toBe('lookup-updated-' + suffix);
+
+      const [[admin]] = await pool.execute(
+        'SELECT id FROM users WHERE email = ? LIMIT 1',
+        ['admin.test@cspc.edu.ph']
+      );
+      const [report] = await pool.execute(
+        `INSERT INTO reports
+           (reference_no, user_id, submitter_type, kind, category_id, location_id, title, description, occurred_on)
+         VALUES (?, ?, 'registered', 'lost', ?, ?, 'Lookup test item', 'A test report for category usage.', CURDATE())`,
+        ['L' + Date.now().toString(36).toUpperCase(), admin.id, category.id, location.id]
+      );
+      reportId = report.insertId;
+
+      const categoriesPage = await agent.get('/admin/categories');
+      expect(categoriesPage.status).toBe(200);
+      expect(categoriesPage.text).toContain('1 report');
+      expect(categoriesPage.text).toContain('In use');
+      expect(categoriesPage.text).toContain(`href="/admin/categories/${category.id}/edit"`);
+
+      const deleteCategory = await agent
+        .post('/admin/categories/' + category.id + '/delete')
+        .type('form')
+        .send({ _csrf: csrfToken(categoriesPage) });
+      expect(deleteCategory.status).toBe(303);
+      expect(deleteCategory.headers.location).toContain('flash=err:');
+      expect(await categoryModel.findById(category.id)).not.toBeNull();
+
+      const locationsPage = await agent.get('/admin/locations');
+      expect(locationsPage.status).toBe(200);
+      expect(locationsPage.text).toContain(`href="/admin/locations/${location.id}/edit">Edit details</a>`);
+      const locationEdit = await agent.get('/admin/locations/' + location.id + '/edit');
+      expect(locationEdit.status).toBe(200);
+      const updateLocation = await agent
+        .post('/admin/locations/' + location.id + '/edit')
+        .type('form')
+        .send({
+          name: location.name + ' Updated',
+          zone: 'Updated zone',
+          _csrf: csrfToken(locationEdit),
+        });
+      expect(updateLocation.status).toBe(303);
+      const updatedLocation = await locationModel.findById(location.id);
+      expect(updatedLocation).toMatchObject({
+        name: location.name + ' Updated',
+        zone: 'Updated zone',
+        is_public: 0,
+      });
+
+      const [[otherCategory]] = await pool.execute(
+        'SELECT id FROM categories WHERE is_other = 1 LIMIT 1'
+      );
+      const protectedCategory = await agent.get('/admin/categories/' + otherCategory.id + '/edit');
+      expect(protectedCategory.status).toBe(303);
+      const deleteOtherCategory = await agent
+        .post('/admin/categories/' + otherCategory.id + '/delete')
+        .type('form')
+        .send({ _csrf: csrfToken(categoriesPage) });
+      expect(deleteOtherCategory.status).toBe(303);
+      expect(await categoryModel.findById(otherCategory.id)).not.toBeNull();
+    } finally {
+      if (reportId) await pool.execute('DELETE FROM reports WHERE id = ?', [reportId]);
+      await categoryModel.remove(category.id);
+      await locationModel.remove(location.id);
+    }
+  });
+});
+
+function csrfToken(response) {
+  const match = response.text.match(/name="_csrf"\s+value="([^"]+)"/);
+  expect(match, 'CSRF input missing from rendered form').toBeTruthy();
+  return match[1];
+}

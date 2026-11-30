@@ -1,0 +1,57 @@
+<%
+  const _errors = errors || {};
+  const _values = values || {};
+%>
+<%- include('../partials/adminOpen', { title: 'Edit category', active: 'categories' }) %>
+
+  <div class="adm-pagehead">
+    <div>
+      <p class="adm-eyebrow">Admin settings</p>
+      <h1>Edit category</h1>
+      <p class="muted">Update the report category and its display order.</p>
+    </div>
+    <a class="btn btn--ghost" href="/admin/categories">Back to categories</a>
+  </div>
+
+  <section class="adm-lookup-edit-card" aria-label="Category details">
+    <p class="adm-edit-note">Changing the slug changes the category's public filter URL. Existing reports and tagged items stay linked to this category.</p>
+    <form method="post" action="/admin/categories/<%= category.id %>/edit" class="adm-lookup-edit-form" novalidate>
+      <% if (_errors.form) { %><p class="field-error adm-form-error" role="alert"><%= _errors.form %></p><% } %>
+      <div class="field">
+        <label for="category-name">Name <span class="req" aria-hidden="true">*</span></label>
+        <input id="category-name" name="name" class="input" type="text" maxlength="60" required value="<%= _values.name || '' %>"
+               <%= _errors.name ? 'aria-invalid="true" aria-describedby="category-name-error"' : '' %>>
+        <% if (_errors.name) { %><p class="field-error" id="category-name-error"><%= _errors.name %></p><% } %>
+      </div>
+
+      <div class="field">
+        <label for="category-slug">Slug <span class="req" aria-hidden="true">*</span></label>
+        <input id="category-slug" name="slug" class="input" type="text" maxlength="60" required
+               value="<%= _values.slug || '' %>"
+               <%= _errors.slug ? 'aria-invalid="true" aria-describedby="category-slug-error"' : 'aria-describedby="category-slug-hint"' %>>
+        <% if (_errors.slug) { %><p class="field-error" id="category-slug-error"><%= _errors.slug %></p><% } %>
+        <p class="field-hint" id="category-slug-hint">Lowercase letters, numbers and hyphens only.</p>
+      </div>
+
+      <div class="field">
+        <label for="category-icon">Icon key <span class="muted">(optional)</span></label>
+        <input id="category-icon" name="icon_key" class="input" type="text" maxlength="40" value="<%= _values.icon_key || '' %>"
+               <%= _errors.icon_key ? 'aria-invalid="true" aria-describedby="category-icon-error"' : '' %>>
+        <% if (_errors.icon_key) { %><p class="field-error" id="category-icon-error"><%= _errors.icon_key %></p><% } %>
+      </div>
+
+      <div class="field">
+        <label for="category-order">Sort order</label>
+        <input id="category-order" name="sort_order" class="input" type="number" min="0" max="999"
+               value="<%= _values.sort_order === undefined || _values.sort_order === '' ? 0 : _values.sort_order %>"
+               <%= _errors.sort_order ? 'aria-invalid="true" aria-describedby="category-order-error"' : '' %>>
+        <% if (_errors.sort_order) { %><p class="field-error" id="category-order-error"><%= _errors.sort_order %></p><% } %>
+      </div>
+
+      <div class="form-actions adm-lookup-edit-actions">
+        <button type="submit" class="btn btn--primary">Save changes</button>
+        <a href="/admin/categories" class="btn btn--ghost">Cancel</a>
+      </div>
+    </form>
+  </section>
+<%- include('../partials/adminClose') %>

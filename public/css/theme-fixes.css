@@ -65,13 +65,23 @@
 .adm-category-actions { display: flex; align-items: end; padding-bottom: .05rem; }
 .adm-category-list { margin-top: var(--s-4); }
 .adm-category-wrap { margin-bottom: var(--s-4); }
-.adm-category-table { min-width: 620px; }
+.adm-category-table { min-width: 900px; }
 .adm-category-table th,
 .adm-category-table td { padding: .85rem 1rem; }
 .adm-category-table thead th { border-bottom-color: var(--border); }
 .adm-category-table tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--brand-050) 35%, var(--card)); }
 .adm-category-table tbody tr:hover td { background: var(--brand-050); }
 .adm-category-name { font-weight: 700; }
+.adm-category-row-actions { white-space: nowrap; }
+.adm-category-row-actions form { display: inline-flex; margin-left: .3rem; }
+.adm-category-row-actions .adm-small { margin-left: .3rem; }
+.adm-form-error { grid-column: 1 / -1; margin: 0; }
+.adm-lookup-edit-card { max-width: 860px; padding: 1.25rem; background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
+.adm-edit-note { margin: 0 0 1.25rem; padding: .8rem 1rem; color: var(--muted); background: var(--brand-050); border-left: 3px solid var(--brand); border-radius: 6px; font-size: .9rem; }
+.adm-lookup-edit-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.adm-lookup-edit-form .field { margin: 0; }
+.adm-lookup-edit-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .25rem; }
+.adm-lookup-edit-actions .btn { margin: 0; }
 .adm-code { display: inline-block; padding: .2rem .45rem; color: var(--ink); background: var(--brand-050); border: 1px solid var(--border); border-radius: 5px; font-size: .83em; overflow-wrap: anywhere; }
 .adm-order { display: inline-grid; min-width: 2rem; min-height: 2rem; place-items: center; color: var(--muted); background: var(--card); border: 1px solid var(--border); border-radius: 7px; font-size: .84rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .adm-category-empty { padding: 2rem !important; text-align: center !important; }
@@ -82,6 +92,11 @@
 @media (max-width: 520px) {
   .adm-category-form { grid-template-columns: minmax(0, 1fr); }
   .adm-category-actions { grid-column: auto; }
+}
+@media (max-width: 600px) {
+  .adm-lookup-edit-card { padding: 1rem; }
+  .adm-lookup-edit-form { grid-template-columns: minmax(0, 1fr); }
+  .adm-lookup-edit-actions { grid-column: auto; }
 }
 
 /* Search + filter chips */

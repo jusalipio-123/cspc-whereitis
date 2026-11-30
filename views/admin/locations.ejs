@@ -127,6 +127,7 @@
                 <span class="muted adm-small">System option</span>
               <% } else { %>
                 <div class="adm-loc-actions">
+                  <a class="btn btn--ghost btn--sm" href="/admin/locations/<%= l.id %>/edit">Edit details</a>
                   <% if (!l.parent_id) { %>
                     <a class="btn btn--ghost btn--sm" href="/admin/map?select=<%= l.id %>"><%= _isPlaced ? 'Edit pin' : 'Place on map' %></a>
                   <% } else { %><span aria-hidden="true"></span><% } %>
