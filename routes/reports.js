@@ -192,7 +192,9 @@ function validateReportFields(body, allTags, lookups) {
 // Public report list with filters, keyword search, tag filter, pagination.
 router.get('/', async (req, res, next) => {
   try {
-    const { kind, category, location, status, from, to, q, tag } = req.query;
+    const { kind, category, status, from, to, q, tag } = req.query;
+    // The Nexus map links here with ?location_id=; the filter form uses ?location=. Accept both.
+    const location = req.query.location || req.query.location_id;
     const mode = kind === 'lost' ? 'lost' : kind === 'found' ? 'found' : 'all';
     const sort = ['newest', 'oldest', 'recent', 'title'].includes(req.query.sort) ? req.query.sort : 'newest';
     const scope = req.query.scope === 'all' ? 'all' : 'active';
@@ -215,6 +217,10 @@ router.get('/', async (req, res, next) => {
       kind: mode === 'all' ? null : mode,
       category_id: categoryRow ? categoryRow.id : null,
       location_id: locationRow ? locationRow.id : null,
+      // A building also covers the rooms inside it (the map counts them together).
+      location_ids: locationRow
+        ? [locationRow.id, ...locations.filter((l) => l.parent_id === locationRow.id).map((l) => l.id)]
+        : null,
       status: status || null,
       from: from || null,
       to: to || null,
