@@ -1022,6 +1022,18 @@
         }
       });
     }
+
+    // Share: opens the phone/browser share sheet. Hidden where the browser has none (most desktops),
+    // so nobody sees a button that does nothing. Copy link covers those cases.
+    var shareBtn = el.querySelector('[data-beacon-share]');
+    if (shareBtn && navigator.share) {
+      shareBtn.hidden = false;
+      shareBtn.addEventListener('click', function () {
+        var shareUrl = el.getAttribute('data-url') || window.location.href;
+        if (shareUrl.charAt(0) === '/') shareUrl = window.location.origin + shareUrl;
+        navigator.share({ title: el.getAttribute('data-title') || 'CSPC WhereITis', text: ref, url: shareUrl }).catch(function () {});
+      });
+    }
   });
 
   // -------------------------------------------------------------------
