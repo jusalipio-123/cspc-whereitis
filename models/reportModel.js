@@ -15,7 +15,7 @@ const tagModel = require('./tagModel');
 const DETAIL_SELECT = `
   SELECT
     r.*,
-    u.full_name AS reporter_name,
+    u.full_name AS reporter_name, u.avatar_url AS reporter_avatar,
     CASE WHEN c.is_other = 1 AND r.category_other IS NOT NULL AND r.category_other <> '' THEN CONCAT('Other: ', r.category_other) ELSE c.name END AS category_name,
     c.slug       AS category_slug,
     c.is_other   AS category_is_other,
