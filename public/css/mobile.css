@@ -85,6 +85,7 @@
 
 /* ===== HOME (phones): compact "how it works" row + collapsible trust strip ===== */
 .trust-toggle { display: none; }
+.how__tap, .how__detail { display: none; }
 
 @media (max-width: 860px) {
   /* Report > Match > Claim as one slim row; the sentences stay for screen readers only */
@@ -96,9 +97,32 @@
   }
   .how__num { width: 1.7rem; height: 1.7rem; font-size: .9rem; }
   .how__steps strong { font-size: .9rem; }
-  .how__steps p {
+  /* Sentences are hidden only once the script is running (tap a step to read it) */
+  .how.is-interactive .how__steps p {
     position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
     overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  .how.is-interactive .how__tap {
+    display: block; position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%;
+    margin: 0; padding: 0; background: transparent; border: 0; border-radius: inherit;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .how__tap:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  .how.is-interactive .how__steps li { transition: border-color .2s, background-color .2s; }
+  .how.is-interactive .how__steps li.is-active { border-color: var(--accent); background: var(--brand-050); }
+  /* small chevron after each title: shows the step can be tapped */
+  .how.is-interactive .how__steps strong::after {
+    content: ""; display: inline-block; width: .38rem; height: .38rem; margin-left: .35rem;
+    border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor;
+    opacity: .55; transform: rotate(45deg); position: relative; top: -.18rem;
+    transition: transform .2s ease;
+  }
+  .how.is-interactive .how__steps li.is-active strong::after { transform: rotate(225deg); top: -.02rem; }
+  .how__detail:not([hidden]) {
+    display: block; margin: .6rem 0 0; padding: .65rem .85rem;
+    font-size: .86rem; line-height: 1.45; color: var(--ink);
+    background: var(--brand-050); border: 1px solid var(--border);
+    border-left: 3px solid var(--accent); border-radius: 12px;
   }
   .how__steps li:not(:last-child)::after {
     content: "\2192"; position: absolute; right: -1.05rem; top: 50%; transform: translateY(-50%);
