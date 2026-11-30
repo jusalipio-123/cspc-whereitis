@@ -18,6 +18,26 @@
     </div>
   </header>
 
+  <section class="adm-card bn-active" id="active" aria-labelledby="active-h">
+    <div class="adm-card__head">
+      <h2 id="active-h"><i class="adm-live" aria-hidden="true"></i>Active now</h2>
+      <p class="muted adm-small"><strong><%= active.length %></strong> signed-in <%= active.length === 1 ? 'user' : 'users' %> opened a page in the last <%= activeMinutes %> minutes. Visitors who are not signed in are not counted.</p>
+    </div>
+    <% if (!active.length) { %>
+      <p class="muted">Nobody is signed in and active right now.</p>
+    <% } else { %>
+      <ul class="adm-activelist">
+        <% active.forEach(function (a) { %>
+          <li>
+            <span class="adm-activelist__who"><strong><%= a.full_name %></strong><% if (a.id === meId) { %> <span class="muted">(you)</span><% } %><br><span class="muted adm-small"><%= a.student_no %></span></span>
+            <span class="adm-tag<%= a.role === 'admin' ? ' adm-tag--strong' : '' %>"><%= _label[a.role] || a.role %></span>
+            <span class="muted adm-small">seen <%= fmtDateTime(a.last_seen_at) %></span>
+          </li>
+        <% }); %>
+      </ul>
+    <% } %>
+  </section>
+
   <form class="toolbar" method="get" action="/admin/users">
     <div class="toolbar__field toolbar__field--grow">
       <label for="f-q">Search</label>
@@ -42,7 +62,7 @@
   <% } else { %>
     <div class="registry-wrap">
       <table class="registry">
-        <thead><tr><th scope="col">Name</th><th scope="col">ID / email</th><th scope="col">Role</th><th scope="col">Reports</th><th scope="col">Joined</th><th scope="col">Change role</th></tr></thead>
+        <thead><tr><th scope="col">Name</th><th scope="col">ID / email</th><th scope="col">Role</th><th scope="col">Reports</th><th scope="col">Joined</th><th scope="col">Last active</th><th scope="col">Change role</th></tr></thead>
         <tbody>
           <% result.rows.forEach(function (u) { %>
             <tr>
@@ -51,6 +71,7 @@
               <td data-label="Role"><span class="adm-tag<%= u.role === 'admin' ? ' adm-tag--strong' : '' %>"><%= _label[u.role] || u.role %></span></td>
               <td data-label="Reports"><%= u.report_count %></td>
               <td data-label="Joined"><%= fmtDate(u.created_at) %></td>
+              <td data-label="Last active"><%= u.last_seen_at ? fmtDateTime(u.last_seen_at) : '—' %></td>
               <td class="adm-col-actions">
                 <% if (u.role === 'admin' || u.id === meId) { %>
                   <span class="muted adm-small"><%= u.id === meId ? 'This is you' : 'Protected' %></span>

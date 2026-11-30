@@ -13,6 +13,20 @@ async function badges() {
   return { guestPending: Number(rows[0].guestPending), claimsPending: Number(rows[0].claimsPending) };
 }
 
+// A user counts as "active now" if they opened a page in the last few minutes.
+const ACTIVE_MINUTES = 5;
+
+async function activeUsers() {
+  const [rows] = await pool.query(
+    `SELECT id, student_no, full_name, email, role, last_seen_at
+       FROM users
+      WHERE last_seen_at >= NOW() - INTERVAL ${ACTIVE_MINUTES} MINUTE
+      ORDER BY last_seen_at DESC, id DESC
+      LIMIT 100`
+  );
+  return rows;
+}
+
 async function counts() {
   const [rows] = await pool.query(
     `SELECT
@@ -20,7 +34,8 @@ async function counts() {
        (SELECT COUNT(*) FROM reports WHERE status = 'open' AND moderation_status = 'approved') AS reportsOpen,
        (SELECT COUNT(*) FROM reports WHERE moderation_status = 'rejected') AS reportsHidden,
        (SELECT COUNT(*) FROM report_comments) AS commentsTotal,
-       (SELECT COUNT(*) FROM users) AS usersTotal`
+       (SELECT COUNT(*) FROM users) AS usersTotal,
+       (SELECT COUNT(*) FROM users WHERE last_seen_at >= NOW() - INTERVAL ${ACTIVE_MINUTES} MINUTE) AS activeNow`
   );
   const r = rows[0];
   const out = {};
@@ -99,7 +114,7 @@ async function listUsers(filters = {}) {
   const whereSql = `WHERE ${where.join(' AND ')}`;
   const [count] = await pool.query(`SELECT COUNT(*) AS total FROM users u ${whereSql}`, params);
   const [rows] = await pool.query(
-    `SELECT u.id, u.student_no, u.full_name, u.email, u.role, u.email_verified_at, u.created_at,
+    `SELECT u.id, u.student_no, u.full_name, u.email, u.role, u.email_verified_at, u.created_at, u.last_seen_at,
             (SELECT COUNT(*) FROM reports r WHERE r.user_id = u.id) AS report_count
        FROM users u
        ${whereSql}
@@ -122,6 +137,6 @@ async function setUserRole(id, role) {
 }
 
 module.exports = {
-  badges, counts, listComments, deleteComment,
+  badges, counts, activeUsers, ACTIVE_MINUTES, listComments, deleteComment,
   deleteReport, setVisibility, listUsers, setUserRole,
 };
