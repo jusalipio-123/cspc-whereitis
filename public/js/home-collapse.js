@@ -31,7 +31,17 @@
         current = li;
         li.classList.add('is-active');
         tap.setAttribute('aria-expanded', 'true');
-        detail.textContent = text.textContent.trim();
+        var num = li.querySelector('.how__num');
+        var title = li.querySelector('strong');
+        var label = document.createElement('span');
+        label.className = 'how__detail-label';
+        label.textContent = 'Step ' + (num ? num.textContent.trim() : '') + ' \u00b7 ' + (title ? title.textContent.trim() : '');
+        var body = document.createElement('span');
+        body.className = 'how__detail-text';
+        body.textContent = text.textContent.trim();
+        detail.textContent = '';
+        detail.appendChild(label);
+        detail.appendChild(body);
         detail.hidden = false;
       });
     });
