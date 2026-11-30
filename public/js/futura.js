@@ -642,7 +642,8 @@
         ruleRoute(text);
         return;
       }
-      say({ who: 'bot', text: out.data.error || 'Something went wrong. Please try again.' });
+      if (!out.data.error) { ruleRoute(text); return; }   // not a JSON answer (proxy/HTML error page): use the built-in helper
+      say({ who: 'bot', text: out.data.error });
     }).catch(function () {
       done();
       ruleRoute(text);
