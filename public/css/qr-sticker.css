@@ -257,6 +257,53 @@
   stroke-linejoin: round;
 }
 
+/* ----- Mobile menu sheet: sections, badge, guest CTA ----- */
+.dock-sheet__label {
+  margin: .95rem 0 .15rem;
+  padding: 0 .15rem;
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--muted, #5d6673);
+}
+.dock-sheet__head + .dock-sheet__label,
+.dock-sheet__head + ul { margin-top: .8rem; }
+.dock-sheet__label + .dock-sheet__grid { margin-top: .4rem; }
+.dock-sheet__link span { flex: 1 1 auto; min-width: 0; }
+.dock-sheet__badge {
+  flex: none;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 .35rem;
+  border-radius: 999px;
+  background: var(--brand);
+  color: #fff;
+  font-style: normal;
+  font-size: .7rem;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.dock-sheet__cta--solid {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: #fff;
+}
+.dock-sheet__cta--solid:hover {
+  background: color-mix(in srgb, var(--brand) 88%, #000);
+  border-color: color-mix(in srgb, var(--brand) 88%, #000);
+  color: #fff;
+}
+.dock-sheet__alt {
+  margin: .65rem 0 0;
+  text-align: center;
+  font-size: .85rem;
+  color: var(--muted, #5d6673);
+}
+.dock-sheet__alt a { color: var(--brand); font-weight: 700; text-decoration: none; }
+.dock-sheet__alt a:hover { text-decoration: underline; }
+
 /* ===== HOME BELONGINGS / QR PROTECTION CALLOUT ===== */
 .qr-promo {
   margin: var(--s-4) 0 var(--s-5);
