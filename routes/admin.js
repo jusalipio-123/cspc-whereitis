@@ -514,10 +514,11 @@ router.post('/categories', requireAdmin, async (req, res, next) => {
 // GET /admin/locations
 router.get('/locations', requireAdmin, async (req, res, next) => {
   try {
-    const locations = await locationModel.list();
+    const [locations, usage] = await Promise.all([locationModel.list(), locationModel.usage()]);
     res.render('admin/locations', {
       title: 'Manage locations',
       locations,
+      usage,
       values: {},
       errors: {},
     });
@@ -548,6 +549,7 @@ router.post('/locations', requireAdmin, async (req, res, next) => {
       return res.status(422).render('admin/locations', {
         title: 'Manage locations',
         locations,
+        usage: await locationModel.usage(),
         values: req.body,
         errors,
       });
@@ -565,6 +567,7 @@ router.post('/locations', requireAdmin, async (req, res, next) => {
         return res.status(422).render('admin/locations', {
           title: 'Manage locations',
           locations,
+          usage: await locationModel.usage(),
           values: req.body,
           errors: { name: 'That location name is already in use.' },
         });
@@ -573,6 +576,19 @@ router.post('/locations', requireAdmin, async (req, res, next) => {
     }
 
     res.redirect(303, '/admin/locations?flash=ok:Location%20added');
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /admin/locations/:id/delete
+router.post('/locations/:id/delete', requireAdmin, async (req, res, next) => {
+  try {
+    const id = Number.parseInt(req.params.id, 10);
+    const result = Number.isInteger(id) ? await locationModel.remove(id) : { ok: false, reason: 'That location no longer exists.' };
+    if (result.ok) console.log('[admin] deleted location ' + id + ' (' + result.name + ')');
+    const msg = result.ok ? result.name + ' was deleted.' : result.reason;
+    res.redirect(303, '/admin/locations?flash=' + (result.ok ? 'ok' : 'err') + ':' + encodeURIComponent(msg));
   } catch (err) {
     next(err);
   }

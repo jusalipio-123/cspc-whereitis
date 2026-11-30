@@ -2,21 +2,38 @@
 <%
   const _errors = errors || {};
   const _values = values || {};
+  const _usage = (typeof usage !== 'undefined' && usage) || {};
 %>
 <%- include('../partials/adminOpen', { title: 'Manage locations', active: 'locations' }) %>
 
   <h1>Manage locations</h1>
+  <p class="muted">A location can be deleted only when no report uses it and it has no rooms inside. Places that are in use can be set to staff-only instead.</p>
   <p class="muted">Internal-only places are hidden from public report forms but can still be used as holding locations.</p>
 
   <div class="table-wrap">
     <table class="table">
-      <thead><tr><th>Name</th><th>Zone</th><th>Public</th></tr></thead>
+      <thead><tr><th>Name</th><th>Zone</th><th>Public</th><th>Reports</th><th><span class="sr-only">Actions</span></th></tr></thead>
       <tbody>
         <% locations.forEach(function (l) { %>
           <tr>
             <td><%= l.name %><% if (l.is_other) { %> <span class="pill pill--info">Other</span><% } %></td>
             <td><%= l.zone || '—' %></td>
             <td><%= l.is_public ? 'Yes' : 'Staff only' %></td>
+            <% const _u = _usage[l.id] || { reports: 0, rooms: 0 }; %>
+            <td><%= _u.reports %></td>
+            <td class="adm-col-actions">
+              <% if (l.is_other) { %>
+                <span class="muted adm-small">System option</span>
+              <% } else if (_u.reports > 0) { %>
+                <span class="muted adm-small">In use</span>
+              <% } else if (_u.rooms > 0) { %>
+                <span class="muted adm-small"><%= _u.rooms %> <%= _u.rooms === 1 ? 'room' : 'rooms' %> inside</span>
+              <% } else { %>
+                <form method="post" action="/admin/locations/<%= l.id %>/delete" class="adm-inline" data-confirm="Delete <%= l.name %>? This cannot be undone.">
+                  <button class="btn btn--ghost btn--sm adm-del" type="submit">Delete</button>
+                </form>
+              <% } %>
+            </td>
           </tr>
         <% }); %>
       </tbody>
