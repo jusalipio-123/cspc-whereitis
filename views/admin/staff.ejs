@@ -3,7 +3,56 @@
 <%- include('../partials/adminOpen', { title: 'Staff queue', active: 'claims' }) %>
 
   <h1>Staff queue</h1>
-  <p class="muted">Verify guest QR item handoffs, review claims on guest reports, and track found items held longer than 60 days.</p>
+  <p class="muted">Review guest in-person claim requests, verify guest QR item handoffs, review claims on guest reports, and track found items held longer than 60 days.</p>
+
+  <section aria-labelledby="guest-claims-h">
+    <h2 id="guest-claims-h">In-person guest claim requests <span class="muted">(<%= pendingGuestClaims.length %> pending)</span></h2>
+    <p class="muted">Check the claimant's identity and ownership proof in person. Confirm only after the item has physically been handed over; confirmation closes the report and notifies its registered poster.</p>
+    <% if (!pendingGuestClaims.length) { %>
+      <p>No in-person guest claim requests are waiting for review.</p>
+    <% } else { %>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr><th>Report</th><th>Claimant and proof</th><th>Staff decision</th></tr>
+          </thead>
+          <tbody>
+            <% pendingGuestClaims.forEach(function (c) { %>
+              <tr>
+                <td>
+                  <a href="/reports/<%= c.reference_no %>"><strong><%= c.report_title %></strong></a><br>
+                  <code><%= c.reference_no %></code><br>
+                  <span class="muted">Posted by <%= c.report_owner_name || 'a guest' %></span><br>
+                  <span class="muted">Requested <%= fmtDateTime(c.created_at) %></span>
+                </td>
+                <td>
+                  <strong><%= c.claimant_name %></strong>
+                  <h3>Proof of ownership</h3>
+                  <p><%= c.proof_text %></p>
+                  <h3>Distinguishing features</h3>
+                  <p><%= c.distinguishing_features %></p>
+                  <% if (c.verification_answer) { %><h3>Answer to finder's question</h3><p><%= c.verification_answer %></p><% } %>
+                </td>
+                <td>
+                  <form method="post" action="/admin/staff/guest-claims/<%= c.id %>/confirm">
+                    <label><input type="checkbox" name="identity_verified" value="1" required> Identity checked in person</label>
+                    <label><input type="checkbox" name="ownership_verified" value="1" required> Ownership proof checked</label>
+                    <label><input type="checkbox" name="handover_complete" value="1" required> Item physically handed over</label>
+                    <button class="btn btn--primary" type="submit">Confirm handover and close report</button>
+                  </form>
+                  <form method="post" action="/admin/staff/guest-claims/<%= c.id %>/reject" class="form" style="margin-top:.75rem">
+                    <label for="guest-claim-reason-<%= c.id %>">Reason to reject</label>
+                    <textarea id="guest-claim-reason-<%= c.id %>" name="note" class="textarea" rows="2" maxlength="255" required></textarea>
+                    <button class="btn btn--ghost btn--sm" type="submit">Reject request</button>
+                  </form>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </section>
 
   <section aria-labelledby="qr-handoffs-h">
     <h2 id="qr-handoffs-h">Guest QR handoffs awaiting receipt <span class="muted">(<%= pendingGuestQrAlerts.length %> pending)</span></h2>

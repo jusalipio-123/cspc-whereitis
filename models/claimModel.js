@@ -21,14 +21,31 @@ const DETAIL_SELECT = `
 
 // create: inserts a new claim; the UNIQUE (report_id, claimant_user_id) key enforces "one claim per user per report" at the database level.
 async function create(data) {
+  const conn = await pool.getConnection();
   try {
-    const [result] = await pool.execute(
+    await conn.beginTransaction();
+    const [reports] = await conn.execute(
+      `SELECT kind, status, moderation_status
+         FROM reports
+        WHERE id = ?
+        FOR UPDATE`,
+      [data.report_id]
+    );
+    const report = reports[0];
+    if (!report || report.kind !== 'found' || report.moderation_status !== 'approved'
+        || !['open', 'matched'].includes(report.status)) {
+      throw new Error('This report is no longer accepting claims.');
+    }
+
+    const [result] = await conn.execute(
       `INSERT INTO claims (report_id, claimant_user_id, proof_text, distinguishing_features, verification_answer, status)
        VALUES (?, ?, ?, ?, ?, 'pending')`,
       [data.report_id, data.claimant_user_id, data.proof_text, data.distinguishing_features, data.verification_answer || null]
     );
+    await conn.commit();
     return findById(result.insertId);
   } catch (err) {
+    await conn.rollback();
     // MySQL error 1062 = duplicate entry, i.e. the UNIQUE key fired —
     // translate the low-level driver error into a message a student
     // will actually understand, instead of leaking a raw SQL error.
@@ -36,6 +53,8 @@ async function create(data) {
       throw new Error('You have already filed a claim on this report.');
     }
     throw err;
+  } finally {
+    conn.release();
   }
 }
 
@@ -93,9 +112,28 @@ async function approve(claimId, decidedBy, note = null) {
   try {
     await conn.beginTransaction();
 
-    const [claimRows] = await conn.execute(
-      'SELECT * FROM claims WHERE id = ? FOR UPDATE',
+    const [claimRefs] = await conn.execute(
+      'SELECT report_id FROM claims WHERE id = ?',
       [claimId]
+    );
+    if (claimRefs.length === 0) {
+      throw new Error('Claim not found.');
+    }
+
+    const [reportRows] = await conn.execute(
+      'SELECT status FROM reports WHERE id = ? FOR UPDATE',
+      [claimRefs[0].report_id]
+    );
+    if (reportRows.length === 0) {
+      throw new Error('Report not found.');
+    }
+    if (!['open', 'matched'].includes(reportRows[0].status)) {
+      throw new Error('This report is already closed.');
+    }
+
+    const [claimRows] = await conn.execute(
+      'SELECT * FROM claims WHERE id = ? AND report_id = ? FOR UPDATE',
+      [claimId, claimRefs[0].report_id]
     );
     if (claimRows.length === 0) {
       throw new Error('Claim not found.');
@@ -119,10 +157,6 @@ async function approve(claimId, decidedBy, note = null) {
       [decidedBy, claim.report_id, claimId]
     );
 
-    const [reportRows] = await conn.execute(
-      'SELECT status FROM reports WHERE id = ? FOR UPDATE',
-      [claim.report_id]
-    );
     const fromStatus = reportRows[0].status;
 
     const [claimantRows] = await conn.execute(

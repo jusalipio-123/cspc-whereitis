@@ -5,7 +5,7 @@
   // navigation panel built with the site's tokens (card surface, hairline border, brand blue for the active item).
   const _role = (typeof identity !== 'undefined' && identity && identity.role) || 'user';
   const _isAdmin = _role === 'admin';
-  const _b = (typeof adminBadges !== 'undefined' && adminBadges) || { guestPending: 0, claimsPending: 0, qrAlertsPending: 0 };
+  const _b = (typeof adminBadges !== 'undefined' && adminBadges) || { guestPending: 0, claimsPending: 0, guestClaimsPending: 0, qrAlertsPending: 0 };
   const _active = (typeof active !== 'undefined') ? active : '';
   const _name = (typeof profileName !== 'undefined' && profileName) ? profileName : ((typeof identity !== 'undefined' && identity) ? identity.studentNo : 'Account');
   const _initials = String(_name).split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w.charAt(0); }).join('').toUpperCase() || 'A';
@@ -27,7 +27,7 @@
       { key: 'overview',   href: '/admin',            text: 'Overview',       admin: true },
       { key: 'reports',    href: '/admin/reports',    text: 'Reports',        admin: true },
       { key: 'moderation', href: '/admin/moderation', text: 'Guest review',   badge: _b.guestPending },
-      { key: 'claims',     href: '/admin/staff',      text: 'Guest recovery & claims', badge: Number(_b.claimsPending || 0) + Number(_b.qrAlertsPending || 0) },
+      { key: 'claims',     href: '/admin/staff',      text: 'Guest recovery & claims', badge: Number(_b.claimsPending || 0) + Number(_b.guestClaimsPending || 0) + Number(_b.qrAlertsPending || 0) },
       { key: 'comments',   href: '/admin/comments',   text: 'Comments',       admin: true },
       { key: 'users',      href: '/admin/users',      text: 'Users',          admin: true },
     ] },

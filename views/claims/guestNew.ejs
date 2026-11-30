@@ -1,0 +1,108 @@
+<!-- Public request form; staff must verify the claimant and handover in person. -->
+<%
+  const _errors = errors || {};
+  const _values = values || {};
+%>
+<%- include('../partials/head', { title: title }) %>
+<%- include('../partials/nav') %>
+
+<main id="main" class="container report-page">
+  <%- include('../partials/flash') %>
+
+  <section class="board-hero board-hero--all">
+    <div>
+      <p class="page-head__eyebrow">In-person claim</p>
+      <h1>Request to claim <%= report.title %></h1>
+      <p>Submit details for Staff/Admin to review. This request does not close the report or release the item; staff will verify your identity and ownership in person before confirming a handover.</p>
+    </div>
+  </section>
+
+  <% if (_errors.form) { %>
+    <div class="form-alert" role="alert" tabindex="-1" id="form-alert"><%= _errors.form %></div>
+  <% } %>
+
+  <div class="report-layout">
+    <form method="post" action="/claims/guest" class="report-form">
+      <input type="hidden" name="report_reference" value="<%= report.reference_no %>">
+      <input type="hidden" name="form_token" value="<%= formToken %>">
+      <div aria-hidden="true" style="position:absolute;left:-10000px">
+        <label for="claim-website">Leave this field empty</label>
+        <input id="claim-website" type="text" name="website" tabindex="-1" autocomplete="off">
+      </div>
+
+      <section class="form-section" aria-labelledby="guest-claim-name">
+        <h2 id="guest-claim-name" class="form-section__title"><span class="form-section__num" aria-hidden="true">1</span>Your name</h2>
+        <div class="field">
+          <label for="claimant_name">Name to give Staff/Admin <span class="req" aria-hidden="true">*</span></label>
+          <input id="claimant_name" name="claimant_name" class="input" type="text" minlength="2" maxlength="120" required
+                 value="<%= _values.claimant_name || '' %>" autocomplete="name">
+          <% if (_errors.claimant_name) { %><p class="field-error"><%= _errors.claimant_name %></p><% } %>
+        </div>
+      </section>
+
+      <section class="form-section" aria-labelledby="guest-claim-proof">
+        <h2 id="guest-claim-proof" class="form-section__title"><span class="form-section__num" aria-hidden="true">2</span>Proof of ownership</h2>
+        <div class="field">
+          <label for="proof_text">How can staff verify the item is yours? <span class="req" aria-hidden="true">*</span></label>
+          <textarea id="proof_text" name="proof_text" class="textarea" rows="5" required maxlength="1000"
+                    placeholder="Where and when you lost it, and how you would recognise it."
+                    data-charcount data-charcount-min="30" data-charcount-max="1000"><%= _values.proof_text || '' %></textarea>
+          <% if (_errors.proof_text) { %><p class="field-error"><%= _errors.proof_text %></p><% } %>
+          <p class="field-hint">Minimum 30 characters. Do not include passwords or sensitive account information.</p>
+        </div>
+      </section>
+
+      <section class="form-section" aria-labelledby="guest-claim-features">
+        <h2 id="guest-claim-features" class="form-section__title"><span class="form-section__num" aria-hidden="true">3</span>Distinguishing features</h2>
+        <div class="field">
+          <label for="distinguishing_features">What details would only the owner know? <span class="req" aria-hidden="true">*</span></label>
+          <textarea id="distinguishing_features" name="distinguishing_features" class="textarea" rows="4" required maxlength="500"
+                    placeholder="Marks, stickers, scratches, contents, or identifying details."
+                    data-charcount data-charcount-min="30" data-charcount-max="500"><%= _values.distinguishing_features || '' %></textarea>
+          <% if (_errors.distinguishing_features) { %><p class="field-error"><%= _errors.distinguishing_features %></p><% } %>
+          <p class="field-hint">Minimum 30 characters.</p>
+        </div>
+      </section>
+
+      <% if (report.verification_question) { %>
+        <section class="form-section" aria-labelledby="guest-claim-question">
+          <h2 id="guest-claim-question" class="form-section__title"><span class="form-section__num" aria-hidden="true">4</span>Question from the finder</h2>
+          <div class="field">
+            <label for="verification_answer"><%= report.verification_question %> <span class="req" aria-hidden="true">*</span></label>
+            <textarea id="verification_answer" name="verification_answer" class="textarea" rows="3" required maxlength="500"><%= _values.verification_answer || '' %></textarea>
+            <% if (_errors.verification_answer) { %><p class="field-error"><%= _errors.verification_answer %></p><% } %>
+          </div>
+        </section>
+      <% } %>
+
+      <%- include('../partials/captcha') %>
+      <div class="form-actions form-actions--bar">
+        <button type="submit" class="btn btn--primary">Send request for staff review</button>
+        <a href="/reports/<%= report.reference_no %>" class="btn btn--ghost">Cancel</a>
+      </div>
+    </form>
+
+    <aside class="report-aside" aria-label="Report being claimed">
+      <div class="card aside-card claim-item">
+        <h2>Found item</h2>
+        <p class="claim-item__title"><strong><%= report.title %></strong></p>
+        <dl class="claim-item__meta">
+          <dt>Reference</dt><dd><code><%= report.reference_no %></code></dd>
+          <% if (report.holding_location) { %><dt>Held at</dt><dd><%= report.holding_location %></dd><% } %>
+          <% if (report.category_name) { %><dt>Category</dt><dd><%= report.category_name %></dd><% } %>
+        </dl>
+        <p><a href="/reports/<%= report.reference_no %>">View report</a></p>
+      </div>
+      <div class="card aside-card">
+        <h2>What happens next?</h2>
+        <ol>
+          <li>Staff review the information you submitted.</li>
+          <li>Bring your report reference and any supporting proof to Staff/Admin.</li>
+          <li>Staff verify your identity and ownership, then record the physical handover.</li>
+        </ol>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<%- include('../partials/foot') %>

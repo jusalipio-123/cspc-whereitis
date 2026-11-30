@@ -1,5 +1,5 @@
 // scripts/setup-test-db.js
-// Resets ONLY the test database (default: campus_system_test) from schema.sql,
+// Prepares ONLY the test database (default: campus_system_test) from schema.sql,
 // seeds lookup values and four deterministic demo accounts, then exits.
 // npm test runs this first via `pretest`, so route tests never touch the live
 // `whereitis` database even if the developer's .env points there.
@@ -22,6 +22,9 @@ const ROOT = path.join(__dirname, '..');
 function statements(file, replaceDbName) {
   let sql = fs.readFileSync(path.join(ROOT, file), 'utf8');
   if (replaceDbName) sql = sql.replace(/\bwhereitis\b/g, TEST_DB);
+  if (file === 'schema.sql') {
+    sql = sql.replace(/\bCREATE TABLE(?!\s+IF NOT EXISTS)/g, 'CREATE TABLE IF NOT EXISTS');
+  }
   // Strip -- comments before splitting so a semicolon inside a comment does
   // not create a bogus statement. This schema has no DELIMITER/triggers.
   return sql

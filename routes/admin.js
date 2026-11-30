@@ -19,6 +19,7 @@ const categoryModel = require('../models/categoryModel');
 const locationModel = require('../models/locationModel');
 const noteModel = require('../models/noteModel');
 const belongingModel = require('../models/belongingModel');
+const guestClaimRequestModel = require('../models/guestClaimRequestModel');
 const { pool } = require('../db');
 const status = require('../lib/status');
 const officeReceipt = require('../lib/officeReceipt');
@@ -33,10 +34,12 @@ const adminModel = require('../models/adminModel');
 // ---------------------------------------------------------------------
 async function staffQueueHandler(req, res, next) {
   try {
-    const [pendingClaims, pendingGuestQrAlerts, aging] = await Promise.all([
+    const [pendingClaims, pendingGuestClaims, pendingGuestQrAlerts, aging, adminBadges] = await Promise.all([
       claimModel.listPending(),
+      guestClaimRequestModel.listPending(),
       belongingModel.listGuestAlertsNeedingReceipt(),
       reportModel.itemsAgingOver(60),
+      adminModel.badges(),
     ]);
 
     // noteCounts[reportId] = number of internal notes on that report.
@@ -54,7 +57,9 @@ async function staffQueueHandler(req, res, next) {
     res.render('admin/staff', {
       title: 'Staff queue',
       pendingClaims,
+      pendingGuestClaims,
       pendingGuestQrAlerts,
+      adminBadges,
       officeReceiptLocations: officeReceipt.LOCATIONS,
       receiptProofTypes: receiptProof.TYPES,
       aging,
@@ -67,6 +72,86 @@ async function staffQueueHandler(req, res, next) {
 
 // GET /staff (under the /admin mount this is /admin/staff)
 router.get('/staff', requireStaff, staffQueueHandler);
+
+router.post('/staff/guest-claims/:id/confirm', requireStaff, async (req, res, next) => {
+  const requestId = Number(req.params.id);
+  if (!Number.isSafeInteger(requestId) || requestId < 1) {
+    return res.status(404).render('errors/404', { title: 'Not found' });
+  }
+
+  const checks = ['identity_verified', 'ownership_verified', 'handover_complete'];
+  if (checks.some((field) => req.body[field] !== '1')) {
+    return res.redirect(
+      303,
+      '/admin/staff?flash=err:' +
+        encodeURIComponent('Confirm identity, ownership, and the physical handover before closing the report.')
+    );
+  }
+
+  try {
+    const result = await guestClaimRequestModel.confirmHandover(requestId, req.identity.userId);
+
+    await notificationModel.create({
+      user_id: result.report_owner_id,
+      type: 'status_changed',
+      report_id: result.report_id,
+      body: `Staff verified an in-person claim on ${result.reference_no} and handed the item to ${result.claimant_name}.`,
+      link: '/reports/' + result.reference_no,
+    });
+
+    for (const claim of result.rejected_claimants) {
+      await notificationModel.create({
+        user_id: claim.user_id,
+        type: 'claim_decided',
+        report_id: result.report_id,
+        body: `Your claim on ${result.reference_no} was not approved because staff verified an in-person handover.`,
+        link: '/claims/' + claim.claim_id,
+      });
+    }
+
+    return res.redirect(
+      303,
+      '/admin/staff?flash=yay:' +
+        encodeURIComponent('Identity and ownership verified; handover recorded and report closed.')
+    );
+  } catch (err) {
+    const expectedErrors = [
+      'In-person claim request not found.',
+      'This report is already closed or is no longer available.',
+      'This in-person claim request was already reviewed.',
+    ];
+    if (expectedErrors.includes(err.message)) {
+      return res.redirect(303, '/admin/staff?flash=err:' + encodeURIComponent(err.message));
+    }
+    return next(err);
+  }
+});
+
+router.post('/staff/guest-claims/:id/reject', requireStaff, async (req, res, next) => {
+  const requestId = Number(req.params.id);
+  if (!Number.isSafeInteger(requestId) || requestId < 1) {
+    return res.status(404).render('errors/404', { title: 'Not found' });
+  }
+
+  const noteResult = validate.compose(
+    validate.required('Reason'),
+    validate.minLen(5, 'Reason'),
+    validate.maxLen(255, 'Reason')
+  )(req.body.note);
+  if (!noteResult.ok) {
+    return res.redirect(303, '/admin/staff?flash=err:' + encodeURIComponent(noteResult.error));
+  }
+
+  try {
+    const rejected = await guestClaimRequestModel.reject(requestId, req.identity.userId, noteResult.value);
+    const message = rejected
+      ? 'In-person claim request rejected.'
+      : 'That request was already reviewed or is no longer available.';
+    return res.redirect(303, '/admin/staff?flash=ok:' + encodeURIComponent(message));
+  } catch (err) {
+    return next(err);
+  }
+});
 
 router.post('/staff/qr-alerts/:id/received', requireStaff, async (req, res, next) => {
   try {

@@ -6,7 +6,7 @@
   // shorthand names (monthly/categoryDist/aging60) so this view matches
   // what the route actually renders with.
 %>
-<% const _bd = (typeof adminBadges !== 'undefined' && adminBadges) || { guestPending: 0, claimsPending: 0, qrAlertsPending: 0 }; %>
+<% const _bd = (typeof adminBadges !== 'undefined' && adminBadges) || { guestPending: 0, claimsPending: 0, guestClaimsPending: 0, qrAlertsPending: 0 }; %>
 <%- include('../partials/adminOpen', { title: 'Admin dashboard', active: 'overview' }) %>
   <script>document.documentElement.classList.add('adm-anim');setTimeout(function(){if(!window.__admReady){var a=document.querySelectorAll('.adm-reveal');for(var i=0;i<a.length;i++){a[i].classList.add('is-in');}}},3500);</script>
 
@@ -18,9 +18,10 @@
     const _icon = _hr >= 5 && _hr < 18 ? 'sun' : 'moon';
     const _todo = [];
     if (_bd.claimsPending)  { _todo.push('<a href="/admin/staff"><strong>' + Number(_bd.claimsPending) + ' guest ' + (_bd.claimsPending === 1 ? 'claim' : 'claims') + '</strong></a>'); }
+    if (_bd.guestClaimsPending) { _todo.push('<a href="/admin/staff"><strong>' + Number(_bd.guestClaimsPending) + ' in-person ' + (_bd.guestClaimsPending === 1 ? 'claim request' : 'claim requests') + '</strong></a>'); }
     if (_bd.qrAlertsPending) { _todo.push('<a href="/admin/staff"><strong>' + Number(_bd.qrAlertsPending) + ' QR ' + (_bd.qrAlertsPending === 1 ? 'handoff' : 'handoffs') + '</strong></a>'); }
     if (_bd.guestPending)   { _todo.push('<a href="/admin/moderation"><strong>' + Number(_bd.guestPending) + ' guest ' + (_bd.guestPending === 1 ? 'report' : 'reports') + '</strong></a>'); }
-    const _verb = (_todo.length === 1 && (Number(_bd.claimsPending) + Number(_bd.qrAlertsPending) + Number(_bd.guestPending)) === 1) ? 'needs' : 'need';
+    const _verb = (_todo.length === 1 && (Number(_bd.claimsPending) + Number(_bd.guestClaimsPending) + Number(_bd.qrAlertsPending) + Number(_bd.guestPending)) === 1) ? 'needs' : 'need';
   %>
   <%
     // ---- Chart data, built from the same values the route already passes ----
@@ -106,13 +107,14 @@
     <li style="--i:0"><a href="/admin/moderation"<%- _bd.guestPending ? ' class="adm-stat adm-stat--act"' : '' %>><% if (_bd.guestPending) { %><i class="adm-dot" aria-hidden="true"></i><% } %><strong data-count="<%= _bd.guestPending %>"><%= _bd.guestPending %></strong><span>Guest reports to review<% if (_bd.guestPending) { %> <em>Needs review</em><% } %></span></a></li>
     <li style="--i:1"><a href="/admin/staff"<%- _bd.claimsPending ? ' class="adm-stat adm-stat--act"' : '' %>><% if (_bd.claimsPending) { %><i class="adm-dot" aria-hidden="true"></i><% } %><strong data-count="<%= _bd.claimsPending %>"><%= _bd.claimsPending %></strong><span>Guest claims waiting<% if (_bd.claimsPending) { %> <em>Needs a decision</em><% } %></span></a></li>
     <li style="--i:2"><a href="/admin/staff"<%- _bd.qrAlertsPending ? ' class="adm-stat adm-stat--act"' : '' %>><% if (_bd.qrAlertsPending) { %><i class="adm-dot" aria-hidden="true"></i><% } %><strong data-count="<%= _bd.qrAlertsPending %>"><%= _bd.qrAlertsPending %></strong><span>Guest QR handoffs to verify<% if (_bd.qrAlertsPending) { %> <em>Check physical receipt</em><% } %></span></a></li>
-    <li style="--i:3"><a href="/admin/reports"><strong data-count="<%= stats.reportsTotal %>"><%= stats.reportsTotal %></strong><span>Total reports (<%= stats.reportsOpen %> open)</span></a></li>
-    <li style="--i:4"><a href="/admin/reports?moderation=rejected"><strong data-count="<%= stats.reportsHidden %>"><%= stats.reportsHidden %></strong><span>Hidden or rejected</span></a></li>
-    <li style="--i:5"><a href="/admin/comments"><strong data-count="<%= stats.commentsTotal %>"><%= stats.commentsTotal %></strong><span>Comments</span></a></li>
-    <li style="--i:6"><a href="/admin/users"><strong data-count="<%= stats.usersTotal %>"><%= stats.usersTotal %></strong><span>Users</span></a></li>
-    <li style="--i:7"><a href="/admin/reports?status=returned"><strong data-count="<%= returnedThisMonth %>"><%= returnedThisMonth %></strong><span>Returned this month</span></a></li>
-    <li style="--i:8"><a href="/admin/staff"><strong data-count="<%= agingOver60 %>"><%= agingOver60 %></strong><span>Held over 60 days</span></a></li>
-    <li style="--i:9"><a href="/admin/users#active"><strong data-count="<%= stats.activeNow || 0 %>"><%= stats.activeNow || 0 %></strong><span>Active now</span></a></li>
+    <li style="--i:3"><a href="/admin/staff"<%- _bd.guestClaimsPending ? ' class="adm-stat adm-stat--act"' : '' %>><% if (_bd.guestClaimsPending) { %><i class="adm-dot" aria-hidden="true"></i><% } %><strong data-count="<%= _bd.guestClaimsPending %>"><%= _bd.guestClaimsPending %></strong><span>In-person guest claims<% if (_bd.guestClaimsPending) { %> <em>Verify handover</em><% } %></span></a></li>
+    <li style="--i:4"><a href="/admin/reports"><strong data-count="<%= stats.reportsTotal %>"><%= stats.reportsTotal %></strong><span>Total reports (<%= stats.reportsOpen %> open)</span></a></li>
+    <li style="--i:5"><a href="/admin/reports?moderation=rejected"><strong data-count="<%= stats.reportsHidden %>"><%= stats.reportsHidden %></strong><span>Hidden or rejected</span></a></li>
+    <li style="--i:6"><a href="/admin/comments"><strong data-count="<%= stats.commentsTotal %>"><%= stats.commentsTotal %></strong><span>Comments</span></a></li>
+    <li style="--i:7"><a href="/admin/users"><strong data-count="<%= stats.usersTotal %>"><%= stats.usersTotal %></strong><span>Users</span></a></li>
+    <li style="--i:8"><a href="/admin/reports?status=returned"><strong data-count="<%= returnedThisMonth %>"><%= returnedThisMonth %></strong><span>Returned this month</span></a></li>
+    <li style="--i:9"><a href="/admin/staff"><strong data-count="<%= agingOver60 %>"><%= agingOver60 %></strong><span>Held over 60 days</span></a></li>
+    <li style="--i:10"><a href="/admin/users#active"><strong data-count="<%= stats.activeNow || 0 %>"><%= stats.activeNow || 0 %></strong><span>Active now</span></a></li>
   </ul>
 </section>
   <section class="adm-card bn-card bn-c7 adm-reveal" aria-labelledby="monthly-h">

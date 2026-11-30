@@ -12,6 +12,9 @@ const validate = require('../middleware/validate');
 const { requireIdentity } = require('../middleware/identity');
 const { requireViewer } = require('../middleware/roles');
 const notificationModel = require('../models/notificationModel');
+const guestClaimRequestModel = require('../models/guestClaimRequestModel');
+const antispam = require('../lib/antispam');
+const captcha = require('../lib/captcha');
 
 // Shared validation for the claim form — used by both the pre-check and
 // the actual POST /, so the rules can never drift apart.
@@ -61,6 +64,157 @@ function validateAnswer(body, report, values, errors) {
   values.verification_answer = r.value;
   if (!r.ok) errors.verification_answer = r.error;
 }
+
+function validateGuestClaimFields(body, report) {
+  const errors = {};
+  const values = {};
+  const nameResult = validate.compose(
+    validate.required('Your name'),
+    validate.minLen(2, 'Your name'),
+    validate.maxLen(120, 'Your name')
+  )(body.claimant_name);
+  values.claimant_name = nameResult.value;
+  if (!nameResult.ok) errors.claimant_name = nameResult.error;
+
+  const proofResult = validate.compose(
+    validate.required('Proof of ownership'),
+    validate.minLen(30, 'Proof of ownership'),
+    validate.maxLen(1000, 'Proof of ownership')
+  )(body.proof_text);
+  values.proof_text = proofResult.value;
+  if (!proofResult.ok) errors.proof_text = proofResult.error;
+
+  const featuresResult = validate.compose(
+    validate.required('Distinguishing features'),
+    validate.minLen(30, 'Distinguishing features'),
+    validate.maxLen(500, 'Distinguishing features')
+  )(body.distinguishing_features);
+  values.distinguishing_features = featuresResult.value;
+  if (!featuresResult.ok) errors.distinguishing_features = featuresResult.error;
+
+  values.verification_answer = '';
+  if (report.verification_question) {
+    const answerResult = validate.compose(
+      validate.required('Your answer'),
+      validate.minLen(2, 'Your answer'),
+      validate.maxLen(500, 'Your answer')
+    )(body.verification_answer);
+    values.verification_answer = answerResult.value;
+    if (!answerResult.ok) errors.verification_answer = answerResult.error;
+  }
+  return { values, errors, ok: Object.keys(errors).length === 0 };
+}
+
+function isClaimableReport(report) {
+  return !!report && report.kind === 'found' && report.moderation_status === 'approved'
+    && ['open', 'matched'].includes(report.status);
+}
+
+router.get('/guest/new', async (req, res, next) => {
+  const reportReference = typeof req.query.report === 'string' ? req.query.report : '';
+  if (req.identity) {
+    return res.redirect(303, `/claims/new?report=${encodeURIComponent(reportReference)}`);
+  }
+
+  try {
+    const report = await reportModel.findByReference(reportReference);
+    if (!isClaimableReport(report)) {
+      return res.status(404).render('errors/404', { title: 'Not found' });
+    }
+
+    reportModel.maskHidden(report);
+    res.render('claims/guestNew', {
+      title: `Request in-person claim — ${report.reference_no}`,
+      report,
+      formToken: antispam.issueFormToken(),
+      values: {},
+      errors: {},
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/guest', async (req, res, next) => {
+  const body = req.body || {};
+  const reportReference = typeof body.report_reference === 'string' ? body.report_reference : '';
+  if (req.identity) {
+    return res.redirect(303, `/claims/new?report=${encodeURIComponent(reportReference)}`);
+  }
+
+  async function renderErrors(report, errors, values) {
+    reportModel.maskHidden(report);
+    return res.status(422).render('claims/guestNew', {
+      title: `Request in-person claim — ${report.reference_no}`,
+      report,
+      formToken: antispam.issueFormToken(),
+      values,
+      errors,
+    });
+  }
+
+  try {
+    if (String(body[antispam.HONEYPOT_FIELD] || '').trim()) {
+      const report = await reportModel.findByReference(reportReference);
+      if (!isClaimableReport(report)) {
+        return res.status(404).render('errors/404', { title: 'Not found' });
+      }
+      return renderErrors(report, { form: 'We could not submit your request. Please try again.' }, body);
+    }
+
+    const token = antispam.checkFormToken(body.form_token);
+    const report = await reportModel.findByReference(reportReference);
+    if (!isClaimableReport(report)) {
+      return res.status(404).render('errors/404', { title: 'Not found' });
+    }
+
+    if (!token.ok) {
+      const message = token.reason === 'too-fast'
+        ? 'Please take a moment to complete the form, then submit it again.'
+        : 'This form has expired. Reload the page and try again.';
+      return renderErrors(report, { form: message }, body);
+    }
+
+    const human = await captcha.verify(req);
+    if (!human.ok) return renderErrors(report, { form: human.message }, body);
+
+    const { values, errors } = validateGuestClaimFields(body, report);
+    if (antispam.containsLink(values.proof_text) || antispam.containsLink(values.distinguishing_features)) {
+      errors.form = 'Links are not allowed in a claim request.';
+    }
+
+    const sourceHash = antispam.hashSource(req.ip);
+    const recentCount = await guestClaimRequestModel.countRecentBySource(
+      sourceHash,
+      new Date(Date.now() - 24 * 60 * 60 * 1000)
+    );
+    if (recentCount >= antispam.MAX_PER_SOURCE_PER_DAY) {
+      errors.form = 'Too many requests were sent from this connection. Please try again later.';
+    }
+
+    if (Object.keys(errors).length) return renderErrors(report, errors, values);
+
+    try {
+      await guestClaimRequestModel.create({
+        report_id: report.id,
+        claimant_name: values.claimant_name,
+        proof_text: values.proof_text,
+        distinguishing_features: values.distinguishing_features,
+        verification_answer: values.verification_answer || null,
+        submitter_ip_hash: sourceHash,
+      });
+    } catch (err) {
+      if (err.message === 'This report is no longer accepting in-person claim requests.') {
+        return renderErrors(report, { form: err.message }, values);
+      }
+      throw err;
+    }
+
+    res.redirect(303, `/reports/${report.reference_no}?flash=ok:${encodeURIComponent('Request sent. Staff will verify your identity and ownership in person before handing over the item.')}`);
+  } catch (err) {
+    next(err);
+  }
+});
 
 // Keep a return path when redirecting guests to sign in before they claim.
 router.get('/new', async (req, res, next) => {
@@ -189,6 +343,9 @@ router.post('/', requireIdentity, async (req, res, next) => {
           errors: { report_reference: err.message },
         });
       }
+      if (err.message === 'This report is no longer accepting claims.') {
+        return res.redirect(303, `/reports/${report.reference_no}?flash=err:${encodeURIComponent(err.message)}`);
+      }
       throw err;
     }
 
@@ -281,6 +438,9 @@ router.post('/:id/approve', requireViewer, async (req, res, next) => {
       await claimModel.approve(claim.id, req.viewer.id, note);
     } catch (err) {
       if (err.message === 'This claim was already decided.') {
+        return res.redirect(303, `/claims/${claim.id}?flash=err:${encodeURIComponent(err.message)}`);
+      }
+      if (err.message === 'This report is already closed.') {
         return res.redirect(303, `/claims/${claim.id}?flash=err:${encodeURIComponent(err.message)}`);
       }
       throw err;
