@@ -9,6 +9,7 @@
 const { pool } = require('../db');
 const db = require('../db');
 const { nextReference } = require('../lib/refs');
+const officeReceipt = require('../lib/officeReceipt');
 const { canTransition } = require('../lib/status');
 const tagModel = require('./tagModel');
 
@@ -36,10 +37,7 @@ const NOT_WITHDRAWN = `NOT (r.status = 'archived' AND COALESCE(r.archived_reason
 // Same condition for queries that read `reports` without the "r" alias.
 const NOT_WITHDRAWN_BARE = `NOT (status = 'archived' AND COALESCE(archived_reason, '') = '${WITHDRAWN_REASON}')`;
 const APPROVED = `r.moderation_status = 'approved' AND ${NOT_WITHDRAWN}`;
-const OFFICE_RECEIPT_LOCATIONS = Object.freeze({
-  lost_found_office: 'CSPC Lost and Found Office',
-  campus_gate_guard: 'Campus guard at gate',
-});
+const OFFICE_RECEIPT_LOCATIONS = officeReceipt.LOCATIONS;
 
 // isWithdrawn: true when the uploader withdrew this report.
 function isWithdrawn(report) {
@@ -531,9 +529,7 @@ async function listForModeration(view = 'pending') {
 
 // Staff confirm physical receipt before a guest report can be published.
 async function recordOfficeReceipt(reportId, location, staffId) {
-  const holdingLocation = Object.prototype.hasOwnProperty.call(OFFICE_RECEIPT_LOCATIONS, location)
-    ? OFFICE_RECEIPT_LOCATIONS[location]
-    : null;
+  const holdingLocation = officeReceipt.labelFor(location);
   if (!holdingLocation) throw new Error('Choose a valid item drop-off location.');
 
   const [result] = await pool.execute(

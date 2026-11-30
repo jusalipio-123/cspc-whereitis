@@ -15,6 +15,8 @@
     <div style="display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center;margin-top:1rem">
       <% if (typeof identity !== 'undefined' && identity) { %>
       <a href="/qr/scan" class="btn btn--primary">Try Scanner Again</a>
+      <% } else { %>
+      <a href="/reports/new?kind=found" class="btn btn--primary">Report a Found Item</a>
       <% } %>
       <a href="/reports" class="btn btn--ghost">Browse Reports</a>
     </div>

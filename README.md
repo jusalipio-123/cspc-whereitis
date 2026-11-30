@@ -168,7 +168,8 @@ The schema has fourteen tables:
 | GET, POST | `/reset-password` | Public | Step 1: type the code (checked on its own). Step 2: only then choose the new password |
 | GET, POST | `/admin/login` | Public | Compatibility redirect to `/sign-in?next=%2Fadmin` (all roles use one sign-in page) |
 | GET | `/admin` | Admin only | Dashboard, CSV export link, bulk update and lookup management links |
-| GET | `/admin/staff` | Staff or admin | Pending claims and aging found items |
+| GET | `/admin/staff` | Staff or admin | Guest QR handoffs, pending claims, and aging found items |
+| POST | `/admin/staff/qr-alerts/:id/received` | Staff or admin | Confirm physical receipt of a guest-found tagged item and notify its owner privately |
 | POST | `/admin/staff/reports/:reference/status` | Staff or admin | Record a verified in-person item handover |
 | GET | `/admin/export.csv` | Admin only | CSV export of this month's reports |
 | GET, POST | `/admin/bulk` | Admin only | All-or-nothing bulk status update |
@@ -197,6 +198,10 @@ Online claims require a signed-in account. A person without a CSPC account can b
 Spam safeguards on `POST /reports/guest` (`lib/antispam.js`): hidden honeypot field, signed time token (rejects instant, forged and stale posts), per-source rate limit stored in the database (default 3 per 24 hours, keyed by an HMAC of the IP, never the raw IP), duplicate and link checks, and the staff-confirmed physical handoff plus approval step above, which is the control that actually stops fake items from becoming public.
 
 Registered users keep everything they had (full form with photo and tags, edit while open, withdraw, claims, bookmarks, My Reports) and additionally get in-app notifications (claim filed on their report, status changed, their claim decided, new message) and direct messages with other registered users about a report. Existing databases: run `add-guest-reports.sql` once. Fresh installs get it from `schema.sql`.
+
+### Guest finds an item with a WhereITis QR tag
+
+A guest can scan a recognized tag and submit finder details without creating an account. The details remain private and the owner is not notified until Staff/Admin physically confirm receipt at the CSPC Lost and Found Office or a campus gate. That confirmation privately alerts the registered owner; it does not create a public report. If the tag is not recognized, the QR page links to the ordinary guest found-report form, which still requires staff receipt and approval before publication.
 
 ## Accounts, identity and roles
 
