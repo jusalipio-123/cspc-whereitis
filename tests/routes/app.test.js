@@ -45,6 +45,7 @@ describe('public routes and security gates', () => {
   it('GET /sign-in keeps the nonce and Turnstile in the effective CSP', async () => {
     const res = await request(app).get('/sign-in');
     expect(res.status).toBe(200);
+    expect(res.text).not.toContain('<body class="staff-queue-page">');
     expect(res.text).toMatch(/name="_csrf" value="[a-f0-9]+\.[a-f0-9]+"/);
     const csp = res.headers['content-security-policy'];
     expect(csp).toContain("script-src 'self' 'nonce-");
@@ -178,6 +179,13 @@ describe('admin lookup management', () => {
     const agent = request.agent(app);
     const login = await signIn(agent, 'admin.test@cspc.edu.ph', 'AdminPass123!');
     expect(login.status).toBe(303);
+    const queuePage = await agent.get('/admin/staff');
+    expect(queuePage.status).toBe(200);
+    expect(queuePage.text).toContain('<body class="staff-queue-page">');
+    expect(queuePage.text).toContain('Use this queue to finish guest turn-ins and resolve ownership claims.');
+    expect(queuePage.text).toContain('Handoffs awaiting receipt');
+    expect(queuePage.text).toContain('Claims on guest reports');
+    expect(queuePage.text).toContain('Found items held over 60 days');
 
     const suffix = Date.now().toString(36);
     const category = await categoryModel.create({
@@ -230,6 +238,7 @@ describe('admin lookup management', () => {
 
       const categoriesPage = await agent.get('/admin/categories');
       expect(categoriesPage.status).toBe(200);
+      expect(categoriesPage.text).not.toContain('<body class="staff-queue-page">');
       expect(categoriesPage.text).toContain('1 report');
       expect(categoriesPage.text).toContain('In use');
       expect(categoriesPage.text).toContain(`href="/admin/categories/${category.id}/edit"`);

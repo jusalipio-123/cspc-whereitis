@@ -1,16 +1,60 @@
-<!-- CSPC WhereITis — views/admin/staff.ejs -->
-<% const _notes = noteCounts || {}; %>
-<%- include('../partials/adminOpen', { title: 'Staff queue', active: 'claims' }) %>
+<%
+  const _notes = noteCounts || {};
+  const _queueTotal = pendingGuestClaims.length + pendingGuestQrAlerts.length + pendingClaims.length + aging.length;
+%>
+<%- include('../partials/adminOpen', { title: 'Guest recovery & claims', active: 'claims', currentPath }) %>
+<div class="staff-queue">
+  <header class="staff-queue__intro">
+    <div>
+      <p class="adm-eyebrow">Guest follow-up</p>
+      <h1>Guest recovery &amp; claims</h1>
+      <p class="muted">Use this queue to finish guest turn-ins and resolve ownership claims. Verify in-person handovers, confirm tagged items received from guests, review claims filed against guest reports, and follow up on found items held for over 60 days.</p>
+    </div>
+    <div class="staff-queue__total" aria-label="<%= _queueTotal %> items need attention">
+      <strong><%= _queueTotal %></strong>
+      <span>items need attention</span>
+    </div>
+  </header>
 
-  <h1>Staff queue</h1>
-  <p class="muted">Review guest in-person claim requests, verify guest QR item handoffs, review claims on guest reports, and track found items held longer than 60 days.</p>
+  <nav class="staff-queue__overview" aria-label="Queue overview">
+    <a class="staff-queue__metric" href="#walk-in-claims">
+      <span class="staff-queue__metric-label">In-person handovers</span>
+      <strong><%= pendingGuestClaims.length %></strong>
+      <span class="staff-queue__metric-detail">Identity and ownership checks</span>
+    </a>
+    <a class="staff-queue__metric" href="#handoffs">
+      <span class="staff-queue__metric-label">Guest item turn-ins</span>
+      <strong><%= pendingGuestQrAlerts.length %></strong>
+      <span class="staff-queue__metric-detail">Awaiting receipt confirmation</span>
+    </a>
+    <a class="staff-queue__metric" href="#claims">
+      <span class="staff-queue__metric-label">Online claims</span>
+      <strong><%= pendingClaims.length %></strong>
+      <span class="staff-queue__metric-detail">Filed against guest reports</span>
+    </a>
+    <a class="staff-queue__metric" href="#aging">
+      <span class="staff-queue__metric-label">Held over 60 days</span>
+      <strong><%= aging.length %></strong>
+      <span class="staff-queue__metric-detail">Found items for follow-up</span>
+    </a>
+  </nav>
 
-  <div class="staff-queue-grid">
-  <section class="staff-queue-card<%= pendingGuestClaims.length ? ' staff-queue-card--wide' : '' %>" aria-labelledby="guest-claims-h">
-    <h2 id="guest-claims-h">In-person guest claim requests <span class="muted"><%= pendingGuestClaims.length %> pending</span></h2>
-    <p class="muted">Check the claimant's identity and ownership proof in person. Confirm only after the item has physically been handed over; confirmation closes the report and notifies its registered poster.</p>
+  <section class="staff-queue__section" id="walk-in-claims" aria-labelledby="staff-walkin-title">
+    <header class="staff-queue__section-head">
+      <div>
+        <p class="adm-eyebrow">In-person ownership verification</p>
+        <h2 id="staff-walkin-title">Walk-in handover requests</h2>
+        <p>Check the claimant's identity and ownership proof in person. Confirm only after the item has physically been handed over; confirmation closes the report and notifies its registered poster.</p>
+      </div>
+      <span class="staff-queue__count"><%= pendingGuestClaims.length %> pending</span>
+    </header>
     <% if (!pendingGuestClaims.length) { %>
-      <p class="staff-queue-empty">No in-person guest claim requests are waiting for review.</p>
+      <div class="staff-queue__empty">
+        <span class="staff-queue__empty-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <div><strong>No walk-in requests</strong><p>No in-person guest claim requests are waiting for review.</p></div>
+      </div>
     <% } else { %>
       <div class="guest-claim-list">
         <% pendingGuestClaims.forEach(function (c) { %>
@@ -70,19 +114,28 @@
     <% } %>
   </section>
 
-  <section class="staff-queue-card<%= pendingGuestQrAlerts.length ? ' staff-queue-card--wide' : '' %>" aria-labelledby="qr-handoffs-h">
-    <h2 id="qr-handoffs-h">Guest QR handoffs awaiting receipt <span class="muted"><%= pendingGuestQrAlerts.length %> pending</span></h2>
-    <p class="muted">Confirm only after physically receiving the tagged item and checking its matching QR code or a paper receipt. The owner is notified privately after confirmation.</p>
+  <section class="staff-queue__section" id="handoffs" aria-labelledby="staff-handoffs-title">
+    <header class="staff-queue__section-head">
+      <div>
+        <p class="adm-eyebrow">Guest turn-ins</p>
+        <h2 id="staff-handoffs-title">Handoffs awaiting receipt</h2>
+        <p>Confirm only after staff physically receive the tagged item and verify its QR code or paper receipt. The owner is notified after confirmation.</p>
+      </div>
+      <span class="staff-queue__count"><%= pendingGuestQrAlerts.length %> pending</span>
+    </header>
     <% if (!pendingGuestQrAlerts.length) { %>
-      <p class="staff-queue-empty">No guest QR handoffs are waiting for receipt.</p>
+      <div class="staff-queue__empty">
+        <span class="staff-queue__empty-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <div><strong>All caught up</strong><p>No guest handoffs are waiting for receipt confirmation.</p></div>
+      </div>
     <% } else { %>
-      <div class="table-wrap">
-        <table class="table">
-          <thead>
-            <tr><th>Tagged item</th><th>Finder details</th><th>Message</th><th>Submitted</th><th>Confirm receipt</th></tr>
-          </thead>
+      <div class="table-wrap staff-queue__table-wrap">
+        <table class="table staff-queue__table">
+          <thead><tr><th scope="col">Tagged item</th><th scope="col">Finder details</th><th scope="col">Message</th><th scope="col">Submitted</th><th scope="col">Confirm receipt</th></tr></thead>
           <tbody>
-            <% pendingGuestQrAlerts.forEach(function (a) { %>
+            <% pendingGuestQrAlerts.forEach((a) => { %>
               <tr>
                 <td><strong><%= a.item_title %></strong><br><code><%= a.tag_code %></code></td>
                 <td>
@@ -93,7 +146,7 @@
                 <td><%= a.message %></td>
                 <td><%= fmtDateTime(a.created_at) %></td>
                 <td>
-                  <form method="post" action="/admin/staff/qr-alerts/<%= a.id %>/received">
+                  <form class="staff-queue__receipt-form" method="post" action="/admin/staff/qr-alerts/<%= a.id %>/received">
                     <label class="sr-only" for="qr-receipt-<%= a.id %>">Receipt location for <%= a.item_title %></label>
                     <select id="qr-receipt-<%= a.id %>" name="received_location" class="input" required>
                       <option value="">Select location</option>
@@ -102,84 +155,97 @@
                       <% }); %>
                     </select>
                     <label class="sr-only" for="qr-proof-type-<%= a.id %>">Proof type for <%= a.item_title %></label>
-                    <select id="qr-proof-type-<%= a.id %>" name="proof_type" class="input" required style="margin-top:.4rem">
+                    <select id="qr-proof-type-<%= a.id %>" name="proof_type" class="input" required>
                       <option value="">Select proof checked</option>
                       <% Object.keys(receiptProofTypes).forEach(function (key) { %>
                         <option value="<%= key %>"><%= receiptProofTypes[key] %></option>
                       <% }); %>
                     </select>
                     <label class="sr-only" for="qr-proof-ref-<%= a.id %>">QR tag code or paper receipt number</label>
-                    <input id="qr-proof-ref-<%= a.id %>" name="proof_reference" class="input" type="text" maxlength="120" required
-                           placeholder="QR tag code or receipt number" style="margin-top:.4rem">
-                    <button type="button" class="btn btn--ghost btn--sm" data-open-qr-scanner
-                            data-qr-scanner-target="qr-proof-ref-<%= a.id %>"
-                            data-qr-proof-type-target="qr-proof-type-<%= a.id %>" style="margin-top:.4rem">Scan QR</button>
-                    <button type="submit" class="btn btn--primary" style="margin-top:.4rem">Confirm handoff</button>
+                    <input id="qr-proof-ref-<%= a.id %>" name="proof_reference" class="input" type="text" maxlength="120" required placeholder="QR tag code or receipt number">
+                    <button type="button" class="btn btn--ghost btn--sm" data-open-qr-scanner data-qr-scanner-target="qr-proof-ref-<%= a.id %>" data-qr-proof-type-target="qr-proof-type-<%= a.id %>">Scan QR</button>
+                    <button type="submit" class="btn btn--primary">Confirm handoff</button>
                   </form>
                 </td>
               </tr>
-            <% }); %>
+            <% }) %>
           </tbody>
         </table>
       </div>
     <% } %>
   </section>
 
-  <section class="staff-queue-card<%= pendingClaims.length ? ' staff-queue-card--wide' : '' %>" aria-labelledby="claims-h">
-    <h2 id="claims-h">Pending claims on guest reports <span class="muted"><%= pendingClaims.length %> pending</span></h2>
+  <section class="staff-queue__section" id="claims" aria-labelledby="staff-claims-title">
+    <header class="staff-queue__section-head">
+      <div>
+        <p class="adm-eyebrow">Online ownership review</p>
+        <h2 id="staff-claims-title">Claims on guest reports</h2>
+        <p>Review ownership claims filed against reports submitted by guests. Open each claim to check the claimant's evidence before deciding.</p>
+      </div>
+      <span class="staff-queue__count"><%= pendingClaims.length %> pending</span>
+    </header>
     <% if (!pendingClaims.length) { %>
-      <p class="staff-queue-empty">No claims on guest reports are waiting for a staff decision.</p>
+      <div class="staff-queue__empty">
+        <span class="staff-queue__empty-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <div><strong>No claims to review</strong><p>No guest-report claims need a staff decision right now.</p></div>
+      </div>
     <% } else { %>
-      <div class="table-wrap">
-        <table class="table">
-          <thead>
-            <tr><th>Report</th><th>Item</th><th>Claimant</th><th>Filed</th><th></th></tr>
-          </thead>
+      <div class="table-wrap staff-queue__table-wrap">
+        <table class="table staff-queue__table">
+          <thead><tr><th scope="col">Report</th><th scope="col">Item</th><th scope="col">Claimant</th><th scope="col">Filed</th><th scope="col">Action</th></tr></thead>
           <tbody>
-            <% pendingClaims.forEach(function (c) { %>
+            <% pendingClaims.forEach((c) => { %>
               <tr>
                 <td><code><%= c.reference_no %></code></td>
                 <td><%= c.report_title %></td>
                 <td><div class="adm-person"><%- include('../partials/avatar', { person: c.claimant_name, photo: c.claimant_avatar, cls: 'avatar--sm' }) %><span><%= c.claimant_name %> (<%= c.claimant_student_no %>)</span></div></td>
                 <td><%= fmtDateTime(c.created_at) %></td>
-                <td><a href="/claims/<%= c.id %>">Review claim</a></td>
+                <td><a class="btn btn-primary" href="/claims/<%= c.id %>">Review claim</a></td>
               </tr>
-            <% }); %>
+            <% }) %>
           </tbody>
         </table>
       </div>
     <% } %>
   </section>
 
-  <section class="staff-queue-card<%= aging.length ? ' staff-queue-card--wide' : '' %>" aria-labelledby="aging-h">
-    <h2 id="aging-h">Aging found items <span class="muted"><%= aging.length %> items</span></h2>
+  <section class="staff-queue__section" id="aging" aria-labelledby="staff-aging-title">
+    <header class="staff-queue__section-head">
+      <div>
+        <p class="adm-eyebrow">Long-held items</p>
+        <h2 id="staff-aging-title">Found items held over 60 days</h2>
+        <p>These found-item reports have been held for more than 60 days. Open a report to review its details and status.</p>
+      </div>
+      <span class="staff-queue__count"><%= aging.length %> items</span>
+    </header>
     <% if (!aging.length) { %>
-      <p class="staff-queue-empty">No found items have been held for more than 60 days.</p>
+      <div class="staff-queue__empty">
+        <span class="staff-queue__empty-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <div><strong>No long-held items</strong><p>No found items have passed the 60-day follow-up threshold.</p></div>
+      </div>
     <% } else { %>
-      <div class="table-wrap">
-        <table class="table">
-          <thead>
-            <tr><th>Report</th><th>Item</th><th>Location</th><th>Days held</th><th>Status</th><th></th></tr>
-          </thead>
+      <div class="table-wrap staff-queue__table-wrap">
+        <table class="table staff-queue__table">
+          <thead><tr><th scope="col">Report</th><th scope="col">Item</th><th scope="col">Location</th><th scope="col">Days held</th><th scope="col">Status</th><th scope="col">Follow-up</th></tr></thead>
           <tbody>
-            <% aging.forEach(function (r) { %>
+            <% aging.forEach((r) => { %>
               <tr>
                 <td><code><%= r.reference_no %></code></td>
                 <td><%= r.title %></td>
                 <td><%= r.location_name %></td>
                 <td><%= r.days_held %></td>
                 <td><span class="pill pill--<%= r.status %>"><%= r.status %></span></td>
-                <td>
-                  <a href="/reports/<%= r.reference_no %>">Open</a>
-                  <% if (_notes[r.id]) { %> · <%= _notes[r.id] %> note<%= _notes[r.id] === 1 ? '' : 's' %><% } %>
-                </td>
+                <td><a class="btn btn-ghost" href="/reports/<%= r.reference_no %>">Open</a><% if (_notes[r.id]) { %> · <%= _notes[r.id] %> note<%= _notes[r.id] === 1 ? '' : 's' %><% } %></td>
               </tr>
-            <% }); %>
+            <% }) %>
           </tbody>
         </table>
       </div>
     <% } %>
   </section>
-  </div>
-
+</div>
 <%- include('../partials/adminClose') %>

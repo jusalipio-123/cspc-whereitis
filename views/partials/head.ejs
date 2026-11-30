@@ -24,12 +24,12 @@
   })();
   </script>
     <link rel="stylesheet" href="/css/style.css?v=20261201b">
-  <link rel="stylesheet" href="/css/admin.css?v=20261130h">
+  <link rel="stylesheet" href="/css/admin.css?v=20261130i">
   <link rel="stylesheet" href="/css/futura.css?v=glass22">
   <link rel="stylesheet" href="/css/lightbox.css?v=1">
   <link rel="stylesheet" href="/css/mobile.css?v=12">
   <link rel="stylesheet" href="/css/qr-sticker.css?v=20261201d">
-  <link rel="stylesheet" href="/css/theme-fixes.css?v=4">
+  <link rel="stylesheet" href="/css/theme-fixes.css?v=5">
 
   <% if (typeof extraCss !== 'undefined') { %><link rel="stylesheet" href="<%= extraCss %>"><% } %>
   <!-- "Refining" detector: runs before first paint. When the page you are leaving is the SAME page (same path,
@@ -133,5 +133,5 @@
   ]},"eagerness":"moderate"}]}
   </script>
 </head>
-<body>
+<body<%- typeof currentPath !== 'undefined' && /^\/admin\/staff(?:\/|[?#]|$)/.test(currentPath) ? ' class="staff-queue-page"' : '' %>>
 <a class="skip-link" href="#main">Skip to main content</a>

@@ -175,7 +175,7 @@ describe('guest found-item workflow', () => {
     let queue = await staffAgent.get('/admin/staff');
     expect(queue.status).toBe(200);
     expect(queue.text).toContain(belonging.tag_code);
-    expect(queue.text).toContain('pending</span>');
+    expect(queue.text).toMatch(/class="staff-queue__count">1 pending<\/span>/);
     expect(queue.text).toContain(`data-qr-scanner-target="qr-proof-ref-${alerts[0].id}"`);
     let queueCsrf = queue.text.match(/name="_csrf"\s+value="([^"]+)"/);
     expect(queueCsrf).toBeTruthy();
@@ -523,9 +523,9 @@ describe('guest found-item workflow', () => {
     await signIn(staffAgent, 'staff.test@cspc.edu.ph', 'StaffPass123!');
     const queue = await staffAgent.get('/admin/staff');
     expect(queue.status).toBe(200);
-    expect(queue.text).toContain('class="staff-queue-grid"');
-    expect(queue.text).toContain('staff-queue-card');
-    expect(queue.text).toContain('In-person guest claim requests');
+    expect(queue.text).toContain('class="staff-queue__overview"');
+    expect(queue.text).toContain('class="staff-queue__section" id="walk-in-claims"');
+    expect(queue.text).toContain('Walk-in handover requests');
     expect(queue.text).toContain('class="guest-claim-card"');
     expect(queue.text).toContain('guest-claim-confirm-form');
     expect(queue.text).toContain('Identity checked in person');
