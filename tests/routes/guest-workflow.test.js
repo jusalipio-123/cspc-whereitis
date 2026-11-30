@@ -141,6 +141,8 @@ describe('guest found-item workflow', () => {
     let queue = await staffAgent.get('/admin/staff');
     expect(queue.status).toBe(200);
     expect(queue.text).toContain(belonging.tag_code);
+    expect(queue.text).toContain('pending)</span>');
+    expect(queue.text).toContain(`data-qr-scanner-target="qr-proof-ref-${alerts[0].id}"`);
     let queueCsrf = queue.text.match(/name="_csrf"\s+value="([^"]+)"/);
     expect(queueCsrf).toBeTruthy();
     const invalidQr = await staffAgent.post('/admin/staff/qr-alerts/' + alerts[0].id + '/received')
@@ -220,7 +222,10 @@ describe('guest found-item workflow', () => {
     expect(current.office_received_at).toBeNull();
     expect((await request(app).get(`/reports/${report.reference_no}`)).status).toBe(404);
 
-    token = await csrfFor(agent, '/admin/moderation');
+    const moderationPage = await agent.get('/admin/moderation');
+    expect(moderationPage.status).toBe(200);
+    expect(moderationPage.text).toContain(`data-qr-scanner-target="proof-ref-${report.id}"`);
+    token = moderationPage.text.match(/name="_csrf"\s+value="([^"]+)"/)[1];
     const invalidProof = await agent.post(`/admin/moderation/${report.reference_no}/received`)
       .type('form').send({
         _csrf: token,

@@ -70,6 +70,7 @@
     <a class="inbox-tab" href="/notifications" aria-current="page">Notifications<% if (unreadNotifs) { %> <span class="mod-count"><%= unreadNotifs %></span><% } %></a>
     <a class="inbox-tab" href="/messages">Messages<% if (unreadMessages) { %> <span class="mod-count"><%= unreadMessages %></span><% } %></a>
   </nav>
+  <p id="inbox-read-status" class="field-hint" role="status" aria-live="polite" hidden></p>
 
   <% if (notifications.length === 0) { %>
     <div class="empty-state">
@@ -123,6 +124,6 @@
   </section>
 </main>
 
-<script src="/js/inbox.js" defer></script>
+<script src="/js/inbox.js?v=20261130a" defer></script>
 
 <%- include('../partials/foot') %>
