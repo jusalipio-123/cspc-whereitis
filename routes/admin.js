@@ -18,20 +18,23 @@ const statsModel = require('../models/statsModel');
 const categoryModel = require('../models/categoryModel');
 const locationModel = require('../models/locationModel');
 const noteModel = require('../models/noteModel');
+const belongingModel = require('../models/belongingModel');
 const { pool } = require('../db');
 const status = require('../lib/status');
+const officeReceipt = require('../lib/officeReceipt');
 const validate = require('../middleware/validate');
 const { requireStaff, requireAdmin } = require('../middleware/roles');
 const notificationModel = require('../models/notificationModel');
 const adminModel = require('../models/adminModel');
 
 // ---------------------------------------------------------------------
-// Staff queue (pending claims + aging found items + note counts)
+// Staff queue (guest claims + QR handoffs + aging found items + note counts)
 // ---------------------------------------------------------------------
 async function staffQueueHandler(req, res, next) {
   try {
-    const [pendingClaims, aging] = await Promise.all([
+    const [pendingClaims, pendingGuestQrAlerts, aging] = await Promise.all([
       claimModel.listPending(),
+      belongingModel.listGuestAlertsNeedingReceipt(),
       reportModel.itemsAgingOver(60),
     ]);
 
@@ -50,6 +53,8 @@ async function staffQueueHandler(req, res, next) {
     res.render('admin/staff', {
       title: 'Staff queue',
       pendingClaims,
+      pendingGuestQrAlerts,
+      officeReceiptLocations: officeReceipt.LOCATIONS,
       aging,
       noteCounts,
     });
@@ -60,6 +65,55 @@ async function staffQueueHandler(req, res, next) {
 
 // GET /staff (under the /admin mount this is /admin/staff)
 router.get('/staff', requireStaff, staffQueueHandler);
+
+router.post('/staff/qr-alerts/:id/received', requireStaff, async (req, res, next) => {
+  try {
+    const alertId = Number(req.params.id);
+    if (!Number.isSafeInteger(alertId) || alertId < 1) {
+      return res.status(404).render('errors/404', { title: 'Not found' });
+    }
+
+    const locationResult = validate.oneOf(
+      Object.keys(officeReceipt.LOCATIONS),
+      'Receipt location'
+    )(req.body.received_location);
+    if (!locationResult.ok) {
+      return res.status(422).render('errors/422', {
+        title: 'Not allowed',
+        message: locationResult.error,
+      });
+    }
+
+    const received = await belongingModel.confirmGuestAlertReceipt(
+      alertId,
+      locationResult.value,
+      req.identity.userId
+    );
+    if (!received) {
+      return res.redirect(
+        303,
+        '/admin/staff?flash=info:' +
+          encodeURIComponent('That QR handoff was already confirmed or is no longer available.')
+      );
+    }
+
+    await notificationModel.create({
+      user_id: received.user_id,
+      type: 'belonging_found',
+      report_id: received.linked_report_id || null,
+      body: `A guest turned in your tagged item "${received.title}" (${received.tag_code}) at ${received.holding_location}.`,
+      link: '/belongings/' + received.tag_code + '#alerts',
+    });
+
+    return res.redirect(
+      303,
+      '/admin/staff?flash=yay:' +
+        encodeURIComponent('Receipt confirmed. The item owner was privately notified.')
+    );
+  } catch (err) {
+    next(err);
+  }
+});
 
 // ---------------------------------------------------------------------
 // POST status change

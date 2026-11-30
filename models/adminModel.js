@@ -10,9 +10,16 @@ async function badges() {
        (SELECT COUNT(*) FROM reports WHERE submitter_type = 'guest' AND moderation_status = 'pending') AS guestPending,
        (SELECT COUNT(*) FROM claims cl
           JOIN reports r ON r.id = cl.report_id
-         WHERE cl.status = 'pending' AND r.submitter_type = 'guest') AS claimsPending`
+         WHERE cl.status = 'pending' AND r.submitter_type = 'guest') AS claimsPending,
+       (SELECT COUNT(*) FROM belonging_alerts
+         WHERE sender_user_id IS NULL AND awaiting_office_receipt = 1
+           AND office_received_at IS NULL) AS qrAlertsPending`
   );
-  return { guestPending: Number(rows[0].guestPending), claimsPending: Number(rows[0].claimsPending) };
+  return {
+    guestPending: Number(rows[0].guestPending),
+    claimsPending: Number(rows[0].claimsPending),
+    qrAlertsPending: Number(rows[0].qrAlertsPending),
+  };
 }
 
 // A user counts as "active now" if they opened a page in the last few minutes.

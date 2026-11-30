@@ -20,7 +20,7 @@
 2. In hPanel select branch `main` / the intended commit and redeploy.
 3. Confirm every env var exists in the host, never in Git. Set `APP_URL=https://whereitis.xyz` and `STAFF_INVITE_CODE` to a value known only to the department head.
 4. Apply schema once (`schema.sql`) and allow `lib/migrate.js` to add idempotent columns on boot.
-5. Open `/health`, then smoke test: fresh register → verify email → sign in → file report → staff status change → sign out → protected page redirect.
+5. Open `/health`, then smoke test: fresh register → verify email → sign in → file report → staff status change → guest QR scan and staff receipt confirmation → sign out → protected page redirect.
 6. Purge cache and hard-refresh. Check `/sign-in` has the Google block and no “Administrator sign in” / “Back to home”.
 
 ## Rollback

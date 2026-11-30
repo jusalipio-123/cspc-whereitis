@@ -3,7 +3,49 @@
 <%- include('../partials/adminOpen', { title: 'Staff queue', active: 'claims' }) %>
 
   <h1>Staff queue</h1>
-  <p class="muted">Claims on guest-submitted reports waiting for a staff decision, and found items held longer than 60 days.</p>
+  <p class="muted">Verify guest QR item handoffs, review claims on guest reports, and track found items held longer than 60 days.</p>
+
+  <section aria-labelledby="qr-handoffs-h">
+    <h2 id="qr-handoffs-h">Guest QR handoffs awaiting receipt</h2>
+    <p class="muted">Confirm only after physically receiving the tagged item at the selected office or gate. The owner is notified privately after confirmation.</p>
+    <% if (!pendingGuestQrAlerts.length) { %>
+      <p>No guest QR handoffs are waiting for receipt.</p>
+    <% } else { %>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr><th>Tagged item</th><th>Finder details</th><th>Message</th><th>Submitted</th><th>Confirm receipt</th></tr>
+          </thead>
+          <tbody>
+            <% pendingGuestQrAlerts.forEach(function (a) { %>
+              <tr>
+                <td><strong><%= a.item_title %></strong><br><code><%= a.tag_code %></code></td>
+                <td>
+                  <%= a.finder_name || 'Name not provided' %><br>
+                  <%= a.finder_contact || 'Contact not provided' %><br>
+                  Found at: <%= a.found_location || 'Not provided' %>
+                </td>
+                <td><%= a.message %></td>
+                <td><%= fmtDateTime(a.created_at) %></td>
+                <td>
+                  <form method="post" action="/admin/staff/qr-alerts/<%= a.id %>/received">
+                    <label class="sr-only" for="qr-receipt-<%= a.id %>">Receipt location for <%= a.item_title %></label>
+                    <select id="qr-receipt-<%= a.id %>" name="received_location" class="input" required>
+                      <option value="">Select location</option>
+                      <% Object.keys(officeReceiptLocations).forEach(function (key) { %>
+                        <option value="<%= key %>"><%= officeReceiptLocations[key] %></option>
+                      <% }); %>
+                    </select>
+                    <button type="submit" class="btn btn--primary" style="margin-top:.4rem">Confirm handoff</button>
+                  </form>
+                </td>
+              </tr>
+            <% }); %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </section>
 
   <section aria-labelledby="claims-h">
     <h2 id="claims-h">Pending claims on guest reports</h2>

@@ -10,6 +10,7 @@
 
 const { pool } = require('../db');
 const qr = require('../lib/qr');
+const officeReceipt = require('../lib/officeReceipt');
 
 const BASE_SELECT = `
   SELECT b.*,
@@ -23,8 +24,10 @@ const BASE_SELECT = `
          c.is_other AS category_is_other,
          r.reference_no AS linked_report_ref,
          r.status AS linked_report_status,
-         (SELECT COUNT(*) FROM belonging_alerts ba WHERE ba.belonging_id = b.id AND ba.is_read = 0) AS unread_alerts,
-         (SELECT COUNT(*) FROM belonging_alerts ba WHERE ba.belonging_id = b.id) AS total_alerts
+         (SELECT COUNT(*) FROM belonging_alerts ba
+           WHERE ba.belonging_id = b.id AND ba.is_read = 0 AND ba.awaiting_office_receipt = 0) AS unread_alerts,
+         (SELECT COUNT(*) FROM belonging_alerts ba
+           WHERE ba.belonging_id = b.id AND ba.awaiting_office_receipt = 0) AS total_alerts
   FROM belongings b
   JOIN users u ON u.id = b.user_id
   JOIN categories c ON c.id = b.category_id
@@ -174,8 +177,9 @@ function maskForPublic(row) {
 async function createAlert(data) {
   const [res] = await pool.execute(
     `INSERT INTO belonging_alerts
-       (belonging_id, sender_user_id, finder_name, finder_contact, found_location, message, sender_ip_hash)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+       (belonging_id, sender_user_id, finder_name, finder_contact, found_location, message,
+        sender_ip_hash, awaiting_office_receipt)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       data.belonging_id,
       data.sender_user_id || null,
@@ -184,9 +188,65 @@ async function createAlert(data) {
       data.found_location || null,
       data.message,
       data.sender_ip_hash || null,
+      data.awaiting_office_receipt ? 1 : 0,
     ]
   );
   return res.insertId;
+}
+
+async function listGuestAlertsNeedingReceipt() {
+  const [rows] = await pool.execute(
+    `SELECT ba.id, ba.belonging_id, ba.finder_name, ba.finder_contact, ba.found_location,
+            ba.message, ba.created_at, b.tag_code, b.title AS item_title
+       FROM belonging_alerts ba
+       JOIN belongings b ON b.id = ba.belonging_id
+      WHERE ba.sender_user_id IS NULL
+        AND ba.awaiting_office_receipt = 1
+        AND ba.office_received_at IS NULL
+      ORDER BY ba.created_at ASC`
+  );
+  return rows;
+}
+
+async function confirmGuestAlertReceipt(alertId, location, staffId) {
+  const holdingLocation = officeReceipt.labelFor(location);
+  if (!holdingLocation) throw new Error('Invalid office receipt location');
+
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    const [rows] = await connection.execute(
+      `SELECT b.id, b.user_id, b.tag_code, b.title, b.linked_report_id
+         FROM belonging_alerts ba
+         JOIN belongings b ON b.id = ba.belonging_id
+        WHERE ba.id = ? AND ba.sender_user_id IS NULL
+          AND ba.awaiting_office_receipt = 1 AND ba.office_received_at IS NULL
+        FOR UPDATE`,
+      [alertId]
+    );
+    if (!rows.length) {
+      await connection.rollback();
+      return null;
+    }
+
+    await connection.execute(
+      `UPDATE belonging_alerts
+          SET awaiting_office_receipt = 0,
+              office_received_location = ?,
+              office_received_by = ?,
+              office_received_at = NOW()
+        WHERE belonging_id = ? AND sender_user_id IS NULL
+          AND awaiting_office_receipt = 1 AND office_received_at IS NULL`,
+      [location, staffId, rows[0].id]
+    );
+    await connection.commit();
+    return { ...rows[0], holding_location: holdingLocation };
+  } catch (err) {
+    await connection.rollback();
+    throw err;
+  } finally {
+    connection.release();
+  }
 }
 
 async function listAlerts(belongingId) {
@@ -194,7 +254,7 @@ async function listAlerts(belongingId) {
     `SELECT ba.*, u.full_name AS sender_full_name
        FROM belonging_alerts ba
        LEFT JOIN users u ON u.id = ba.sender_user_id
-      WHERE ba.belonging_id = ?
+      WHERE ba.belonging_id = ? AND ba.awaiting_office_receipt = 0
       ORDER BY ba.created_at DESC`,
     [belongingId]
   );
@@ -203,7 +263,9 @@ async function listAlerts(belongingId) {
 
 async function markAlertsRead(belongingId) {
   await pool.execute(
-    `UPDATE belonging_alerts SET is_read = 1 WHERE belonging_id = ? AND is_read = 0`,
+    `UPDATE belonging_alerts
+        SET is_read = 1
+      WHERE belonging_id = ? AND is_read = 0 AND awaiting_office_receipt = 0`,
     [belongingId]
   );
 }
@@ -231,6 +293,8 @@ module.exports = {
   removeOwned,
   maskForPublic,
   createAlert,
+  listGuestAlertsNeedingReceipt,
+  confirmGuestAlertReceipt,
   listAlerts,
   markAlertsRead,
   countRecentAlertsByIp,
