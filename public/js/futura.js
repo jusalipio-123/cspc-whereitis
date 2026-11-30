@@ -982,43 +982,44 @@
   $$('[data-beacon]').forEach(function (el) {
     var ref = el.getAttribute('data-ref') || '';
     var grid = el.querySelector('[data-beacon-grid]');
-    if (!grid) return;
-    var h = 2166136261;
-    var i;
-    for (i = 0; i < ref.length; i++) h = Math.imul(h ^ ref.charCodeAt(i), 16777619);
-    grid.innerHTML = '';
-    for (i = 0; i < 49; i++) {
-      var bit = ((h >>> (i % 31)) ^ (h >>> ((i * 3) % 31))) & 1;
-      // Keep a quiet frame so it reads as a badge, not noise.
-      var x = i % 7, y = Math.floor(i / 7);
-      var edge = x === 0 || y === 0 || x === 6 || y === 6;
-      var cell = document.createElement('span');
-      if (edge || bit) cell.className = 'on';
-      if (edge && (x + y) % 2 === 0) cell.className = '';
-      grid.appendChild(cell);
+    if (grid) {                       // the sigil grid is optional; the buttons below must work without it
+      var h = 2166136261;
+      var i;
+      for (i = 0; i < ref.length; i++) h = Math.imul(h ^ ref.charCodeAt(i), 16777619);
+      grid.innerHTML = '';
+      for (i = 0; i < 49; i++) {
+        var bit = ((h >>> (i % 31)) ^ (h >>> ((i * 3) % 31))) & 1;
+        var x = i % 7, y = Math.floor(i / 7);
+        var edge = x === 0 || y === 0 || x === 6 || y === 6;
+        var cell = document.createElement('span');
+        if (edge || bit) cell.className = 'on';
+        if (edge && (x + y) % 2 === 0) cell.className = '';
+        grid.appendChild(cell);
+      }
     }
+
+    // One "Copy link" button. clipboard API needs https/localhost, so fall back to a hidden textarea.
     var copyBtn = el.querySelector('[data-beacon-copy]');
-    if (copyBtn && navigator.clipboard) {
+    if (copyBtn) {
+      var label = copyBtn.textContent;
+      var say = function (t) { copyBtn.textContent = t; setTimeout(function () { copyBtn.textContent = label; }, 1800); };
+      var legacyCopy = function (text) {
+        var ta = document.createElement('textarea');
+        ta.value = text; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+        document.body.appendChild(ta); ta.select();
+        var ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+        ta.remove();
+        return ok;
+      };
       copyBtn.addEventListener('click', function () {
         var url = el.getAttribute('data-url') || window.location.href;
         if (url.charAt(0) === '/') url = window.location.origin + url;
-        navigator.clipboard.writeText(url).then(function () {
-          copyBtn.textContent = 'Copied';
-          setTimeout(function () { copyBtn.textContent = 'Copy link'; }, 1600);
-        }).catch(function () {});
-      });
-    }
-    var shareBtn = el.querySelector('[data-beacon-share]');
-    if (shareBtn) {
-      if (!navigator.share) { shareBtn.hidden = true; return; }
-      shareBtn.addEventListener('click', function () {
-        var shareUrl = el.getAttribute('data-url') || window.location.href;
-        if (shareUrl.charAt(0) === '/') shareUrl = window.location.origin + shareUrl;
-        navigator.share({
-          title: el.getAttribute('data-title') || 'CSPC WhereITis',
-          text: ref,
-          url: shareUrl,
-        }).catch(function () {});
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(url).then(function () { say('Copied'); }, function () { say(legacyCopy(url) ? 'Copied' : 'Press Ctrl+C'); });
+        } else {
+          say(legacyCopy(url) ? 'Copied' : 'Press Ctrl+C');
+        }
       });
     }
   });
