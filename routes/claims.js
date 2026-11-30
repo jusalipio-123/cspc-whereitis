@@ -203,6 +203,11 @@ router.post('/guest', async (req, res, next) => {
         verification_answer: values.verification_answer || null,
         submitter_ip_hash: sourceHash,
       });
+      await notificationModel.notifyStaffOfGuestClaimRequest({
+        report_id: report.id,
+        reference_no: report.reference_no,
+        claimant_name: values.claimant_name,
+      });
     } catch (err) {
       if (err.message === 'This report is no longer accepting in-person claim requests.') {
         return renderErrors(report, { form: err.message }, values);

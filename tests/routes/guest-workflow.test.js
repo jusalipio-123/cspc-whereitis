@@ -446,6 +446,17 @@ describe('guest found-item workflow', () => {
     );
     expect(requests).toEqual([{ status: 'pending', claimant_name: 'Guest claimant' }]);
     expect((await reportModel.findByReference(report.reference_no)).status).toBe('open');
+    const [staffNotifications] = await pool.execute(
+      `SELECT u.role, n.is_read
+         FROM notifications n
+         JOIN users u ON u.id = n.user_id
+        WHERE n.report_id = ? AND n.type = 'guest_claim_submitted'`,
+      [report.id]
+    );
+    expect(staffNotifications.map((notification) => notification.role)).toEqual(
+      expect.arrayContaining(['staff', 'admin'])
+    );
+    expect(staffNotifications.every((notification) => Number(notification.is_read) === 0)).toBe(true);
 
     const signedInAgent = request.agent(app);
     await signIn(signedInAgent, 'student.test@cspc.edu.ph', 'StudentPass123!');
@@ -502,6 +513,8 @@ describe('guest found-item workflow', () => {
     const queue = await staffAgent.get('/admin/staff');
     expect(queue.status).toBe(200);
     expect(queue.text).toContain('In-person guest claim requests');
+    expect(queue.text).toContain('class="guest-claim-card"');
+    expect(queue.text).toContain('guest-claim-confirm-form');
     expect(queue.text).toContain('Identity checked in person');
     const csrf = queue.text.match(/name="_csrf"\s+value="([^"]+)"/);
     expect(csrf).toBeTruthy();

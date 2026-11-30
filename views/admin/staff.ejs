@@ -11,45 +11,56 @@
     <% if (!pendingGuestClaims.length) { %>
       <p>No in-person guest claim requests are waiting for review.</p>
     <% } else { %>
-      <div class="table-wrap">
-        <table class="table">
-          <thead>
-            <tr><th>Report</th><th>Claimant and proof</th><th>Staff decision</th></tr>
-          </thead>
-          <tbody>
-            <% pendingGuestClaims.forEach(function (c) { %>
-              <tr>
-                <td>
-                  <a href="/reports/<%= c.reference_no %>"><strong><%= c.report_title %></strong></a><br>
-                  <code><%= c.reference_no %></code><br>
-                  <span class="muted">Posted by <%= c.report_owner_name || 'a guest' %></span><br>
-                  <span class="muted">Requested <%= fmtDateTime(c.created_at) %></span>
-                </td>
-                <td>
-                  <strong><%= c.claimant_name %></strong>
-                  <h3>Proof of ownership</h3>
-                  <p><%= c.proof_text %></p>
-                  <h3>Distinguishing features</h3>
-                  <p><%= c.distinguishing_features %></p>
-                  <% if (c.verification_answer) { %><h3>Answer to finder's question</h3><p><%= c.verification_answer %></p><% } %>
-                </td>
-                <td>
-                  <form method="post" action="/admin/staff/guest-claims/<%= c.id %>/confirm">
-                    <label><input type="checkbox" name="identity_verified" value="1" required> Identity checked in person</label>
-                    <label><input type="checkbox" name="ownership_verified" value="1" required> Ownership proof checked</label>
-                    <label><input type="checkbox" name="handover_complete" value="1" required> Item physically handed over</label>
-                    <button class="btn btn--primary" type="submit">Confirm handover and close report</button>
-                  </form>
-                  <form method="post" action="/admin/staff/guest-claims/<%= c.id %>/reject" class="form" style="margin-top:.75rem">
-                    <label for="guest-claim-reason-<%= c.id %>">Reason to reject</label>
-                    <textarea id="guest-claim-reason-<%= c.id %>" name="note" class="textarea" rows="2" maxlength="255" required></textarea>
-                    <button class="btn btn--ghost btn--sm" type="submit">Reject request</button>
-                  </form>
-                </td>
-              </tr>
-            <% }); %>
-          </tbody>
-        </table>
+      <div class="guest-claim-list">
+        <% pendingGuestClaims.forEach(function (c) { %>
+          <article class="guest-claim-card" aria-labelledby="guest-claim-title-<%= c.id %>">
+            <div class="guest-claim-card__report">
+              <span class="guest-claim-eyebrow">Found item</span>
+              <h3 id="guest-claim-title-<%= c.id %>"><a href="/reports/<%= c.reference_no %>"><%= c.report_title %></a></h3>
+              <code><%= c.reference_no %></code>
+              <dl class="guest-claim-meta">
+                <div><dt>Posted by</dt><dd><%= c.report_owner_name || 'a guest' %></dd></div>
+                <div><dt>Requested</dt><dd><%= fmtDateTime(c.created_at) %></dd></div>
+              </dl>
+            </div>
+
+            <div class="guest-claim-card__proof">
+              <h3>Claimant and ownership proof</h3>
+              <p class="guest-claim-name"><%= c.claimant_name %></p>
+              <div class="guest-claim-proof">
+                <h4>Proof of ownership</h4>
+                <p><%= c.proof_text %></p>
+              </div>
+              <div class="guest-claim-proof">
+                <h4>Distinguishing features</h4>
+                <p><%= c.distinguishing_features %></p>
+              </div>
+              <% if (c.verification_answer) { %>
+                <div class="guest-claim-proof">
+                  <h4>Answer to finder's question</h4>
+                  <p><%= c.verification_answer %></p>
+                </div>
+              <% } %>
+            </div>
+
+            <div class="guest-claim-card__decision">
+              <form method="post" action="/admin/staff/guest-claims/<%= c.id %>/confirm" class="guest-claim-confirm-form">
+                <fieldset>
+                  <legend>Verify before confirming</legend>
+                  <label><input type="checkbox" name="identity_verified" value="1" required> Identity checked in person</label>
+                  <label><input type="checkbox" name="ownership_verified" value="1" required> Ownership proof checked</label>
+                  <label><input type="checkbox" name="handover_complete" value="1" required> Item physically handed over</label>
+                </fieldset>
+                <button class="btn btn--primary" type="submit">Confirm handover and close report</button>
+              </form>
+              <form method="post" action="/admin/staff/guest-claims/<%= c.id %>/reject" class="guest-claim-reject">
+                <label for="guest-claim-reason-<%= c.id %>">Reason to reject</label>
+                <textarea id="guest-claim-reason-<%= c.id %>" name="note" class="textarea" rows="3" maxlength="255" required></textarea>
+                <button class="btn btn--ghost btn--sm" type="submit">Reject request</button>
+              </form>
+            </div>
+          </article>
+        <% }); %>
       </div>
     <% } %>
   </section>
