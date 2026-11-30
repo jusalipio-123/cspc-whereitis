@@ -596,6 +596,10 @@ CREATE TABLE IF NOT EXISTS belonging_alerts (
   found_location  VARCHAR(160) NULL,
   message         VARCHAR(1000) NOT NULL,
   sender_ip_hash  CHAR(64) NULL,
+  awaiting_office_receipt TINYINT(1) NOT NULL DEFAULT 0,
+  office_received_location ENUM('lost_found_office','campus_gate_guard') NULL,
+  office_received_by INT NULL,
+  office_received_at DATETIME NULL,
   is_read         TINYINT(1) NOT NULL DEFAULT 0,
   owner_reply     VARCHAR(1000) NULL,
   replied_at      DATETIME NULL,
@@ -604,6 +608,8 @@ CREATE TABLE IF NOT EXISTS belonging_alerts (
     FOREIGN KEY (belonging_id)   REFERENCES belongings(id) ON DELETE CASCADE,
   CONSTRAINT fk_belonging_alerts_sender
     FOREIGN KEY (sender_user_id) REFERENCES users(id)      ON DELETE SET NULL,
+  CONSTRAINT fk_belonging_alerts_office_receiver
+    FOREIGN KEY (office_received_by) REFERENCES users(id)  ON DELETE SET NULL,
   INDEX idx_belonging_alerts_belonging (belonging_id, created_at),
   INDEX idx_belonging_alerts_ip (sender_ip_hash, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

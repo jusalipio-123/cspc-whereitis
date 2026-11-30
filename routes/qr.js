@@ -7,7 +7,7 @@
 //   GET  /qr/:code/sticker     Standalone Digital QR Code Sticker view
 //   GET  /qr/:code/print       Clean print-ready sticker sheet
 //   GET  /qr/:code             Scan landing page (Belonging or Report)
-//   POST /qr/:code/message     Finder messages belonging owner safely
+//   POST /qr/:code/message     Finder submits an alert or guest handoff
 // -----------------------------------------------------------------------
 
 const express = require('express');
@@ -156,6 +156,7 @@ router.get('/:code', async (req, res, next) => {
       item: publicItem,
       isOwner: target.isOwner,
       sent: req.query.sent === '1',
+      handoffPending: req.query.handoff === '1',
       formToken: antispam.issueFormToken(),
       values: {
         finder_name: req.identity ? req.identity.fullName : '',
@@ -167,7 +168,7 @@ router.get('/:code', async (req, res, next) => {
   }
 });
 
-// POST /qr/:code/message — Finder sends a safe message to the belonging owner
+// POST /qr/:code/message — Signed-in finders alert immediately; guest alerts wait for receipt.
 router.post('/:code/message', async (req, res, next) => {
   try {
     const code = qr.normalizeCode(req.params.code);
@@ -194,6 +195,7 @@ router.post('/:code/message', async (req, res, next) => {
         item: publicItem,
         isOwner: false,
         sent: false,
+        handoffPending: false,
         formToken: antispam.issueFormToken(),
         values: req.body,
         errors,
@@ -208,7 +210,12 @@ router.post('/:code/message', async (req, res, next) => {
     )(req.body.message);
     if (!msgRes.ok) errors.message = msgRes.error;
 
-    const locRes = validate.optional(validate.maxLen(160, 'Where you found it'))(req.body.found_location);
+    const locRes = req.identity
+      ? validate.optional(validate.maxLen(160, 'Where you found it'))(req.body.found_location)
+      : validate.compose(
+          validate.required('Where you found it'),
+          validate.maxLen(160, 'Where you found it')
+        )(req.body.found_location);
     if (!locRes.ok) errors.found_location = locRes.error;
 
     const nameRes = validate.optional(validate.maxLen(120, 'Your name'))(req.body.finder_name);
@@ -249,20 +256,30 @@ router.post('/:code/message', async (req, res, next) => {
       found_location: locRes.value || null,
       message: msgRes.value,
       sender_ip_hash: sourceHash,
+      awaiting_office_receipt: !req.identity,
     });
 
-    await notificationModel.create({
-      user_id: belonging.user_id,
-      type: 'belonging_found',
-      report_id: belonging.linked_report_id || null,
-      body: `Someone scanned your QR sticker for "${belonging.title}" (${belonging.tag_code}).`,
-      link: '/belongings/' + belonging.tag_code + '#alerts',
-    });
+    if (req.identity) {
+      await notificationModel.create({
+        user_id: belonging.user_id,
+        type: 'belonging_found',
+        report_id: belonging.linked_report_id || null,
+        body: `Someone scanned your QR sticker for "${belonging.title}" (${belonging.tag_code}).`,
+        link: '/belongings/' + belonging.tag_code + '#alerts',
+      });
+
+      return res.redirect(
+        303,
+        '/qr/' + encodeURIComponent(belonging.tag_code) +
+          '?sent=1&flash=yay:' + encodeURIComponent('Message sent! The owner has been notified.')
+      );
+    }
 
     return res.redirect(
       303,
       '/qr/' + encodeURIComponent(belonging.tag_code) +
-        '?sent=1&flash=yay:' + encodeURIComponent('Message sent! The owner has been notified.')
+        '?sent=1&handoff=1&flash=ok:' +
+        encodeURIComponent('Finder details saved. Staff will notify the owner after confirming the item was handed in.')
     );
   } catch (err) {
     next(err);

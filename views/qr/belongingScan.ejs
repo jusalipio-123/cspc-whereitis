@@ -58,7 +58,13 @@
     <section class="belonging-panel">
       <% if (isOwner) { %>
         <h2 style="margin-top:0">Finder Preview</h2>
-        <p class="muted">When another person scans your QR sticker, they see the safe item details on the left and a form here to message you without seeing your email, student number, or phone number.</p>
+        <p class="muted">A guest can submit finder details without seeing your contact information. Staff confirm the physical handoff before the system privately notifies you; the QR scan does not publish your item.</p>
+      <% } else if (sent && handoffPending) { %>
+        <h2 style="margin-top:0">Thank you for helping!</h2>
+        <p>Your finder details are saved, but the owner has <strong>not</strong> been notified yet. Please bring the item to the <strong>CSPC Lost and Found Office</strong> or a <strong>campus guard at a gate</strong>. Staff will verify the handoff and then privately notify the owner.</p>
+        <div style="display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1rem">
+          <a href="/" class="btn btn--primary">Go Home</a>
+        </div>
       <% } else if (sent) { %>
         <h2 style="margin-top:0">Thank you for helping!</h2>
         <p>Your message has been delivered to the owner's inbox. You can also turn the item in to the <strong>CSPC Campus Security Desk</strong> or nearest department office if you can't meet directly.</p>
@@ -67,8 +73,8 @@
           <a href="/" class="btn btn--primary">Go Home</a>
         </div>
       <% } else { %>
-        <h2 style="margin-top:0">I Found This &mdash; Message Owner</h2>
-        <p class="muted" style="margin-top:0">Send a quick message so the owner can recover their item. Your message goes straight to their WhereITis inbox.</p>
+        <h2 style="margin-top:0">I Found This &mdash; Contact the Owner</h2>
+        <p class="muted" style="margin-top:0"><% if (identity) { %>Send a message to the owner's WhereITis inbox.<% } else { %>Your details are private to authorized staff and the owner. The owner will only be notified after CSPC staff confirm the item was handed in.<% } %></p>
         <% if (_errors.form) { %>
           <div class="form-alert" role="alert"><%= _errors.form %></div>
         <% } %>
@@ -83,13 +89,14 @@
           <div class="field">
             <label for="finder_message">Message to owner <span class="req" aria-hidden="true">*</span></label>
             <textarea id="finder_message" name="message" class="textarea" rows="4" maxlength="1000" required
-                      placeholder="e.g. Found this on a bench near CCS Room 204. I left it with the CSPC Guard House."><%= _values.message || '' %></textarea>
+                      placeholder="e.g. Found this on a bench near CCS Room 204."><%= _values.message || '' %></textarea>
             <% if (_errors.message) { %><p class="field-error"><%= _errors.message %></p><% } %>
           </div>
           <div class="field">
-            <label for="found_location">Where did you find or leave it? <span class="optional">(optional)</span></label>
+            <label for="found_location">Where did you find it? <% if (!identity) { %><span class="req" aria-hidden="true">*</span><% } else { %><span class="optional">(optional)</span><% } %></label>
             <input id="found_location" name="found_location" class="input" type="text" maxlength="160"
-                   placeholder="e.g. Main Library 2nd floor / Left with Security Desk"
+                   <% if (!identity) { %>required<% } %>
+                   placeholder="e.g. Main Library, second floor"
                    value="<%= _values.found_location || '' %>">
             <% if (_errors.found_location) { %><p class="field-error"><%= _errors.found_location %></p><% } %>
           </div>
@@ -107,7 +114,7 @@
                    value="<%= _values.finder_contact || '' %>">
             <% if (_errors.finder_contact) { %><p class="field-error"><%= _errors.finder_contact %></p><% } %>
           </div>
-          <button type="submit" class="btn btn--primary" style="width:100%">Send Message to Owner</button>
+          <button type="submit" class="btn btn--primary" style="width:100%"><%= identity ? 'Send Message to Owner' : 'Save Finder Details' %></button>
         </form>
       <% } %>
     </section>

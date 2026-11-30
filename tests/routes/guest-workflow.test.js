@@ -3,11 +3,17 @@ const app = require('../../app');
 const { pool } = require('../../db');
 const reportModel = require('../../models/reportModel');
 const claimModel = require('../../models/claimModel');
+const belongingModel = require('../../models/belongingModel');
 const migrate = require('../../lib/migrate');
 
 const createdReportIds = [];
+const createdBelongings = [];
 
 afterAll(async () => {
+  for (const belonging of createdBelongings) {
+    await pool.execute('DELETE FROM notifications WHERE body LIKE ?', ['%' + belonging.tag_code + '%']);
+    await pool.execute('DELETE FROM belongings WHERE id = ?', [belonging.id]);
+  }
   for (const id of createdReportIds) {
     await pool.execute('DELETE FROM reports WHERE id = ?', [id]);
   }
@@ -60,6 +66,19 @@ async function createRegisteredReport(ownerId) {
   return report;
 }
 
+async function createTaggedItem(ownerId) {
+  const [[category]] = await pool.query('SELECT id FROM categories WHERE is_other = 0 ORDER BY id LIMIT 1');
+  const belonging = await belongingModel.create({
+    user_id: ownerId,
+    title: 'Test QR recovery item ' + Math.random().toString(36).slice(2, 9),
+    category_id: category.id,
+    brand_model: 'Test model',
+    public_note: 'A test QR item for the staff handoff workflow.',
+  });
+  createdBelongings.push(belonging);
+  return belonging;
+}
+
 async function findUser(email) {
   const [rows] = await pool.execute('SELECT id FROM users WHERE email = ?', [email]);
   expect(rows).toHaveLength(1);
@@ -67,6 +86,76 @@ async function findUser(email) {
 }
 
 describe('guest found-item workflow', () => {
+  it('privately notifies a tagged-item owner only after staff confirms physical receipt', async () => {
+    const owner = await findUser('owner.test@cspc.edu.ph');
+    const staff = await findUser('staff.test@cspc.edu.ph');
+    const belonging = await createTaggedItem(owner.id);
+    const finderAgent = request.agent(app);
+    const scanPage = await finderAgent.get('/qr/' + encodeURIComponent(belonging.tag_code));
+    expect(scanPage.status).toBe(200);
+    const formToken = scanPage.text.match(/name="form_token"\s+value="([^"]+)"/);
+    expect(formToken).toBeTruthy();
+    const csrf = scanPage.text.match(/name="_csrf"\s+value="([^"]+)"/);
+    expect(csrf).toBeTruthy();
+
+    await new Promise((resolve) => setTimeout(resolve, 1100));
+    const submitted = await finderAgent.post('/qr/' + encodeURIComponent(belonging.tag_code) + '/message')
+      .type('form')
+      .send({
+        _csrf: csrf[1],
+        form_token: formToken[1],
+        website: '',
+        message: 'I found this beside the library entrance.',
+        found_location: 'Main Library entrance',
+        finder_name: 'Guest Finder',
+        finder_contact: 'guest@example.test',
+      });
+    expect(submitted.status).toBe(303);
+    expect(submitted.headers.location).toContain('handoff=1');
+
+    const [alerts] = await pool.execute(
+      'SELECT id, awaiting_office_receipt, office_received_at FROM belonging_alerts WHERE belonging_id = ?',
+      [belonging.id]
+    );
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0].awaiting_office_receipt).toBe(1);
+    expect(alerts[0].office_received_at).toBeNull();
+    expect(await belongingModel.listAlerts(belonging.id)).toHaveLength(0);
+    let [notifications] = await pool.execute(
+      `SELECT id FROM notifications
+        WHERE user_id = ? AND type = 'belonging_found' AND body LIKE ?`,
+      [owner.id, '%' + belonging.tag_code + '%']
+    );
+    expect(notifications).toHaveLength(0);
+
+    const staffAgent = request.agent(app);
+    await signIn(staffAgent, 'staff.test@cspc.edu.ph', 'StaffPass123!');
+    const queue = await staffAgent.get('/admin/staff');
+    expect(queue.status).toBe(200);
+    expect(queue.text).toContain(belonging.tag_code);
+    const queueCsrf = queue.text.match(/name="_csrf"\s+value="([^"]+)"/);
+    expect(queueCsrf).toBeTruthy();
+    const received = await staffAgent.post('/admin/staff/qr-alerts/' + alerts[0].id + '/received')
+      .type('form')
+      .send({ _csrf: queueCsrf[1], received_location: 'lost_found_office' });
+    expect(received.status).toBe(303);
+
+    const updatedAlerts = await belongingModel.listAlerts(belonging.id);
+    expect(updatedAlerts[0].awaiting_office_receipt).toBe(0);
+    expect(updatedAlerts[0].office_received_location).toBe('lost_found_office');
+    expect(updatedAlerts[0].office_received_by).toBe(staff.id);
+    expect(updatedAlerts[0].office_received_at).toBeTruthy();
+    [notifications] = await pool.execute(
+      `SELECT id FROM notifications
+        WHERE user_id = ? AND type = 'belonging_found' AND body LIKE ?`,
+      [owner.id, '%' + belonging.tag_code + '%']
+    );
+    expect(notifications).toHaveLength(1);
+    expect(await belongingModel.listGuestAlertsNeedingReceipt()).not.toContainEqual(
+      expect.objectContaining({ id: alerts[0].id })
+    );
+  });
+
   it('returns previously public guest reports without a receipt to the staff queue', async () => {
     const report = await createGuestReport();
     await pool.execute(
