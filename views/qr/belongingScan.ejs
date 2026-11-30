@@ -12,7 +12,7 @@
       <circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.4 2.4 4.6-5"/>
     </svg>
     <div>
-      <strong>Verified CSPC Registered Belonging</strong> &mdash;
+      <strong>Verified CSPC Tagged Item</strong> &mdash;
       Owner contact details are kept private. Use the form below to alert the owner safely.
     </div>
   </div>
@@ -20,7 +20,7 @@
     <section class="belonging-panel">
       <div style="display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;margin-bottom:.45rem">
         <span class="status-pill <%= item.status === 'lost' ? 'status-pill--lost' : 'status-pill--safe' %>">
-          <%= item.status === 'lost' ? 'Owner reported missing' : 'Registered belonging' %>
+          <%= item.status === 'lost' ? 'Owner reported missing' : 'Tagged item' %>
         </span>
         <span class="belonging-card__code" style="margin:0"><%= item.tag_code %></span>
       </div>
@@ -46,7 +46,7 @@
       <% } %>
       <% if (isOwner) { %>
         <div style="margin-top:1.15rem;padding-top:1rem;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:.6rem;align-items:center">
-          <span class="muted" style="font-size:.9rem">This is your registered belonging.</span>
+          <span class="muted" style="font-size:.9rem">This is your tagged item.</span>
           <a href="/belongings/<%= encodeURIComponent(item.tag_code) %>" class="btn btn--primary">Manage in Vault</a>
           <button type="button" class="btn btn--ghost"
                   data-open-sticker

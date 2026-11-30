@@ -1,8 +1,8 @@
 // models/belongingModel.js
 // CSPC WhereITis — Lost & Found Management System
 // -----------------------------------------------------------------------
-// Registered Belongings Vault & QR Sticker Scan Alerts.
-// Users register items ahead of time to receive a printable Digital QR Code
+// Tagged Items Vault & QR Sticker Scan Alerts.
+// Users tag items ahead of time to receive a printable Digital QR Code
 // Sticker (e.g. CSPC-LF-2026-5T3D8). Finders who scan the sticker see only
 // safe public fields (`maskForPublic`) and can message the owner without
 // seeing any private contact information or serial numbers.
