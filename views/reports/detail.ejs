@@ -103,6 +103,9 @@
                   Sign in
                 </a> to file a claim.
               </p>
+              <% if (report.submitter_type === 'guest') { %>
+                <p class="muted">No CSPC account? Visit the CSPC Lost and Found Office with this report reference and proof that the item is yours. Staff will verify your claim in person before releasing it.</p>
+              <% } %>
             <% } %>
             <div class="detail__cta-bar">
               <a class="btn btn--primary detail__cta" href="/claims/new?report=<%= report.reference_no %>">
@@ -225,6 +228,19 @@
             <button class="btn btn--primary" type="submit">Mark as returned</button>
           </form>
         <% } %>
+      </section>
+    <% } %>
+
+    <% if (isStaff && report.submitter_type === 'guest' && report.moderation_status === 'approved' && !['returned', 'archived'].includes(report.status)) { %>
+      <section class="owner-panel" aria-labelledby="walk-in-claim-h">
+        <h2 id="walk-in-claim-h">Record an in-person claim</h2>
+        <p class="field-hint">For a claimant without an account, verify their proof of ownership and identity in person before recording the handover.</p>
+        <form method="post" action="/admin/staff/reports/<%= report.reference_no %>/status" class="form">
+          <input type="hidden" name="to_status" value="returned">
+          <label for="walk-in-returned-to">Claimant's name</label>
+          <input id="walk-in-returned-to" name="returned_to" class="input" type="text" minlength="2" maxlength="120" required>
+          <button class="btn btn--primary" type="submit">Confirm handover and close report</button>
+        </form>
       </section>
     <% } %>
   </article>

@@ -9,7 +9,9 @@
 //
 // "Hidden" means every public page, search, the Nexus scanner and the match
 // engine stop seeing the report; nothing is deleted. To restore one:
-//   UPDATE reports SET moderation_status = 'approved', moderation_note = NULL WHERE reference_no = 'LF-2026-0001';
+//   UPDATE reports SET moderation_status = 'approved', moderation_note = NULL
+//    WHERE reference_no = 'LF-2026-0001'
+//      AND (submitter_type <> 'guest' OR office_received_at IS NOT NULL);
 // -----------------------------------------------------------------------
 require('dotenv').config();
 const { pool } = require('../db');
