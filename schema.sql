@@ -237,7 +237,7 @@ CREATE TABLE counter_sequence (
 --     three reports came from the same connection" and to rate-limit, but
 --     it cannot be reversed to an address (RA 10173 data minimisation).
 --   * office_received_* records which staff member physically confirmed
---     the item at the Lost and Found Office or a campus gate guard.
+--     the item and the QR/reference or paper receipt number they checked.
 -- ---------------------------------------------------------------------
 CREATE TABLE reports (
   id                INT AUTO_INCREMENT PRIMARY KEY,
@@ -251,6 +251,8 @@ CREATE TABLE reports (
   office_received_location ENUM('lost_found_office','campus_gate_guard') NULL,
   office_received_by INT          NULL,
   office_received_at DATETIME     NULL,
+  office_received_proof_type ENUM('qr_code','paper_receipt') NULL,
+  office_received_proof_ref VARCHAR(120) NULL,
   guest_contact_name  VARCHAR(120) NULL,   -- optional, staff-only: never rendered on a public page
   guest_contact_email VARCHAR(160) NULL,   -- optional, staff-only
   guest_contact_phone VARCHAR(20)  NULL,   -- optional, staff-only
@@ -600,6 +602,8 @@ CREATE TABLE IF NOT EXISTS belonging_alerts (
   office_received_location ENUM('lost_found_office','campus_gate_guard') NULL,
   office_received_by INT NULL,
   office_received_at DATETIME NULL,
+  office_received_proof_type ENUM('qr_code','paper_receipt') NULL,
+  office_received_proof_ref VARCHAR(120) NULL,
   is_read         TINYINT(1) NOT NULL DEFAULT 0,
   owner_reply     VARCHAR(1000) NULL,
   replied_at      DATETIME NULL,

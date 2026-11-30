@@ -11,6 +11,7 @@
 const { pool } = require('../db');
 const qr = require('../lib/qr');
 const officeReceipt = require('../lib/officeReceipt');
+const receiptProof = require('../lib/receiptProof');
 
 const BASE_SELECT = `
   SELECT b.*,
@@ -208,7 +209,19 @@ async function listGuestAlertsNeedingReceipt() {
   return rows;
 }
 
-async function confirmGuestAlertReceipt(alertId, location, staffId) {
+async function findGuestAlertNeedingReceipt(alertId) {
+  const [rows] = await pool.execute(
+    `SELECT ba.id, b.tag_code
+       FROM belonging_alerts ba
+       JOIN belongings b ON b.id = ba.belonging_id
+      WHERE ba.id = ? AND ba.sender_user_id IS NULL
+        AND ba.awaiting_office_receipt = 1 AND ba.office_received_at IS NULL`,
+    [alertId]
+  );
+  return rows[0] || null;
+}
+
+async function confirmGuestAlertReceipt(alertId, location, staffId, proofType, proofReference) {
   const holdingLocation = officeReceipt.labelFor(location);
   if (!holdingLocation) throw new Error('Invalid office receipt location');
 
@@ -228,19 +241,31 @@ async function confirmGuestAlertReceipt(alertId, location, staffId) {
       await connection.rollback();
       return null;
     }
+    const proofResult = receiptProof.validate(proofType, proofReference, rows[0].tag_code);
+    if (!proofResult.ok) {
+      await connection.rollback();
+      return { proofError: proofResult.error };
+    }
 
     await connection.execute(
       `UPDATE belonging_alerts
           SET awaiting_office_receipt = 0,
               office_received_location = ?,
               office_received_by = ?,
-              office_received_at = NOW()
+              office_received_at = NOW(),
+              office_received_proof_type = ?,
+              office_received_proof_ref = ?
         WHERE belonging_id = ? AND sender_user_id IS NULL
           AND awaiting_office_receipt = 1 AND office_received_at IS NULL`,
-      [location, staffId, rows[0].id]
+      [location, staffId, proofType, proofResult.value, rows[0].id]
     );
     await connection.commit();
-    return { ...rows[0], holding_location: holdingLocation };
+    return {
+      ...rows[0],
+      holding_location: holdingLocation,
+      office_received_proof_type: proofType,
+      office_received_proof_ref: proofResult.value,
+    };
   } catch (err) {
     await connection.rollback();
     throw err;
@@ -294,6 +319,7 @@ module.exports = {
   maskForPublic,
   createAlert,
   listGuestAlertsNeedingReceipt,
+  findGuestAlertNeedingReceipt,
   confirmGuestAlertReceipt,
   listAlerts,
   markAlertsRead,

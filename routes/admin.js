@@ -22,6 +22,7 @@ const belongingModel = require('../models/belongingModel');
 const { pool } = require('../db');
 const status = require('../lib/status');
 const officeReceipt = require('../lib/officeReceipt');
+const receiptProof = require('../lib/receiptProof');
 const validate = require('../middleware/validate');
 const { requireStaff, requireAdmin } = require('../middleware/roles');
 const notificationModel = require('../models/notificationModel');
@@ -55,6 +56,7 @@ async function staffQueueHandler(req, res, next) {
       pendingClaims,
       pendingGuestQrAlerts,
       officeReceiptLocations: officeReceipt.LOCATIONS,
+      receiptProofTypes: receiptProof.TYPES,
       aging,
       noteCounts,
     });
@@ -84,11 +86,51 @@ router.post('/staff/qr-alerts/:id/received', requireStaff, async (req, res, next
       });
     }
 
+    const proofTypeResult = validate.oneOf(
+      Object.keys(receiptProof.TYPES),
+      'Proof type'
+    )(req.body.proof_type);
+    const proofReferenceResult = validate.compose(
+      validate.required('QR code or paper receipt number'),
+      validate.maxLen(120, 'QR code or paper receipt number')
+    )(req.body.proof_reference);
+    if (!proofTypeResult.ok || !proofReferenceResult.ok) {
+      return res.status(422).render('errors/422', {
+        title: 'Proof required',
+        message: !proofTypeResult.ok ? proofTypeResult.error : proofReferenceResult.error,
+      });
+    }
+
+    const pendingAlert = await belongingModel.findGuestAlertNeedingReceipt(alertId);
+    if (!pendingAlert) {
+      return res.redirect(
+        303,
+        '/admin/staff?flash=info:' +
+          encodeURIComponent('That QR handoff was already confirmed or is no longer available.')
+      );
+    }
+    const proofResult = receiptProof.validate(
+      proofTypeResult.value,
+      proofReferenceResult.value,
+      pendingAlert.tag_code
+    );
+    if (!proofResult.ok) {
+      return res.redirect(303, '/admin/staff?flash=err:' + encodeURIComponent(proofResult.error));
+    }
+
     const received = await belongingModel.confirmGuestAlertReceipt(
       alertId,
       locationResult.value,
-      req.identity.userId
+      req.identity.userId,
+      proofTypeResult.value,
+      proofResult.value
     );
+    if (received && received.proofError) {
+      return res.redirect(
+        303,
+        '/admin/staff?flash=err:' + encodeURIComponent(received.proofError)
+      );
+    }
     if (!received) {
       return res.redirect(
         303,

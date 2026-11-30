@@ -7,7 +7,7 @@
 
   <section aria-labelledby="qr-handoffs-h">
     <h2 id="qr-handoffs-h">Guest QR handoffs awaiting receipt</h2>
-    <p class="muted">Confirm only after physically receiving the tagged item at the selected office or gate. The owner is notified privately after confirmation.</p>
+    <p class="muted">Confirm only after physically receiving the tagged item and checking its matching QR code or a paper receipt. The owner is notified privately after confirmation.</p>
     <% if (!pendingGuestQrAlerts.length) { %>
       <p>No guest QR handoffs are waiting for receipt.</p>
     <% } else { %>
@@ -36,6 +36,16 @@
                         <option value="<%= key %>"><%= officeReceiptLocations[key] %></option>
                       <% }); %>
                     </select>
+                    <label class="sr-only" for="qr-proof-type-<%= a.id %>">Proof type for <%= a.item_title %></label>
+                    <select id="qr-proof-type-<%= a.id %>" name="proof_type" class="input" required style="margin-top:.4rem">
+                      <option value="">Select proof checked</option>
+                      <% Object.keys(receiptProofTypes).forEach(function (key) { %>
+                        <option value="<%= key %>"><%= receiptProofTypes[key] %></option>
+                      <% }); %>
+                    </select>
+                    <label class="sr-only" for="qr-proof-ref-<%= a.id %>">QR tag code or paper receipt number</label>
+                    <input id="qr-proof-ref-<%= a.id %>" name="proof_reference" class="input" type="text" maxlength="120" required
+                           placeholder="QR tag code or receipt number" style="margin-top:.4rem">
                     <button type="submit" class="btn btn--primary" style="margin-top:.4rem">Confirm handoff</button>
                   </form>
                 </td>
