@@ -549,12 +549,14 @@ CREATE TABLE IF NOT EXISTS notifications (
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS conversations (
   id               INT AUTO_INCREMENT PRIMARY KEY,
-  report_id        INT NOT NULL,
+  report_id        INT NULL,
+  belonging_id     INT NULL,   -- set instead of report_id when a finder scanned a tagged item's QR sticker (FK added by lib/migrate.js)
   owner_user_id    INT NOT NULL,
   starter_user_id  INT NOT NULL,
   created_at       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   last_message_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uniq_conversation_pair (report_id, owner_user_id, starter_user_id),
+  UNIQUE KEY uniq_conversation_belonging (belonging_id, owner_user_id, starter_user_id),
   CONSTRAINT fk_conversations_report
     FOREIGN KEY (report_id)       REFERENCES reports(id) ON DELETE CASCADE,
   CONSTRAINT fk_conversations_owner

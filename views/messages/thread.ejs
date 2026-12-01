@@ -10,9 +10,10 @@
   // Who the other person is in this conversation (the report's poster, or the person who wrote to them).
   // The other person can also be someone who commented on the report (see "Message" on a comment).
   const otherId = conv.owner_user_id === me ? conv.starter_user_id : conv.owner_user_id;
-  const otherIsPoster = !!conv.report_user_id && otherId === conv.report_user_id;
-  const iAmPoster = !!conv.report_user_id && me === conv.report_user_id;
-  const otherRole = otherIsPoster
+  const _posterId = conv.is_tag ? conv.belonging_user_id : conv.report_user_id;
+  const otherIsPoster = !!_posterId && otherId === _posterId;
+  const iAmPoster = !!_posterId && me === _posterId;
+  const otherRole = conv.is_tag ? (otherIsPoster ? 'Owner' : 'Finder') : otherIsPoster
     ? (conv.report_kind === 'found' ? 'Finder' : 'Owner')
     : (iAmPoster
       ? (conv.report_kind === 'found' ? 'Claimant' : 'Finder')
@@ -48,12 +49,12 @@
       </div>
     </header>
 
-    <a class="chat__item" href="/reports/<%= conv.reference_no %>" aria-label="About the item: <%= conv.report_title %>">
+    <a class="chat__item" href="<%= conv.item_href %>" aria-label="About the item: <%= conv.report_title %>">
       <img class="item-thumb" src="<%= conv.report_photo || '/img/placeholder.svg' %>" alt="" referrerpolicy="no-referrer"
            onerror="if(this.getAttribute('src')!=='/img/placeholder.svg'){this.onerror=null;this.src='/img/placeholder.svg';}">
       <span class="chat__item-text">
         <strong><%= conv.report_title %></strong>
-        <span class="muted"><%= conv.report_kind === 'lost' ? 'Lost item' : 'Found item' %> &middot; <code><%= conv.reference_no %></code></span>
+        <span class="muted"><%= conv.is_tag ? 'Tagged item' : (conv.report_kind === 'lost' ? 'Lost item' : 'Found item') %> &middot; <code><%= conv.reference_no %></code></span>
       </span>
       <% if (statusLabel) { %><span class="chat__chip chat__chip--<%= conv.report_status %>"><%= statusLabel %></span><% } %>
       <svg class="chat__item-go" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>

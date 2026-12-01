@@ -7,7 +7,7 @@
 //   GET  /qr/:code/sticker     Standalone Digital QR Code Sticker view
 //   GET  /qr/:code/print       Clean print-ready sticker sheet
 //   GET  /qr/:code             Scan landing page (Belonging or Report)
-//   POST /qr/:code/message     Finder submits an alert or guest handoff
+//   POST /qr/:code/message     Signed-in finder messages the owner (opens a chat)
 // -----------------------------------------------------------------------
 
 const express = require('express');
@@ -17,10 +17,11 @@ const reportModel = require('../models/reportModel');
 const userModel = require('../models/userModel');
 const notificationModel = require('../models/notificationModel');
 const validate = require('../middleware/validate');
-const antispam = require('../lib/antispam');
+const messageModel = require('../models/messageModel');
+const { requireIdentity } = require('../middleware/identity');
 const qr = require('../lib/qr');
 
-const MAX_FINDER_ALERTS_PER_DAY = 6;
+const MAX_MESSAGES_PER_HOUR = 20; // same send limit as the chat itself
 
 async function resolveTarget(rawCode, identity) {
   const code = qr.normalizeCode(rawCode);
@@ -146,17 +147,18 @@ router.get('/:code', async (req, res, next) => {
       return res.redirect(303, '/reports/' + encodeURIComponent(target.report.reference_no));
     }
 
+    // Tagged items can only be scanned by signed-in people: guests are sent to sign in
+    // and come straight back to this tag afterwards.
+    if (!req.identity) {
+      return res.redirect(303, '/sign-in?next=' + encodeURIComponent(req.originalUrl));
+    }
+
     const publicItem = belongingModel.maskForPublic(target.belonging);
     res.render('qr/belongingScan', {
       title: publicItem.title + ' - QR Sticker',
       item: publicItem,
       isOwner: target.isOwner,
-      sent: req.query.sent === '1',
-      handoffPending: req.query.handoff === '1',
-      formToken: antispam.issueFormToken(),
-      values: {
-        finder_name: req.identity ? req.identity.fullName : '',
-      },
+      values: {},
       errors: {},
     });
   } catch (err) {
@@ -164,8 +166,10 @@ router.get('/:code', async (req, res, next) => {
   }
 });
 
-// POST /qr/:code/message — Signed-in finders alert immediately; guest alerts wait for receipt.
-router.post('/:code/message', async (req, res, next) => {
+// POST /:code/message — a signed-in finder writes to the owner. The message opens (or continues)
+// a private chat with the owner, who is notified with a link straight to it. The scan is also
+// saved as an alert so it still shows in the owner's vault.
+router.post('/:code/message', requireIdentity, async (req, res, next) => {
   try {
     const code = qr.normalizeCode(req.params.code);
     const belonging = code ? await belongingModel.findByCode(code) : null;
@@ -176,7 +180,8 @@ router.post('/:code/message', async (req, res, next) => {
       });
     }
 
-    if (req.identity && req.identity.userId === belonging.user_id) {
+    const me = req.identity.userId;
+    if (me === belonging.user_id) {
       return res.redirect(
         303,
         '/qr/' + encodeURIComponent(belonging.tag_code) +
@@ -185,98 +190,56 @@ router.post('/:code/message', async (req, res, next) => {
     }
 
     const publicItem = belongingModel.maskForPublic(belonging);
-    function renderErrors(errors) {
-      return res.status(422).render('qr/belongingScan', {
+    function renderErrors(errors, status) {
+      return res.status(status || 422).render('qr/belongingScan', {
         title: publicItem.title + ' - QR Sticker',
         item: publicItem,
         isOwner: false,
-        sent: false,
-        handoffPending: false,
-        formToken: antispam.issueFormToken(),
         values: req.body,
         errors,
       });
     }
 
     const errors = {};
+    // 800 + the "Found at" line stays under the chat's 1000-character message limit.
     const msgRes = validate.compose(
       validate.required('Message'),
       validate.minLen(5, 'Message'),
-      validate.maxLen(1000, 'Message')
+      validate.maxLen(800, 'Message')
     )(req.body.message);
     if (!msgRes.ok) errors.message = msgRes.error;
 
-    const locRes = req.identity
-      ? validate.optional(validate.maxLen(160, 'Where you found it'))(req.body.found_location)
-      : validate.compose(
-          validate.required('Where you found it'),
-          validate.maxLen(160, 'Where you found it')
-        )(req.body.found_location);
+    const locRes = validate.optional(validate.maxLen(160, 'Where you found it'))(req.body.found_location);
     if (!locRes.ok) errors.found_location = locRes.error;
 
-    const nameRes = validate.optional(validate.maxLen(120, 'Your name'))(req.body.finder_name);
-    if (!nameRes.ok) errors.finder_name = nameRes.error;
-
-    const contactRes = validate.optional(validate.maxLen(160, 'Reply contact'))(req.body.finder_contact);
-    if (!contactRes.ok) errors.finder_contact = contactRes.error;
-
-    const sourceHash = antispam.hashSource(req.ip);
-    if (!req.identity) {
-      if (String(req.body[antispam.HONEYPOT_FIELD] || '').trim()) {
-        errors.form = 'We could not send your message. Please try again.';
-      } else {
-        const token = antispam.checkFormToken(req.body.form_token, 1000);
-        if (!token.ok) {
-          errors.form = 'Please wait a moment and submit the form again.';
-        }
-      }
-      if (antispam.containsLink(msgRes.value) || antispam.containsLink(locRes.value)) {
-        errors.message = 'Please remove web links from your message.';
-      }
-      const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
-      if ((await belongingModel.countRecentAlertsByIp(sourceHash, since)) >= MAX_FINDER_ALERTS_PER_DAY) {
-        errors.form = 'Too many messages sent from this connection today. Please try again later or turn the item in to CSPC Security.';
-      }
+    if (!Object.keys(errors).length && (await messageModel.countRecentBySender(me, 60)) >= MAX_MESSAGES_PER_HOUR) {
+      errors.form = 'You have sent a lot of messages in the last hour. Please try again later.';
+      return renderErrors(errors, 429);
     }
+    if (Object.keys(errors).length) return renderErrors(errors);
 
-    if (Object.keys(errors).length) {
-      return renderErrors(errors);
-    }
-
-    const finderName = nameRes.value || (req.identity ? req.identity.fullName : '');
     await belongingModel.createAlert({
       belonging_id: belonging.id,
-      sender_user_id: req.identity ? req.identity.userId : null,
-      finder_name: finderName || null,
-      finder_contact: contactRes.value || null,
+      sender_user_id: me,
+      finder_name: req.identity.fullName || null,
       found_location: locRes.value || null,
       message: msgRes.value,
-      sender_ip_hash: sourceHash,
-      awaiting_office_receipt: !req.identity,
+      awaiting_office_receipt: false,
     });
 
-    if (req.identity) {
-      await notificationModel.create({
-        user_id: belonging.user_id,
-        type: 'belonging_found',
-        report_id: belonging.linked_report_id || null,
-        body: `Someone scanned your QR sticker for "${belonging.title}" (${belonging.tag_code}).`,
-        link: '/belongings/' + belonging.tag_code + '#alerts',
-      });
+    const convId = await messageModel.findOrCreateBelongingConversation(belonging.id, belonging.user_id, me);
+    const text = msgRes.value + (locRes.value ? '\n\nFound at: ' + locRes.value : '');
+    await messageModel.addMessage(convId, me, text);
+    await notificationModel.create({
+      user_id: belonging.user_id,
+      type: 'message_received',
+      report_id: belonging.linked_report_id || null,
+      body: 'Someone scanned your QR sticker for "' + belonging.title + '" (' + belonging.tag_code + ') and sent you a message.',
+      link: '/messages/' + convId,
+    });
 
-      return res.redirect(
-        303,
-        '/qr/' + encodeURIComponent(belonging.tag_code) +
-          '?sent=1&flash=yay:' + encodeURIComponent('Message sent! The owner has been notified.')
-      );
-    }
-
-    return res.redirect(
-      303,
-      '/qr/' + encodeURIComponent(belonging.tag_code) +
-        '?sent=1&handoff=1&flash=ok:' +
-        encodeURIComponent('Finder details saved. Staff will notify the owner after confirming the item was handed in.')
-    );
+    return res.redirect(303, '/messages/' + convId + '?flash=ok:' +
+      encodeURIComponent('Message sent! The owner has been notified.') + '#latest');
   } catch (err) {
     next(err);
   }
