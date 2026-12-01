@@ -287,6 +287,11 @@
   :root:root .board-layout .custody .custody__actions form { display: block; margin: 0; }
   :root:root .board-layout .custody .custody__actions .btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; padding: 0 .75rem; border-radius: 12px; font-size: .92rem; font-weight: 600; white-space: nowrap; }
 
+  /* Nothing found: phones have no filters to clear, so show just the report button */
+  :root:root .board-layout .empty-state__clear { display: none; }
+  :root:root .board-layout .empty-state__actions { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+  :root:root .board-layout .empty-state__actions .btn { width: 100%; min-height: 46px; border-radius: 12px; justify-content: center; }
+
   /* "60+ days" strip and "Can't find it?" box */
   :root:root .board-layout .expiring { padding: .9rem; border-radius: 16px; }
   :root:root .board-layout .board-cta__text { flex: none; }
