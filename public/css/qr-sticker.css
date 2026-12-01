@@ -1085,3 +1085,169 @@
     padding: 0 1rem; border-radius: 12px; font-size: .95rem; font-weight: 600; text-align: center; white-space: nowrap;
   }
 }
+
+/* ===== TAGGED ITEM MANAGE PAGE ===== */
+.tag-page { max-width: 1080px; }
+.tag-hero { margin: .6rem 0 var(--s-4); }
+.tag-hero__meta { display: flex; align-items: center; gap: .55rem; flex-wrap: wrap; }
+.tag-hero__code { margin: 0; }
+.tag-hero__title {
+  margin: .55rem 0 .2rem;
+  font-size: clamp(1.6rem, 5.5vw, 2.1rem);
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.tag-hero__sub { margin: 0; color: var(--muted); }
+
+.tag-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+.tag-main { display: grid; gap: 1.1rem; min-width: 0; grid-column: 1; grid-row: 1; }
+.tag-side { grid-column: 2; grid-row: 1; position: sticky; top: 1rem; min-width: 0; }
+.tag-side__actions { display: grid; gap: .55rem; margin-top: .85rem; }
+.tag-side__actions .btn { width: 100%; }
+
+/* Quick actions: icon tiles */
+.tag-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .7rem;
+}
+.tag-action-form { margin: 0; display: contents; }
+.tag-action {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas: "icon label" "icon sub";
+  column-gap: .8rem;
+  row-gap: .05rem;
+  align-items: center;
+  width: 100%;
+  min-height: 68px;
+  padding: .8rem .95rem;
+  text-align: left;
+  font: inherit;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color .15s, background-color .15s, box-shadow .15s;
+}
+.tag-action:hover { border-color: var(--brand); background: var(--brand-050); color: var(--ink); }
+.tag-action:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.tag-action__icon {
+  grid-area: icon;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--brand-050);
+  color: var(--brand);
+}
+.tag-action__icon svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tag-action__label { grid-area: label; font-weight: 700; font-size: .95rem; line-height: 1.25; align-self: end; }
+.tag-action__sub { grid-area: sub; font-size: .8rem; color: var(--muted); line-height: 1.25; align-self: start; }
+.tag-action--warn .tag-action__icon { background: color-mix(in srgb, var(--amber) 16%, transparent); color: var(--amber); }
+.tag-action--safe .tag-action__icon { background: color-mix(in srgb, var(--green) 16%, transparent); color: var(--green); }
+.tag-action--warn:hover { border-color: var(--amber); background: color-mix(in srgb, var(--amber) 8%, var(--card)); }
+.tag-action--safe:hover { border-color: var(--green); background: color-mix(in srgb, var(--green) 8%, var(--card)); }
+
+/* Sections */
+.tag-section { padding: 1.15rem 1.25rem; }
+.tag-section__title {
+  display: flex; align-items: center; gap: .5rem;
+  margin: 0 0 .9rem;
+  font-size: 1.1rem;
+}
+.tag-count {
+  display: inline-grid; place-items: center;
+  min-width: 1.6rem; height: 1.6rem; padding: 0 .45rem;
+  border-radius: 999px;
+  background: var(--brand-050); color: var(--brand);
+  font-family: system-ui, sans-serif; font-size: .8rem; font-weight: 700;
+}
+.tag-photo { margin: 0 0 1rem; }
+.tag-photo img {
+  display: block; width: 100%; max-height: 240px; object-fit: cover;
+  border-radius: 12px; border: 1px solid var(--border);
+}
+.tag-photo figcaption { margin-top: .35rem; }
+.tag-details { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tag-details > div { padding: .75rem 0; border-top: 1px solid var(--border); min-width: 0; }
+.tag-details > div:nth-child(-n+2) { border-top: 0; padding-top: 0; }
+.tag-details dt {
+  font-size: .72rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase;
+  color: var(--muted); margin-bottom: .15rem;
+}
+.tag-details dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.tag-details__wide { grid-column: 1 / -1; }
+.tag-details__wide dd { font-weight: 400; color: var(--muted); }
+.tag-empty { padding: 1rem 1.1rem; border: 1px dashed var(--border); border-radius: 12px; color: var(--muted); }
+.tag-empty p { margin: 0; font-size: .92rem; }
+.tag-empty__title { color: var(--ink); font-weight: 700; margin-bottom: .15rem !important; }
+
+/* Danger zone */
+.tag-danger {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+  padding: 1rem 1.25rem;
+  border: 1px solid color-mix(in srgb, var(--accent-red) 35%, var(--border));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent-red) 4%, var(--card));
+}
+.tag-danger__title { margin: 0 0 .15rem; font-size: 1rem; font-family: inherit; color: var(--accent-red); }
+.tag-danger__text { margin: 0; font-size: .86rem; color: var(--muted); max-width: 46ch; }
+.tag-danger__btn { color: var(--accent-red); border-color: var(--accent-red); }
+.tag-danger__btn:hover { background: color-mix(in srgb, var(--accent-red) 10%, transparent); color: var(--accent-red); }
+
+/* Tablet / phone: single column, sticker first */
+@media (max-width: 860px) {
+  .tag-grid { grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+  .tag-main, .tag-side { grid-column: 1; position: static; }
+  .tag-side { grid-row: 1; }
+  .tag-main { grid-row: 2; }
+  .tag-side .sticker-card { max-width: 380px; margin-inline: auto; }
+  .tag-side__actions { max-width: 380px; margin-inline: auto; }
+}
+@media (max-width: 520px) {
+  .tag-section { padding: 1rem; }
+  /* Stacked tiles: icon on top, text below, so every tile is the same height. */
+  .tag-action {
+    grid-template-columns: 1fr;
+    grid-template-areas: "icon" "label" "sub";
+    justify-items: start;
+    align-content: start;
+    row-gap: .1rem;
+    min-height: 112px;
+    padding: .85rem .9rem;
+  }
+  .tag-action__icon { width: 38px; height: 38px; margin-bottom: .5rem; }
+  .tag-action__label { font-size: .92rem; align-self: auto; }
+  .tag-action__sub { align-self: auto; }
+  .tag-details { grid-template-columns: minmax(0, 1fr); }
+  .tag-details > div:nth-child(2) { border-top: 1px solid var(--border); padding-top: .75rem; }
+  .tag-danger { flex-direction: column; align-items: stretch; }
+  .tag-danger__btn { width: 100%; }
+}
+
+/* Sticker pop-up on phones: Print first and full width, Scan + Close below it. */
+@media (max-width: 520px) {
+  .qr-modal { padding: .6rem; }
+  .qr-modal__dialog { padding: 1.1rem 1rem 1rem; border-radius: 16px; max-height: calc(100dvh - 1.2rem); }
+  .qr-modal__actions > [data-sticker-print] { grid-column: 1 / -1; order: -1; min-height: 48px; }
+  .qr-modal__actions > :first-child { grid-column: auto; order: 0; }
+  .qr-modal__actions > :first-child:nth-last-child(2) { grid-column: 1 / -1; }
+}
