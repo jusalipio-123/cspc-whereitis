@@ -6,8 +6,6 @@
 .adm-layout { display: grid; grid-template-columns: 248px minmax(0, 1fr); gap: var(--s-5); align-items: start; }
 .adm-content { min-width: 0; }
 .adm-content > section { margin-bottom: var(--s-5); }
-<<<<<<< HEAD
-=======
 .staff-queue-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); align-items: start; margin-top: var(--s-4); }
 .staff-queue-card { min-width: 0; margin: 0; padding: var(--s-4); background: var(--card); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 10px 28px -20px rgba(16, 66, 122, .55); backdrop-filter: blur(10px); }
 .staff-queue-card--wide { grid-column: 1 / -1; }
@@ -21,7 +19,6 @@
   .staff-queue-card--wide { grid-column: auto; }
   .staff-queue-card { padding: var(--s-3); }
 }
->>>>>>> 31ad91517da43db52cd8a089378967b9c39f04a8
 
 /* ---------- Navigation panel ---------- */
 .adm-side {
@@ -160,8 +157,6 @@
 @media (max-width: 520px) { .adm-reunite { flex-direction: column; align-items: flex-start; } }
 
 /* ---------- Guest report review: card stack ---------- */
-<<<<<<< HEAD
-=======
 .guest-claim-list { display: grid; gap: var(--s-3); }
 .guest-claim-card { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.35fr) minmax(0, 1.25fr); gap: var(--s-4); padding: var(--s-4); background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 10px 28px -20px rgba(16, 66, 122, .55); }
 .guest-claim-card > * { min-width: 0; }
@@ -196,7 +191,6 @@
   .guest-claim-card__decision { grid-column: auto; grid-template-columns: minmax(0, 1fr); }
   .guest-claim-reject { margin-top: var(--s-3); padding-top: var(--s-3); border-top: 1px solid var(--border); }
 }
->>>>>>> 31ad91517da43db52cd8a089378967b9c39f04a8
 .mod-list { display: grid; gap: var(--s-3); }
 .mod-card { position: relative; max-width: 740px; padding: var(--s-4); background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 10px 28px -20px rgba(16, 66, 122, .55); }
 .mod-card__head { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; margin-bottom: var(--s-2); }

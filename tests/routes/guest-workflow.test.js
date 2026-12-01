@@ -3,10 +3,7 @@ const app = require('../../app');
 const { pool } = require('../../db');
 const reportModel = require('../../models/reportModel');
 const claimModel = require('../../models/claimModel');
-<<<<<<< HEAD
-=======
 const guestClaimRequestModel = require('../../models/guestClaimRequestModel');
->>>>>>> 31ad91517da43db52cd8a089378967b9c39f04a8
 const belongingModel = require('../../models/belongingModel');
 const notificationModel = require('../../models/notificationModel');
 const migrate = require('../../lib/migrate');
@@ -178,11 +175,7 @@ describe('guest found-item workflow', () => {
     let queue = await staffAgent.get('/admin/staff');
     expect(queue.status).toBe(200);
     expect(queue.text).toContain(belonging.tag_code);
-<<<<<<< HEAD
-    expect(queue.text).toContain('pending)</span>');
-=======
     expect(queue.text).toContain('pending</span>');
->>>>>>> 31ad91517da43db52cd8a089378967b9c39f04a8
     expect(queue.text).toContain(`data-qr-scanner-target="qr-proof-ref-${alerts[0].id}"`);
     let queueCsrf = queue.text.match(/name="_csrf"\s+value="([^"]+)"/);
     expect(queueCsrf).toBeTruthy();
@@ -417,8 +410,6 @@ describe('guest found-item workflow', () => {
     expect(ownerDecision.status).toBe(303);
     expect((await claimModel.findById(registeredClaim.id)).status).toBe('approved');
   });
-<<<<<<< HEAD
-=======
 
   it('lets anonymous visitors request an in-person claim while keeping the request private and pending', async () => {
     const owner = await findUser('owner.test@cspc.edu.ph');
@@ -573,5 +564,4 @@ describe('guest found-item workflow', () => {
     );
     expect(claimantNotifications).toHaveLength(1);
   });
->>>>>>> 31ad91517da43db52cd8a089378967b9c39f04a8
 });

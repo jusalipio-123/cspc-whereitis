@@ -23,12 +23,6 @@ const DETAIL_SELECT = `
 async function create(data) {
   const conn = await pool.getConnection();
   try {
-<<<<<<< HEAD
-    const [result] = await pool.execute(
-      `INSERT INTO claims (report_id, claimant_user_id, proof_text, distinguishing_features, verification_answer, status)
-       VALUES (?, ?, ?, ?, ?, 'pending')`,
-      [data.report_id, data.claimant_user_id, data.proof_text, data.distinguishing_features, data.verification_answer || null]
-=======
     await conn.beginTransaction();
     const [reports] = await conn.execute(
       `SELECT kind, status, moderation_status
@@ -36,7 +30,6 @@ async function create(data) {
         WHERE id = ?
         FOR UPDATE`,
       [data.report_id]
->>>>>>> 31ad91517da43db52cd8a089378967b9c39f04a8
     );
     const report = reports[0];
     if (!report || report.kind !== 'found' || report.moderation_status !== 'approved'

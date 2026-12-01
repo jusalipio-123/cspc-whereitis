@@ -520,11 +520,7 @@ INSERT IGNORE INTO tags (slug, label, sort_order) VALUES
 CREATE TABLE IF NOT EXISTS notifications (
   id          INT AUTO_INCREMENT PRIMARY KEY,
   user_id     INT NOT NULL,
-<<<<<<< HEAD
-   type        ENUM('claim_filed','claim_decided','status_changed','message_received','comment_added','belonging_found','guest_report_submitted') NOT NULL,
-=======
    type        ENUM('claim_filed','claim_decided','status_changed','message_received','comment_added','belonging_found','guest_report_submitted','guest_claim_submitted') NOT NULL,
->>>>>>> 31ad91517da43db52cd8a089378967b9c39f04a8
   report_id   INT NULL,
   body        VARCHAR(255) NOT NULL,
   link        VARCHAR(200) NOT NULL,
