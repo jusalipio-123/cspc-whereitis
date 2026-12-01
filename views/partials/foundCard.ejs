@@ -12,10 +12,11 @@
   const _left = _held === null ? null : Math.max(0, _LIMIT - _held);
   const _tone = _held === null ? 'fresh' : (_held <= 14 ? 'fresh' : _held <= 60 ? 'warm' : _held <= 89 ? 'old' : 'stale');
   const _active = report.status === 'open';
+  const _photo = report.photo_url || ((typeof identity !== 'undefined' && identity && report.user_id && report.user_id === identity.userId && report.owner_photo_url) ? report.owner_photo_url : '');
 %>
 <article class="custody custody--<%= report.status %>">
   <a class="custody__photo" href="<%= _href %>" tabindex="-1" aria-hidden="true">
-    <img src="<%= report.photo_url ? report.photo_url : '/img/placeholder.svg' %>" alt="" loading="lazy" referrerpolicy="no-referrer"
+    <img src="<%= _photo ? _photo : '/img/placeholder.svg' %>" alt="" loading="lazy" referrerpolicy="no-referrer"
          onerror="if(this.getAttribute('src')!=='/img/placeholder.svg'){this.onerror=null;this.src='/img/placeholder.svg';}">
     <span class="custody__flag custody__flag--<%= report.status %>">
       <%= _active ? 'Awaiting owner' : report.status.charAt(0).toUpperCase() + report.status.slice(1) %>
