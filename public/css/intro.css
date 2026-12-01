@@ -1,0 +1,105 @@
+/* CSPC WhereITis — public/css/intro.css
+   Landing-page intro: "Where it is?" with a magnifier sweep.
+   Pure CSS animation; public/js/intro.js only builds the letters,
+   sets the timing variables, and handles skip / once-per-session. */
+
+html.intro-on { overflow: hidden; }
+
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  background: var(--bg);
+  color: var(--ink);
+  cursor: pointer;
+  /* Hides itself even if JavaScript never runs. */
+  animation: introHide .5s ease 2.8s forwards;
+}
+.intro.is-out { animation: none; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .35s ease, visibility 0s linear .35s; }
+
+.intro__word {
+  position: relative;
+  display: inline-block;
+  font-family: var(--font-serif);
+  font-size: clamp(2.2rem, 9vw, 4.75rem);
+  font-weight: 700;
+  letter-spacing: -.01em;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.intro__l { display: inline-block; }
+.intro__l.it { color: var(--brand); }
+
+/* Letters start muted and pop as the magnifier passes over them. */
+.intro--go .intro__l {
+  animation: introPop .55s ease-out both;
+  animation-delay: var(--d, 0s);
+}
+.intro--go .intro__l.it { animation-name: introPopIt; }
+
+.intro__mag {
+  position: absolute;
+  top: -.25em;
+  left: 0;
+  width: .9em;
+  height: .9em;
+  color: var(--brand);
+  opacity: 0;
+  pointer-events: none;
+}
+.intro--go .intro__mag { animation: introSweep 2s linear forwards; }
+
+.intro__tag {
+  margin: 0;
+  font-size: clamp(.8rem, 2.4vw, 1rem);
+  color: var(--muted);
+  letter-spacing: .02em;
+  opacity: 0;
+}
+.intro--go .intro__tag { animation: introFade .6s ease-out 1.7s forwards; }
+
+.intro__skip {
+  position: absolute;
+  top: max(1rem, env(safe-area-inset-top));
+  right: 1rem;
+  font: inherit;
+  font-size: .85rem;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: .35rem .8rem;
+  cursor: pointer;
+}
+.intro__skip:hover { color: var(--ink); border-color: var(--muted); }
+
+@keyframes introPop {
+  0%   { color: var(--muted); transform: scale(1); }
+  40%  { color: var(--ink);   transform: scale(1.5) translateY(-.06em); }
+  100% { color: var(--ink);   transform: scale(1); }
+}
+@keyframes introPopIt {
+  0%   { color: var(--muted); transform: scale(1); }
+  40%  { color: var(--brand); transform: scale(1.5) translateY(-.06em); }
+  100% { color: var(--brand); transform: scale(1); }
+}
+/* Linear on purpose: intro.js times each letter's pop from the magnifier's position. */
+@keyframes introSweep {
+  0%   { transform: translate(-1em, 0); opacity: 0; }
+  8%   { opacity: 1; }
+  50%  { transform: translate(calc(var(--w, 300px) * .5 - .5em), .12em); }
+  92%  { opacity: 1; }
+  100% { transform: translate(var(--w, 300px), 0); opacity: 0; }
+}
+@keyframes introFade { to { opacity: 1; } }
+@keyframes introHide { to { opacity: 0; visibility: hidden; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .intro { display: none; }
+  html.intro-on { overflow: auto; }
+}
