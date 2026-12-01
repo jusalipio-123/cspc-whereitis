@@ -29,6 +29,10 @@
               <h3>Claimant and ownership proof</h3>
               <p class="guest-claim-name"><%= c.claimant_name %></p>
               <div class="guest-claim-proof">
+                <h4>Contact</h4>
+                <p><%= c.contact_info || 'Not provided (request filed before contact details were collected)' %></p>
+              </div>
+              <div class="guest-claim-proof">
                 <h4>Proof of ownership</h4>
                 <p><%= c.proof_text %></p>
               </div>

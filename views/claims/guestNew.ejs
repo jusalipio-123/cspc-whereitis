@@ -13,7 +13,7 @@
     <div>
       <p class="page-head__eyebrow">In-person claim</p>
       <h1>Request to claim <%= report.title %></h1>
-      <p>Submit details for Staff/Admin to review. This request does not close the report or release the item; staff will verify your identity and ownership in person before confirming a handover.</p>
+      <p>Submit your details for Staff/Admin to review. This request does not close the report or release the item. <strong>Please do not visit the office until staff contact you</strong>; they will verify your identity and ownership in person before confirming a handover.</p>
     </div>
   </section>
 
@@ -40,8 +40,20 @@
         </div>
       </section>
 
+      <section class="form-section" aria-labelledby="guest-claim-contact">
+        <h2 id="guest-claim-contact" class="form-section__title"><span class="form-section__num" aria-hidden="true">2</span>How can staff reach you?</h2>
+        <div class="field">
+          <label for="contact_info">Contact information <span class="req" aria-hidden="true">*</span></label>
+          <input id="contact_info" name="contact_info" class="input" type="text" maxlength="160" required
+                 value="<%= _values.contact_info || '' %>" autocomplete="email"
+                 placeholder="name@gmail.com or 09XX XXX XXXX">
+          <% if (_errors.contact_info) { %><p class="field-error"><%= _errors.contact_info %></p><% } %>
+          <p class="field-hint">An email address is preferred. Staff will use this to tell you when to come to the office. It is visible to Staff/Admin only and is never shown publicly.</p>
+        </div>
+      </section>
+
       <section class="form-section" aria-labelledby="guest-claim-proof">
-        <h2 id="guest-claim-proof" class="form-section__title"><span class="form-section__num" aria-hidden="true">2</span>Proof of ownership</h2>
+        <h2 id="guest-claim-proof" class="form-section__title"><span class="form-section__num" aria-hidden="true">3</span>Proof of ownership</h2>
         <div class="field">
           <label for="proof_text">How can staff verify the item is yours? <span class="req" aria-hidden="true">*</span></label>
           <textarea id="proof_text" name="proof_text" class="textarea" rows="5" required maxlength="1000"
@@ -53,7 +65,7 @@
       </section>
 
       <section class="form-section" aria-labelledby="guest-claim-features">
-        <h2 id="guest-claim-features" class="form-section__title"><span class="form-section__num" aria-hidden="true">3</span>Distinguishing features</h2>
+        <h2 id="guest-claim-features" class="form-section__title"><span class="form-section__num" aria-hidden="true">4</span>Distinguishing features</h2>
         <div class="field">
           <label for="distinguishing_features">What details would only the owner know? <span class="req" aria-hidden="true">*</span></label>
           <textarea id="distinguishing_features" name="distinguishing_features" class="textarea" rows="4" required maxlength="500"
@@ -66,7 +78,7 @@
 
       <% if (report.verification_question) { %>
         <section class="form-section" aria-labelledby="guest-claim-question">
-          <h2 id="guest-claim-question" class="form-section__title"><span class="form-section__num" aria-hidden="true">4</span>Question from the finder</h2>
+          <h2 id="guest-claim-question" class="form-section__title"><span class="form-section__num" aria-hidden="true">5</span>Question from the finder</h2>
           <div class="field">
             <label for="verification_answer"><%= report.verification_question %> <span class="req" aria-hidden="true">*</span></label>
             <textarea id="verification_answer" name="verification_answer" class="textarea" rows="3" required maxlength="500"><%= _values.verification_answer || '' %></textarea>
@@ -97,8 +109,8 @@
         <h2>What happens next?</h2>
         <ol>
           <li>Staff review the information you submitted.</li>
-          <li>Bring your report reference and any supporting proof to Staff/Admin.</li>
-          <li>Staff verify your identity and ownership, then record the physical handover.</li>
+          <li>If your request is validated, staff contact you using the details you gave and tell you when to come to the office.</li>
+          <li>Bring a valid ID, your report reference and any supporting proof. Staff verify your identity and ownership, then record the handover.</li>
         </ol>
       </div>
     </aside>
