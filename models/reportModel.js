@@ -368,7 +368,18 @@ async function findByUser(userId) {
 async function latestN(n) {
   const safeN = Math.min(Math.max(Number(n) || 6, 1), 50);
   const [rows] = await pool.execute(
-    `${DETAIL_SELECT} WHERE ${APPROVED} ORDER BY r.created_at DESC LIMIT ?`,
+    `${DETAIL_SELECT}
+     WHERE ${APPROVED}
+       AND NOT (
+         r.status = 'returned'
+         AND EXISTS (
+           SELECT 1
+             FROM guest_claim_requests gcr
+            WHERE gcr.report_id = r.id AND gcr.status = 'approved'
+         )
+       )
+     ORDER BY r.created_at DESC
+     LIMIT ?`,
     [String(safeN)]
   );
   return attachTags(maskAll(rows));

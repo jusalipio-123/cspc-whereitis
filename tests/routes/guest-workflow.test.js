@@ -3,6 +3,10 @@ const app = require('../../app');
 const { pool } = require('../../db');
 const reportModel = require('../../models/reportModel');
 const claimModel = require('../../models/claimModel');
+<<<<<<< HEAD
+=======
+const guestClaimRequestModel = require('../../models/guestClaimRequestModel');
+>>>>>>> 31ad91517da43db52cd8a089378967b9c39f04a8
 const belongingModel = require('../../models/belongingModel');
 const notificationModel = require('../../models/notificationModel');
 const migrate = require('../../lib/migrate');
@@ -174,7 +178,11 @@ describe('guest found-item workflow', () => {
     let queue = await staffAgent.get('/admin/staff');
     expect(queue.status).toBe(200);
     expect(queue.text).toContain(belonging.tag_code);
+<<<<<<< HEAD
     expect(queue.text).toContain('pending)</span>');
+=======
+    expect(queue.text).toContain('pending</span>');
+>>>>>>> 31ad91517da43db52cd8a089378967b9c39f04a8
     expect(queue.text).toContain(`data-qr-scanner-target="qr-proof-ref-${alerts[0].id}"`);
     let queueCsrf = queue.text.match(/name="_csrf"\s+value="([^"]+)"/);
     expect(queueCsrf).toBeTruthy();
@@ -409,4 +417,161 @@ describe('guest found-item workflow', () => {
     expect(ownerDecision.status).toBe(303);
     expect((await claimModel.findById(registeredClaim.id)).status).toBe('approved');
   });
+<<<<<<< HEAD
+=======
+
+  it('lets anonymous visitors request an in-person claim while keeping the request private and pending', async () => {
+    const owner = await findUser('owner.test@cspc.edu.ph');
+    const report = await createRegisteredReport(owner.id);
+    const anonymousAgent = request.agent(app);
+
+    const detail = await anonymousAgent.get(`/reports/${report.reference_no}`);
+    expect(detail.status).toBe(200);
+    expect(detail.text).toContain(`/claims/guest/new?report=${report.reference_no}`);
+
+    const form = await anonymousAgent.get(`/claims/guest/new?report=${report.reference_no}`);
+    expect(form.status).toBe(200);
+    expect(form.text).toContain('This request does not close the report');
+    const formToken = form.text.match(/name="form_token"\s+value="([^"]+)"/);
+    const csrf = form.text.match(/name="_csrf"\s+value="([^"]+)"/);
+    expect(formToken).toBeTruthy();
+    expect(csrf).toBeTruthy();
+
+    await new Promise((resolve) => setTimeout(resolve, 4100));
+    const submitted = await anonymousAgent.post('/claims/guest').type('form').send({
+      _csrf: csrf[1],
+      form_token: formToken[1],
+      website: '',
+      report_reference: report.reference_no,
+      claimant_name: 'Guest claimant',
+      proof_text: 'I lost this item near the library and can describe what was inside.',
+      distinguishing_features: 'It has a small blue mark beside the zipper and a label inside.',
+    });
+    expect(submitted.status).toBe(303);
+
+    const [requests] = await pool.execute(
+      'SELECT status, claimant_name FROM guest_claim_requests WHERE report_id = ?',
+      [report.id]
+    );
+    expect(requests).toEqual([{ status: 'pending', claimant_name: 'Guest claimant' }]);
+    expect((await reportModel.findByReference(report.reference_no)).status).toBe('open');
+    const [staffNotifications] = await pool.execute(
+      `SELECT u.role, n.is_read
+         FROM notifications n
+         JOIN users u ON u.id = n.user_id
+        WHERE n.report_id = ? AND n.type = 'guest_claim_submitted'`,
+      [report.id]
+    );
+    expect(staffNotifications.map((notification) => notification.role)).toEqual(
+      expect.arrayContaining(['staff', 'admin'])
+    );
+    expect(staffNotifications.every((notification) => Number(notification.is_read) === 0)).toBe(true);
+
+    const signedInAgent = request.agent(app);
+    await signIn(signedInAgent, 'student.test@cspc.edu.ph', 'StudentPass123!');
+    const signedInDetail = await signedInAgent.get(`/reports/${report.reference_no}`);
+    expect(signedInDetail.status).toBe(200);
+    expect(signedInDetail.text).not.toContain(`/claims/guest/new?report=${report.reference_no}`);
+    expect(signedInDetail.text).toContain(`/claims/new?report=${report.reference_no}`);
+
+    const claimForm = await signedInAgent.get(`/claims/new?report=${report.reference_no}`);
+    const signedInPost = await signedInAgent.post('/claims/guest').type('form').send({
+      _csrf: claimForm.text.match(/name="_csrf"\s+value="([^"]+)"/)[1],
+      report_reference: report.reference_no,
+    });
+    expect(signedInPost.status).toBe(303);
+    const [allRequests] = await pool.execute(
+      'SELECT id FROM guest_claim_requests WHERE report_id = ?',
+      [report.id]
+    );
+    expect(allRequests).toHaveLength(1);
+  });
+
+  it('requires Staff/Admin verification before closing an item and notifies the registered poster', async () => {
+    const owner = await findUser('owner.test@cspc.edu.ph');
+    const claimant = await findUser('student.test@cspc.edu.ph');
+    const report = await createRegisteredReport(owner.id);
+    const onlineClaim = await claimModel.create({
+      report_id: report.id,
+      claimant_user_id: claimant.id,
+      proof_text: 'I lost this item near the library and can describe what was inside.',
+      distinguishing_features: 'It has a small green mark beside the zipper and a label inside.',
+    });
+    const guestRequestId = await guestClaimRequestModel.create({
+      report_id: report.id,
+      claimant_name: 'Walk-in claimant',
+      proof_text: 'I lost this item near the library and can describe what was inside.',
+      distinguishing_features: 'It has a small blue mark beside the zipper and a label inside.',
+      submitter_ip_hash: 'b'.repeat(64),
+    });
+
+    const studentAgent = request.agent(app);
+    await signIn(studentAgent, 'student.test@cspc.edu.ph', 'StudentPass123!');
+    const studentCsrf = await csrfFor(studentAgent, `/reports/${report.reference_no}`);
+    const unauthorized = await studentAgent.post(`/admin/staff/guest-claims/${guestRequestId}/confirm`)
+      .type('form').send({
+        _csrf: studentCsrf,
+        identity_verified: '1',
+        ownership_verified: '1',
+        handover_complete: '1',
+      });
+    expect(unauthorized.status).toBe(404);
+
+    const staffAgent = request.agent(app);
+    await signIn(staffAgent, 'staff.test@cspc.edu.ph', 'StaffPass123!');
+    const queue = await staffAgent.get('/admin/staff');
+    expect(queue.status).toBe(200);
+    expect(queue.text).toContain('class="staff-queue-grid"');
+    expect(queue.text).toContain('staff-queue-card');
+    expect(queue.text).toContain('In-person guest claim requests');
+    expect(queue.text).toContain('class="guest-claim-card"');
+    expect(queue.text).toContain('guest-claim-confirm-form');
+    expect(queue.text).toContain('Identity checked in person');
+    const csrf = queue.text.match(/name="_csrf"\s+value="([^"]+)"/);
+    expect(csrf).toBeTruthy();
+
+    const unchecked = await staffAgent.post(`/admin/staff/guest-claims/${guestRequestId}/confirm`)
+      .type('form').send({ _csrf: csrf[1] });
+    expect(unchecked.status).toBe(303);
+    expect((await reportModel.findByReference(report.reference_no)).status).toBe('open');
+
+    const confirmed = await staffAgent.post(`/admin/staff/guest-claims/${guestRequestId}/confirm`)
+      .type('form').send({
+        _csrf: csrf[1],
+        identity_verified: '1',
+        ownership_verified: '1',
+        handover_complete: '1',
+      });
+    expect(confirmed.status).toBe(303);
+
+    const updatedReport = await reportModel.findByReference(report.reference_no);
+    expect(updatedReport.status).toBe('returned');
+    expect(updatedReport.returned_to).toBe('Walk-in claimant');
+    const latestReports = await reportModel.latestN(50);
+    expect(latestReports.some((latest) => latest.id === report.id)).toBe(false);
+    const recentlyReturned = await reportModel.latestReturned(50);
+    expect(recentlyReturned.some((returned) => returned.id === report.id)).toBe(true);
+    const [[guestRequest]] = await pool.execute(
+      'SELECT status FROM guest_claim_requests WHERE id = ?',
+      [guestRequestId]
+    );
+    expect(guestRequest.status).toBe('approved');
+    expect((await claimModel.findById(onlineClaim.id)).status).toBe('rejected');
+
+    const [posterNotifications] = await pool.execute(
+      `SELECT type, body FROM notifications
+        WHERE user_id = ? AND report_id = ? AND type = 'status_changed'`,
+      [owner.id, report.id]
+    );
+    expect(posterNotifications).toHaveLength(1);
+    expect(posterNotifications[0].body).toContain('Walk-in claimant');
+
+    const [claimantNotifications] = await pool.execute(
+      `SELECT id FROM notifications
+        WHERE user_id = ? AND report_id = ? AND type = 'claim_decided'`,
+      [claimant.id, report.id]
+    );
+    expect(claimantNotifications).toHaveLength(1);
+  });
+>>>>>>> 31ad91517da43db52cd8a089378967b9c39f04a8
 });

@@ -32,7 +32,11 @@ function backWith(back, type, message) {
 
 // Sidebar badges (pending reviews / claims) for every /admin page.
 router.use(async (req, res, next) => {
+<<<<<<< HEAD
   res.locals.adminBadges = { guestPending: 0, claimsPending: 0, qrAlertsPending: 0 };
+=======
+  res.locals.adminBadges = { guestPending: 0, claimsPending: 0, guestClaimsPending: 0, qrAlertsPending: 0 };
+>>>>>>> 31ad91517da43db52cd8a089378967b9c39f04a8
   const role = req.identity && req.identity.role;
   if (role === 'admin' || role === 'staff') {
     try { res.locals.adminBadges = await adminModel.badges(); } catch (err) { /* badges are cosmetic */ }

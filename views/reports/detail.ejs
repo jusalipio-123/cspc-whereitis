@@ -96,22 +96,26 @@
         </section>
 
         <section class="detail__actions" aria-label="Actions">
-          <% if (report.kind === 'found' && report.status === 'open' && !(_identity && _identity.userId === report.user_id)) { %>
+          <% if (report.kind === 'found' && ['open', 'matched'].includes(report.status) && !(_identity && _identity.userId === report.user_id)) { %>
             <% if (!_identity) { %>
               <p class="muted">
                 <a href="/sign-in?next=<%= encodeURIComponent('/reports/' + report.reference_no) %>">
                   Sign in
                 </a> to file a claim.
               </p>
-              <% if (report.submitter_type === 'guest') { %>
-                <p class="muted">No CSPC account? Visit the CSPC Lost and Found Office with this report reference and proof that the item is yours. Staff will verify your claim in person before releasing it.</p>
-              <% } %>
+              <p class="muted">No CSPC account? Request an in-person claim. Staff will verify your identity and ownership before handing over the item.</p>
+              <div class="detail__cta-bar">
+                <a class="btn btn--primary detail__cta" href="/claims/guest/new?report=<%= encodeURIComponent(report.reference_no) %>">
+                  <span class="detail__cta-label">Request in-person claim</span>
+                </a>
+              </div>
+            <% } else { %>
+              <div class="detail__cta-bar">
+                <a class="btn btn--primary detail__cta" href="/claims/new?report=<%= encodeURIComponent(report.reference_no) %>">
+                  <span class="detail__cta-label">This is mine<span class="detail__cta-sep"> &mdash; </span><span class="detail__cta-sub">file a claim</span></span>
+                </a>
+              </div>
             <% } %>
-            <div class="detail__cta-bar">
-              <a class="btn btn--primary detail__cta" href="/claims/new?report=<%= report.reference_no %>">
-                <span class="detail__cta-label">This is mine<span class="detail__cta-sep"> &mdash; </span><span class="detail__cta-sub">file a claim</span></span>
-              </a>
-            </div>
           <% } %>
           <% if (_identity && _identity.userId === report.user_id) { %>
             <% if (report.status === 'open') { %>

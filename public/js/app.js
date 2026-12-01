@@ -759,13 +759,32 @@ document.addEventListener('DOMContentLoaded', function () {
 
   // d. Photos that are not loaded yet get a shimmer; once loaded they ease in. (The report page's own photo is left
   //    alone on purpose: it is the target of the card -> report morph and must be ready when the morph lands.)
+  //    The photo is never left hidden: the shimmer is only a backdrop, and it is cleared on load, on error, on a
+  //    missed load event (cached / lazy images) and after a short safety timeout.
   document.querySelectorAll('.report-card__photo-wrap img, .custody__photo img, .registry__thumb img').forEach(function (img) {
-    if (img.complete) { return; }
     const wrap = img.parentElement;
+    if (img.complete && img.naturalWidth > 0) { return; }
     wrap.classList.add('img-pending');
-    const done = function (ok) { wrap.classList.remove('img-pending'); if (ok) { img.classList.add('img-in'); } };
+    let finished = false;
+    const done = function (ok) {
+      if (finished) { return; }
+      finished = true;
+      wrap.classList.remove('img-pending');
+      if (ok) { img.classList.add('img-in'); }
+    };
+    // A photo that cannot load falls back to the placeholder instead of a blank box.
+    const fallback = function () {
+      if ((img.getAttribute('src') || '').indexOf('/img/placeholder.svg') === -1) {
+        img.addEventListener('load', function () { done(true); }, { once: true });
+        img.src = '/img/placeholder.svg';
+      } else {
+        done(false);
+      }
+    };
     img.addEventListener('load', function () { done(true); }, { once: true });
-    img.addEventListener('error', function () { done(false); }, { once: true });
+    img.addEventListener('error', fallback, { once: true });
+    if (img.complete) { img.naturalWidth > 0 ? done(true) : fallback(); }
+    window.setTimeout(function () { done(img.complete && img.naturalWidth > 0); }, 6000);
   });
 
   // e. Header tucks away on phones while reading (CSS only applies this at <= 860px, and never while focus is inside it).
