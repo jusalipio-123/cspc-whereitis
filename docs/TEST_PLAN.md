@@ -19,8 +19,8 @@ Checks every JS file with `node --check` and compiles all 57 EJS templates. Run 
 | TC-03 | 255/256-char title (boundary) | New report form | Enter 255 then 256 chars | 255 passes; 256 rejected with max-length error | NFR-06 |
 | TC-04 | Cross-account edit (security) | Signed in as student A | Open student B's `/edit` URL | 404, no data revealed | FR-04 |
 | TC-05 | Student at admin URL (security) | Signed in as student | Open `/admin` and `/admin/moderation` | 404 / redirect, no admin content | FR-05 |
-| TC-06 | Public Staff signup (security) | `STAFF_INVITE_CODE` set | Register with Staff and wrong code | 422, `role='staff'` never created | FR-06 |
-| TC-07 | No code configured (security) | `STAFF_INVITE_CODE` empty | Register with Staff | 422 “not enabled”; Student/Teacher still work | FR-06 |
+| TC-06 | Student role from email (security) | Verified `@my.cspc.edu.ph` email | Register and submit a forged `role=staff` value | Student account created; role input absent and Staff role ignored | FR-01, FR-06 |
+| TC-07 | Teacher role from email | Verified `@cspc.edu.ph` email | Register with any submitted role value | Teacher account created from the verified domain | FR-01 |
 | TC-08 | Missing CSRF token (security) | Any form page | POST after removing `_csrf` | 403 with friendly message, no state change | FR-13 |
 | TC-09 | Multipart missing CSRF (security) | `/reports/new` | Submit guest form without `_csrf` | 403 before any upload is saved | FR-13 |
 | TC-10 | Stored XSS attempt (security) | Signed in | Put `<script>alert(1)</script>` in title | Rendered literally; View Source shows escaped entities | NFR-06 |
@@ -32,8 +32,9 @@ Checks every JS file with `node --check` and compiles all 57 EJS templates. Run 
 | TC-16 | Wrong password | Sign-in page | Wrong password | 401 generic message; no hint which field was wrong | FR-02 |
 | TC-17 | Password boundary | Register | 9 then 10 chars | 9 rejected, 10 accepted if other rules pass | NFR-01 |
 | TC-18 | Keyboard-only main task | Any page | Tab to search, type, Enter; skip link; focus a form | All reachable, focus visible, no trap | NFR-07 |
-| TC-19 | 200% zoom | Home + report list | Browser zoom to 200% | No horizontal scroll; controls usable | NFR-08 |
-| TC-20 | Greyscale status | Report list | Apply greyscale filter | Status still readable as text, not colour alone | NFR-07 |
+| TC-19 | Owner finds own lost item | Signed in as owner of an open or matched lost report | Open the report and choose Mark as returned | Report becomes returned; only its owner can perform the action | FR-07 |
+| TC-20 | 200% zoom | Home + report list | Browser zoom to 200% | No horizontal scroll; controls usable | NFR-08 |
+| TC-21 | Greyscale status | Report list | Apply greyscale filter | Status still readable as text, not colour alone | NFR-07 |
 
 ## 3. Automated tests (committed)
 

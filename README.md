@@ -72,7 +72,6 @@ These demo accounts were created with a 4-digit PIN. Each one can sign in **once
 | `DB_PASSWORD` | Yes | `changeme` | MySQL password — never commit a real value. |
 | `DB_NAME` | Yes | `whereitis` | Database created by `schema.sql`. |
 | `PROCESS_SECRET` | Yes | `<64 random hex chars>` | HMAC key signing the `whereitis_id` cookie and CSRF tokens. Generate with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` and NEVER commit the real value. |
-| `STAFF_INVITE_CODE` | Recommended | _(empty = disabled)_ | Code required when the public registration form selects Staff. Without it, arbitrary users cannot gain staff privileges. Share only with the department head. |
 | `GOOGLE_CLIENT_ID` | For real Google sign-in | _(empty)_ | Google Cloud **OAuth 2.0 Client ID (Web application)**. Add `http://localhost:3000` and `https://whereitis.xyz` as Authorised JavaScript origins. When empty, the Google button is still shown but simply opens Google in a new tab (no app sign-in). |
 | `MATCH_WINDOW_DAYS` | No | `30` | Day window the matching engine (FR-09) searches for candidates. |
 | `GUEST_REPORTS_PER_DAY` | No | `3` | Most guest reports one connection may send in 24 hours. |
@@ -149,7 +148,7 @@ The schema has nineteen tables:
 | GET | `/claims/:id` | Identity required | Claim detail |
 | POST | `/claims/:id/approve` | Report owner; Staff/Admin for guest reports | Approve a claim |
 | POST | `/claims/:id/reject` | Report owner; Staff/Admin for guest reports | Reject a claim (reason required) |
-| POST | `/reports/:reference/returned` | Report owner only | Mark your report's item as handed over |
+| POST | `/reports/:reference/returned` | Report owner only | Mark an active lost report returned when found, or confirm handover for a claimed item |
 | GET | `/notifications` | Identity required | In-app notifications |
 | POST | `/notifications/read-all` | Identity required | Mark all notifications read |
 | POST | `/notifications/:id/read` | Owner only | Mark one notification read |
@@ -166,7 +165,7 @@ The schema has nineteen tables:
 | GET, POST | `/register` | Public | Step 1: enter the CSPC email, a 6-digit code is emailed |
 | GET, POST | `/verify-code` | Public | Type the emailed code (registration, or an older unverified account) |
 | POST | `/verify-code/resend` | Public | Send a fresh code (once a minute) |
-| GET, POST | `/register/details` | Public | Step 2 (only after the code is accepted): name, role, ID, password; creates a verified account and signs in. Staff requires `STAFF_INVITE_CODE` |
+| GET, POST | `/register/details` | Public | Step 2 (only after email verification): name, ID, password; student/teacher type is assigned from the verified email domain. Staff access is administrator-assigned. |
 | GET | `/verify-email` | Public | Only for links emailed before codes existed (valid 24 hours) |
 | GET | `/check-email` | Public | Old address; redirects to `/verify-code` or sign-in |
 | GET, POST | `/forgot-password` | Public | Email a 6-digit password-reset code |
@@ -318,7 +317,7 @@ WhereITis follows the Data Privacy Act of 2012 (RA 10173): transparency (every c
 ## Known issues
 
 - Guest reports are held for staff approval rather than email verification. Account verification and password reset **do** use email (`lib/mailer.js`, Brevo); in-app notifications and direct messages are never emailed.
-- Only the report owner can approve/reject claims on their own report and mark it returned. Staff/admin handle the separate guest-review and claims queues.
+- Only the report owner can approve/reject claims on their own report and mark it returned. Owners can close an active lost report when they find their item; for claimed items, they confirm the handover. Staff/admin handle the separate guest-review and claims queues.
 - Passwords must be 10+ characters, are checked against common/guessable passwords and the person's own name, student number and email, and are stored with scrypt (`lib/passwords.js`).
 - Sign-in is rate-limited in memory (`lib/loginLimiter.js`): 5 wrong attempts pause that student number for 15 minutes, 20 from one IP pause that address. Counters reset when the server restarts. Guest submissions use a DB-backed per-IP quota instead.
 - There is no "change password" page for a signed-in user yet (the reset flow covers forgotten passwords).
@@ -366,7 +365,7 @@ WhereITis follows the Data Privacy Act of 2012 (RA 10173): transparency (every c
 | Same-origin check on state-changing requests | **Done** | Rejects cross-origin POSTs; defence in depth behind CSRF tokens |
 | CSRF tokens on every POST form | **Done** | `middleware/csrf.js`; multipart forms verified after multer |
 | helmet() + Content-Security-Policy | **Done** | Nonce-based script CSP in `app.js`; style-src still allows inline numeric widths |
-| Staff privilege gate | **Done** | `STAFF_INVITE_CODE`; empty value disables public Staff signup |
+| Automatic registration roles | **Done** | `@my.cspc.edu.ph` creates Student accounts; `@cspc.edu.ph` creates Teacher accounts. Staff access is administrator-assigned. |
 | Guest reports hidden from public matches until approved | **Done** | `lib/matching.js` filters `moderation_status` |
 | Shared (Redis) sign-in rate limiting | Remaining | Sign-in limits are in memory today; guest quotas are already in MySQL |
 | External WCAG 2.2 AA audit | Remaining | Self-tested only; see `docs/ACCESSIBILITY_CHECKS.md` |

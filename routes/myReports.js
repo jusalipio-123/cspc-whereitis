@@ -426,8 +426,9 @@ async function signInSubmitHandler(req, res, next) {
 //                         already verified and they are signed in
 // Nothing is saved until step 3, so a mistyped or invented address never creates
 // an account and nobody can reserve someone else's email or ID number.
-// Roles available to the public are Student, Staff and Teacher only.
-// The stored values are user (the historical Student value), staff, teacher.
+// Public account type comes from the verified CSPC email domain:
+// @my.cspc.edu.ph is a student account; @cspc.edu.ph is a teacher account.
+// Staff access is assigned by an administrator, never during registration.
 // ---------------------------------------------------------------------
 // ID number: student/staff/teacher IDs may contain digits, letters and hyphens.
 const ID_NO_RE = /^[A-Za-z0-9-]{5,20}$/;
@@ -435,19 +436,6 @@ const ID_NO_RE = /^[A-Za-z0-9-]{5,20}$/;
 const REGISTER_EMAIL_RE = /^[^@\s]+@(my\.)?cspc\.edu\.ph$/i;
 // School emails: my.cspc.edu.ph or cspc.edu.ph.
 const SCHOOL_EMAIL_RE = /^[^@\s]+@(my\.)?cspc\.edu\.ph$/i;
-const PUBLIC_ROLE_MAP = { student: 'user', staff: 'staff', teacher: 'teacher' };
-
-// Public Staff signup is a privilege escalation risk: role='staff' passes
-// requireStaff and reaches moderation/admin queues. A deployment must set
-// STAFF_INVITE_CODE in .env (known only to the department head). With no code
-// configured, Staff registration is simply disabled — the safe default.
-const STAFF_INVITE_CODE = process.env.STAFF_INVITE_CODE || '';
-function staffCodeOk(submitted) {
-  if (!STAFF_INVITE_CODE || typeof submitted !== 'string') return false;
-  const a = Buffer.from(submitted);
-  const b = Buffer.from(STAFF_INVITE_CODE);
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
-}
 
 function renderRegisterEmail(res, status, values, errors, nextPath) {
   return res.status(status).render('myReports/registerEmail', {
@@ -615,8 +603,13 @@ function registerDetailsFormHandler(req, res) {
   if (!st || st.purpose !== 'register' || st.stage !== 'verified') {
     return res.redirect(303, '/register?flash=err:' + encodeURIComponent('Please verify your email first.'));
   }
+  const role = userModel.roleForSchoolEmail(st.email);
+  if (!role) {
+    clearOtpCookie(res);
+    return res.redirect(303, '/register?flash=err:' + encodeURIComponent('Use a verified CSPC student or teacher email to create an account.'));
+  }
   const nextPath = isSafeRelativePath(req.query.next) ? req.query.next : '';
-  renderRegister(res, 200, { email: st.email }, {}, nextPath);
+  renderRegister(res, 200, { email: st.email, role }, {}, nextPath);
 }
 
 // Step 3. POST /register/details
@@ -628,7 +621,11 @@ async function registerDetailsSubmitHandler(req, res, next) {
     }
     const nextPath = isSafeRelativePath(req.body.next) ? req.body.next : '';
     const errors = {};
-    const values = { email: st.email };      // the verified address; anything posted is ignored
+    const values = { email: st.email, role: userModel.roleForSchoolEmail(st.email) };
+    if (!values.role) {
+      clearOtpCookie(res);
+      return res.redirect(303, '/register?flash=err:' + encodeURIComponent('Use a verified CSPC student or teacher email to create an account.'));
+    }
 
     const nameR = validate.compose(
       validate.required('Full name'),
@@ -637,16 +634,6 @@ async function registerDetailsSubmitHandler(req, res, next) {
     )(req.body.full_name);
     values.full_name = nameR.value;
     if (!nameR.ok) errors.full_name = nameR.error;
-
-    // Role is an allow-list. 'admin' is never accepted from a browser.
-    const roleKey = String(req.body.role || '').toLowerCase();
-    values.role = PUBLIC_ROLE_MAP[roleKey] ? roleKey : '';
-    if (!values.role) errors.role = 'Please choose Student, Staff or Teacher.';
-    if (values.role === 'staff' && !staffCodeOk(req.body.staff_code)) {
-      errors.staff_code = STAFF_INVITE_CODE
-        ? 'Staff accounts need the access code issued by your department head.'
-        : 'Staff registration is not enabled on this site. Choose Student or Teacher.';
-    }
 
     const noR = validate.compose(
       validate.required('ID number'),
@@ -686,7 +673,7 @@ async function registerDetailsSubmitHandler(req, res, next) {
         student_no: values.student_no,
         full_name: values.full_name,
         email: values.email,
-        role: PUBLIC_ROLE_MAP[values.role],
+        role: values.role,
         password,
       });
     } catch (err) {

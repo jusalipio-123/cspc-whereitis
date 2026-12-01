@@ -785,7 +785,7 @@ router.post('/:reference/comments', requireIdentity, async (req, res, next) => {
 });
 
 // POST /:reference/returned
-// Owner-only: the uploader hands the item over and records who received it.
+// Owner-only: close a recovered lost report or record a claimed item's handover.
 router.post('/:reference/returned', requireIdentity, async (req, res, next) => {
   try {
     const report = await reportModel.findByReference(req.params.reference);
@@ -798,17 +798,29 @@ router.post('/:reference/returned', requireIdentity, async (req, res, next) => {
       return res.redirect(303, back + '?flash=err:' + encodeURIComponent('That status change is not allowed from ' + report.status + '.'));
     }
 
+    const selfFound = report.kind === 'lost' && ['open', 'matched'].includes(report.status);
+    if (!selfFound && report.status !== 'claimed') {
+      return res.redirect(303, back + '?flash=err:' + encodeURIComponent('Only an active lost report or a claimed item can be marked returned.'));
+    }
+
     const returnedToResult = validate.compose(
       validate.required('Returned to'),
       validate.minLen(2, 'Returned to'),
       validate.maxLen(120, 'Returned to')
-    )(req.body.returned_to);
+    )(selfFound ? report.reporter_name : req.body.returned_to);
     if (!returnedToResult.ok) {
       return res.redirect(303, back + '?flash=err:' + encodeURIComponent(returnedToResult.error));
     }
 
-    await reportModel.markReturned(report.id, returnedToResult.value, req.identity.userId);
-    res.redirect(303, back + '?flash=yay:Marked%20as%20returned.%20Item%20reunited%20with%20its%20owner.');
+    const updated = await reportModel.markReturned(report.id, returnedToResult.value, req.identity.userId);
+    if (!updated) {
+      return res.redirect(303, back + '?flash=err:' + encodeURIComponent('The report could not be updated. Refresh and try again.'));
+    }
+
+    const message = selfFound
+      ? 'Your lost report was marked as returned.'
+      : 'Marked as returned. Item reunited with its owner.';
+    res.redirect(303, back + '?flash=yay:' + encodeURIComponent(message));
   } catch (err) {
     next(err);
   }

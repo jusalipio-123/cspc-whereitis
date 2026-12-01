@@ -364,22 +364,14 @@ async function findByUser(userId) {
   return attachTags(rows);
 }
 
-// latestN: newest N reports for the home page. The limit is a clamped,
+// latestN: newest N approved, non-returned reports for the home page. The limit is a clamped,
 // server-computed integer bound as a ? placeholder (sent as a string, see
 // the note in list()).
 async function latestN(n) {
   const safeN = Math.min(Math.max(Number(n) || 6, 1), 50);
   const [rows] = await pool.execute(
     `${DETAIL_SELECT}
-     WHERE ${APPROVED}
-       AND NOT (
-         r.status = 'returned'
-         AND EXISTS (
-           SELECT 1
-             FROM guest_claim_requests gcr
-            WHERE gcr.report_id = r.id AND gcr.status = 'approved'
-         )
-       )
+     WHERE ${APPROVED} AND r.status <> 'returned'
      ORDER BY r.created_at DESC
      LIMIT ?`,
     [String(safeN)]
