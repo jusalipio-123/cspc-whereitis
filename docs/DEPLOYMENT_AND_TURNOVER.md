@@ -8,7 +8,7 @@
 | Platform | Hostinger Node.js hosting, hPanel, hcdn |
 | Repository | `https://github.com/jusalipio-123/cspc-whereitis.git`, branch `main` |
 | Local fallback | `http://localhost:3000` (XAMPP Apache 80 + MySQL 3306 are not needed for Node on 3000 except the DB) |
-| Required env | See `.env.example`: `DB_*`, `PROCESS_SECRET`, `STAFF_INVITE_CODE`, `APP_URL`, optional `BREVO_API_KEY` / `MAIL_FROM_*`, `DB_SSL` |
+| Required env | See `.env.example`: `DB_*`, `PROCESS_SECRET`, `APP_URL`, optional `BREVO_API_KEY` / `MAIL_FROM_*`, `DB_SSL` |
 | Start command | `npm ci && npm start` (Node ≥20) |
 | Health probe | `GET /health` → `{ status: 'ok', uptime, db: 'up' }` |
 
@@ -18,7 +18,7 @@
 
 1. Push a green `main` (`npm run check` and the test plan pass).
 2. In hPanel select branch `main` / the intended commit and redeploy.
-3. Confirm every env var exists in the host, never in Git. Set `APP_URL=https://whereitis.xyz` and `STAFF_INVITE_CODE` to a value known only to the department head.
+3. Confirm every env var exists in the host, never in Git. Set `APP_URL=https://whereitis.xyz`.
 4. Apply schema once (`schema.sql`) and allow `lib/migrate.js` to add idempotent columns on boot.
 5. Open `/health`, then smoke test: fresh register → verify email → sign in → file report → staff status change → guest QR scan/report handoff with matching QR or paper receipt number → sign out → protected page redirect.
 6. Purge cache and hard-refresh. Check `/sign-in` has the Google block and no “Administrator sign in” / “Back to home”.
@@ -35,7 +35,6 @@ Redeploy the previous known-good commit in hPanel, or locally `git checkout <pre
 | Hostinger hPanel | Hosting-account owner (not all group members) | Change password; add authorised members |
 | MySQL credentials | Host owner / campus IT | Rotate in host env, then restart app |
 | `PROCESS_SECRET` | Deployment owner | Generate 32 random bytes hex; rotating signs out all cookies |
-| `STAFF_INVITE_CODE` | Department head | Change value in env and tell staff; no DB change needed |
 
 If a secret leaks: **rotate first**, purge it from Git history, tell the team/instructor, then redeploy. Deleting a file later does not remove it from history.
 
@@ -45,7 +44,7 @@ If a secret leaks: **rotate first**, purge it from Git history, tell the team/in
 2. Missing `PROCESS_SECRET` → boot throws from `lib/hmac.js`; set a ≥32 char secret.
 3. Emails not arriving → `BREVO_API_KEY` missing or sender unverified; links print to the Node terminal in development.
 4. Live site unchanged after push → Hostinger was not redeployed; check the panel, not GitHub.
-5. Staff signup rejected → `STAFF_INVITE_CODE` is empty (safe default) or the typed code is wrong.
+5. Account type is wrong → check the verified email domain; `@my.cspc.edu.ph` is Student and `@cspc.edu.ph` is Teacher. Staff access must be assigned by an administrator.
 
 ## Backups and turnover
 

@@ -51,28 +51,14 @@
           <% if (_errors.full_name) { %><p class="field-error" id="err-full_name"><%= _errors.full_name %></p><% } %>
         </div>
 
-        <div class="field">
-          <label for="role">Role</label>
-          <select id="role" name="role" class="select input--lg" required <%- _bad('role') %>>
-            <option value="">Choose your role</option>
-            <option value="student"<%- _values.role === 'student' ? ' selected' : '' %>>Student</option>
-            <option value="staff"<%- _values.role === 'staff' ? ' selected' : '' %>>Staff</option>
-            <option value="teacher"<%- _values.role === 'teacher' ? ' selected' : '' %>>Teacher</option>
-          </select>
-          <% if (_errors.role) { %><p class="field-error" id="err-role"><%= _errors.role %></p><% } %>
-        </div>
-
-        <div class="field field--wide" data-staff-only hidden>
-          <label for="staff_code">Staff access code</label>
-          <input id="staff_code" name="staff_code" class="input input--lg" type="password" maxlength="128"
-                 autocomplete="off" spellcheck="false" placeholder="Required only for Staff accounts"
-                 <%- _bad('staff_code') %>>
-          <% if (_errors.staff_code) { %><p class="field-error" id="err-staff_code"><%= _errors.staff_code %></p><% } %>
-          <p class="field-hint">Staff accounts are for CSPC personnel. Ask your department head for the code.</p>
+        <div class="field field--wide">
+          <p class="field-hint">
+            Account type: <strong><%= _values.role === 'teacher' ? 'Teacher' : 'Student' %></strong> — assigned automatically from your verified school email. Staff access is assigned by an administrator.
+          </p>
         </div>
 
         <div class="field">
-          <label for="student_no">Student / Staff ID number</label>
+          <label for="student_no">Student / Teacher ID number</label>
           <input id="student_no" name="student_no" class="input input--lg" type="text" maxlength="20"
                  pattern="[A-Za-z0-9-]{5,20}" title="5-20 letters, numbers or hyphens" required
                  autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="e.g. 2024-00123 or STF-00045"

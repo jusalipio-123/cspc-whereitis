@@ -6,8 +6,16 @@ const hmac = require('../../lib/hmac');
 const notificationModel = require('../../models/notificationModel');
 const categoryModel = require('../../models/categoryModel');
 const locationModel = require('../../models/locationModel');
+const userModel = require('../../models/userModel');
 
-afterAll(async () => { await pool.end(); });
+const registrationEmails = [];
+
+afterAll(async () => {
+  for (const email of registrationEmails) {
+    await pool.execute('DELETE FROM users WHERE email = ?', [email]);
+  }
+  await pool.end();
+});
 
 async function csrfFor(agent, path) {
   const page = await agent.get(path);
@@ -69,27 +77,51 @@ describe('public routes and security gates', () => {
     expect(res.text).toContain('&lt;script&gt;');
   });
 
-  it('POST /register/details with Staff but no valid code is rejected', async () => {
-    const otpCookie = verifiedOtpCookie('test00099@my.cspc.edu.ph');
-    const page = await request(app).get('/register/details').set('Cookie', otpCookie);
-    expect(page.status).toBe(200);
-    const token = page.text.match(/name="_csrf"\s+value="([^"]+)"/)[1];
-    const csrfCookie = page.headers['set-cookie']
-      .find((c) => c.startsWith('whereitis_csrf='))
-      .split(';')[0];
+  it('assigns student or teacher role from the verified email, ignoring a submitted role', async () => {
+    async function register(email, studentNo, submittedRole) {
+      registrationEmails.push(email);
+      const otpCookie = verifiedOtpCookie(email);
+      const page = await request(app).get('/register/details').set('Cookie', otpCookie);
+      expect(page.status).toBe(200);
+      expect(page.text).not.toMatch(/<select[^>]+name="role"/);
+      expect(page.text).not.toContain('name="staff_code"');
+      const token = page.text.match(/name="_csrf"\s+value="([^"]+)"/)[1];
+      const csrfCookie = page.headers['set-cookie']
+        .find((c) => c.startsWith('whereitis_csrf='))
+        .split(';')[0];
 
-    const res = await request(app)
-      .post('/register/details')
-      .set('Cookie', `${otpCookie}; ${csrfCookie}`)
-      .type('form')
-      .send({
-        full_name: 'Test Student', role: 'staff', student_no: 'TEST-00099',
-        email: 'test00099@my.cspc.edu.ph', password: 'StrongPass123!',
-        password_confirm: 'StrongPass123!', agree: 'on', staff_code: 'wrong-code',
-        _csrf: token,
-      });
-    expect(res.status).toBe(422);
-    expect(res.text).toContain('Staff accounts need the access code');
+      const res = await request(app)
+        .post('/register/details')
+        .set('Cookie', `${otpCookie}; ${csrfCookie}`)
+        .type('form')
+        .send({
+          full_name: 'Test Registration',
+          role: submittedRole,
+          student_no: studentNo,
+          email,
+          password: 'StrongPass123!',
+          password_confirm: 'StrongPass123!',
+          agree: 'on',
+          staff_code: 'forged-staff-code',
+          _csrf: token,
+        });
+      expect(res.status).toBe(303);
+      const [[user]] = await pool.execute('SELECT role FROM users WHERE email = ?', [email]);
+      return user.role;
+    }
+
+    const suffix = Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    expect(await register(`student-${suffix}@my.cspc.edu.ph`, `STU-${suffix}`, 'staff')).toBe('user');
+    expect(await register(`teacher-${suffix}@cspc.edu.ph`, `TCH-${suffix}`, 'user')).toBe('teacher');
+
+    const googleEmail = `google-teacher-${suffix}@cspc.edu.ph`;
+    registrationEmails.push(googleEmail);
+    const googleTeacher = await userModel.createGoogleUser({
+      student_no: `GOO-${suffix}`,
+      full_name: 'Google Teacher',
+      email: googleEmail,
+    });
+    expect(googleTeacher.role).toBe('teacher');
   });
 });
 

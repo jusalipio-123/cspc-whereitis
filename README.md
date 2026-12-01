@@ -72,7 +72,6 @@ These demo accounts were created with a 4-digit PIN. Each one can sign in **once
 | `DB_PASSWORD` | Yes | `changeme` | MySQL password — never commit a real value. |
 | `DB_NAME` | Yes | `whereitis` | Database created by `schema.sql`. |
 | `PROCESS_SECRET` | Yes | `<64 random hex chars>` | HMAC key signing the `whereitis_id` cookie and CSRF tokens. Generate with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` and NEVER commit the real value. |
-| `STAFF_INVITE_CODE` | Recommended | _(empty = disabled)_ | Code required when the public registration form selects Staff. Without it, arbitrary users cannot gain staff privileges. Share only with the department head. |
 | `GOOGLE_CLIENT_ID` | For real Google sign-in | _(empty)_ | Google Cloud **OAuth 2.0 Client ID (Web application)**. Add `http://localhost:3000` and `https://whereitis.xyz` as Authorised JavaScript origins. When empty, the Google button is still shown but simply opens Google in a new tab (no app sign-in). |
 | `MATCH_WINDOW_DAYS` | No | `30` | Day window the matching engine (FR-09) searches for candidates. |
 | `GUEST_REPORTS_PER_DAY` | No | `3` | Most guest reports one connection may send in 24 hours. |
@@ -166,7 +165,7 @@ The schema has nineteen tables:
 | GET, POST | `/register` | Public | Step 1: enter the CSPC email, a 6-digit code is emailed |
 | GET, POST | `/verify-code` | Public | Type the emailed code (registration, or an older unverified account) |
 | POST | `/verify-code/resend` | Public | Send a fresh code (once a minute) |
-| GET, POST | `/register/details` | Public | Step 2 (only after the code is accepted): name, role, ID, password; creates a verified account and signs in. Staff requires `STAFF_INVITE_CODE` |
+| GET, POST | `/register/details` | Public | Step 2 (only after email verification): name, ID, password; student/teacher type is assigned from the verified email domain. Staff access is administrator-assigned. |
 | GET | `/verify-email` | Public | Only for links emailed before codes existed (valid 24 hours) |
 | GET | `/check-email` | Public | Old address; redirects to `/verify-code` or sign-in |
 | GET, POST | `/forgot-password` | Public | Email a 6-digit password-reset code |
@@ -366,7 +365,7 @@ WhereITis follows the Data Privacy Act of 2012 (RA 10173): transparency (every c
 | Same-origin check on state-changing requests | **Done** | Rejects cross-origin POSTs; defence in depth behind CSRF tokens |
 | CSRF tokens on every POST form | **Done** | `middleware/csrf.js`; multipart forms verified after multer |
 | helmet() + Content-Security-Policy | **Done** | Nonce-based script CSP in `app.js`; style-src still allows inline numeric widths |
-| Staff privilege gate | **Done** | `STAFF_INVITE_CODE`; empty value disables public Staff signup |
+| Automatic registration roles | **Done** | `@my.cspc.edu.ph` creates Student accounts; `@cspc.edu.ph` creates Teacher accounts. Staff access is administrator-assigned. |
 | Guest reports hidden from public matches until approved | **Done** | `lib/matching.js` filters `moderation_status` |
 | Shared (Redis) sign-in rate limiting | Remaining | Sign-in limits are in memory today; guest quotas are already in MySQL |
 | External WCAG 2.2 AA audit | Remaining | Self-tested only; see `docs/ACCESSIBILITY_CHECKS.md` |

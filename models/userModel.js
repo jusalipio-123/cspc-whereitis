@@ -11,8 +11,8 @@
 // PIN fallback, reports and role are untouched.
 //
 // ROLES: 'user' is the existing value for a Student account. 'staff',
-// 'teacher' and 'admin' areseparate roles. Registration can only create
-// 'user', 'staff' or 'teacher'; admin is never a self-assignable option.
+// 'teacher' and 'admin' are separate roles. Registration can only create
+// 'user' or 'teacher'; staff access is assigned by an administrator.
 // -----------------------------------------------------------------------
 
 const crypto = require('crypto');
@@ -20,9 +20,14 @@ const db = require('../db');
 const passwords = require('../lib/passwords');
 const { pool } = db;
 
-// Roles the public registration page is allowed to create. 'admin' is
-// deliberately absent and is enforced here as well as in the route.
-const PUBLIC_ROLES = ['user', 'staff', 'teacher'];
+const ASSIGNABLE_ROLES = ['user', 'staff', 'teacher'];
+
+function roleForSchoolEmail(email) {
+  const normalized = typeof email === 'string' ? email.toLowerCase() : '';
+  if (normalized.endsWith('@my.cspc.edu.ph')) return 'user';
+  if (normalized.endsWith('@cspc.edu.ph')) return 'teacher';
+  return null;
+}
 
 async function findByStudentNo(studentNo) {
   const [rows] = await db.pool.query(
@@ -127,11 +132,12 @@ async function setInitialPassword(userId, password) {
 }
 
 // create: registers a new account with a scrypt-hashed password.
-// `role` is sanitised by the caller AND here, so a crafted POST can never
-// create an administrator.
+// The role is derived here from the school email as a second safeguard; a
+// crafted POST cannot choose Staff or Administrator.
 async function create(data) {
+  const role = roleForSchoolEmail(data.email);
+  if (!role) throw new Error('Registration requires a CSPC student or teacher email.');
   const passwordHash = await passwords.hash(data.password);
-  const role = PUBLIC_ROLES.includes(data.role) ? data.role : 'user';
 
   const [result] = await pool.execute(
     `INSERT INTO users (student_no, full_name, email, password_hash, contact_no, role)
@@ -158,10 +164,12 @@ async function emailExists(email) {
 // createGoogleUser: Google verifies the email address, then the user chooses
 // a separate WhereITis password before using email/password sign-in.
 async function createGoogleUser(data) {
+  const role = roleForSchoolEmail(data.email);
+  if (!role) throw new Error('Google registration requires a CSPC student or teacher email.');
   const [result] = await pool.execute(
     `INSERT INTO users (student_no, full_name, email, password_hash, role, email_verified_at)
-     VALUES (?, ?, ?, NULL, 'user', NOW())`,
-    [data.student_no, data.full_name, data.email]
+     VALUES (?, ?, ?, NULL, ?, NOW())`,
+    [data.student_no, data.full_name, data.email, role]
   );
   return findById(result.insertId);
 }
@@ -193,7 +201,7 @@ async function listUsers(limit = 200) {
 }
 
 async function updateRole(userId, role) {
-  if (!PUBLIC_ROLES.includes(role)) return false;
+  if (!ASSIGNABLE_ROLES.includes(role)) return false;
   const [result] = await pool.execute(
     'UPDATE users SET role = ? WHERE id = ? AND role <> \'admin\'',
     [role, userId]
@@ -282,7 +290,8 @@ async function markEmailVerified(userId) {
 module.exports = {
   setAvatar,
   getAvatar,
-  PUBLIC_ROLES,
+  ASSIGNABLE_ROLES,
+  roleForSchoolEmail,
   RESEND_COOLDOWN_MS,
   RESET_RESEND_COOLDOWN_MS,
   issueVerificationToken,

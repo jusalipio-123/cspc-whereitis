@@ -477,21 +477,6 @@ document.addEventListener('DOMContentLoaded', function () {
       });
     }
 
-    // Staff access code is only relevant when the Staff role is chosen.
-    // This is progressive enhancement: the server always validates the code.
-    const roleSelect = authForm.querySelector('#role');
-    const staffOnly = authForm.querySelector('[data-staff-only]');
-    if (roleSelect && staffOnly) {
-      const staffCodeInput = staffOnly.querySelector('#staff_code');
-      const syncStaffCode = function () {
-        const needed = roleSelect.value === 'staff';
-        staffOnly.hidden = !needed;
-        if (staffCodeInput) staffCodeInput.required = needed;
-      };
-      roleSelect.addEventListener('change', syncStaffCode);
-      syncStaffCode();
-    }
-
     // Strength meter + checklist (only on pages that include partials/passwordMeter).
     const meter = authForm.querySelector('[data-pw-meter]');
     const rules = authForm.querySelectorAll('[data-pw-rules] [data-rule]');
