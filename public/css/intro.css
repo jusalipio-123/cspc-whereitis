@@ -11,8 +11,9 @@ html.intro-on { overflow: hidden; }
   display: grid; place-items: center; overflow: hidden;
   color: #e8f6ff; cursor: pointer;
   -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
-  /* If JavaScript never runs, the overlay still gets out of the way. */
-  animation: introHide .4s ease 1.2s forwards;
+  /* Only if intro.js fails to load/run (JS cancels this via .is-run). Kept long so a
+     slow download of intro.js is never mistaken for a failure. */
+  animation: introHide .4s ease 6s forwards;
 }
 .intro.is-run { animation: none; }
 .intro.is-out { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .35s ease, visibility 0s linear .35s; }

@@ -7,7 +7,10 @@
   'use strict';
 
   var ALWAYS_PLAY = false;                 // true = every visit, false = once per session
-  var STORAGE_KEY = 'whereitis_intro_seen_v3';
+  var STORAGE_KEY = 'whereitis_intro_seen_v4';
+  // false = play even for visitors whose OS has animations turned off (e.g. for a demo).
+  // If you set this to false, also delete the @media (prefers-reduced-motion) block in intro.css.
+  var RESPECT_REDUCED_MOTION = true;
   var FORCE = !!window.__INTRO_FORCE;      // preview page only
 
   // Timeline in seconds — tweak here.
@@ -17,11 +20,16 @@
   if (!el) return;
 
   var root = document.documentElement, raf = 0, safety = 0, done = false;
+  var W0 = window.innerWidth;
+  // Only a real width change (rotate / big resize) ends the intro. Browsers also fire
+  // 'resize' for scrollbars, toolbars and sidebars (Edge does this a lot), and those
+  // must not cut the animation short.
+  function onResize() { if (Math.abs(window.innerWidth - W0) > 80) finish(); }
 
   function drop() {
     done = true;
     cancelAnimationFrame(raf); clearTimeout(safety);
-    window.removeEventListener('resize', finish);
+    window.removeEventListener('resize', onResize);
     root.classList.remove('intro-on');
     root.classList.add('intro-done');      // hook: e.g. animate the hero in after the intro
     if (el && el.parentNode) el.parentNode.removeChild(el);
@@ -30,7 +38,7 @@
 
   var seen = false;
   try { seen = sessionStorage.getItem(STORAGE_KEY) === '1'; } catch (e) {}
-  var reduce = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var reduce = RESPECT_REDUCED_MOTION && !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   if (!FORCE && ((seen && !ALWAYS_PLAY) || reduce)) { drop(); return; }
   try { sessionStorage.setItem(STORAGE_KEY, '1'); } catch (e) {}
 
@@ -165,7 +173,7 @@
   }
   el.addEventListener('click', finish);
   document.addEventListener('keydown', function () { finish(); }, { once: true });
-  window.addEventListener('resize', finish);
+  window.addEventListener('resize', onResize);
 
   safety = setTimeout(drop, 12000);        // never trap the visitor
   raf = requestAnimationFrame(frame);
