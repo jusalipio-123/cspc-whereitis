@@ -11,6 +11,11 @@
       <label for="f-q">Search</label>
       <input id="f-q" type="search" name="q" class="input" placeholder="Title, description or ref no." value="<%= filters.q || '' %>">
     </div>
+    <button type="button" class="btn btn--ghost hero-filters__toggle" data-hf-toggle aria-expanded="false" aria-controls="hf-panel">
+      <span>Filters</span><span class="hero-filters__count" data-hf-count hidden></span>
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    <div class="hero-filters__panel" id="hf-panel" data-hf-panel>
     <div class="hero-filters__f">
       <label for="f-cat">Category</label>
       <select id="f-cat" name="category" class="select"><option value="">Any</option>
@@ -43,6 +48,7 @@
     <div class="hero-filters__actions">
       <button class="btn btn--primary" type="submit">Apply</button>
       <a class="btn btn--ghost" href="/reports">Reset</a>
+    </div>
     </div>
   </form>
 </section>
@@ -95,3 +101,5 @@
   </div>
   <%- include('../partials/pagination', { page: page, totalPages: totalPages, baseUrl: urlWith({}) }) %>
 <% } %>
+
+<script src="/js/hero-filters.js?v=1" defer></script>
