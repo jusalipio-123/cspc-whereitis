@@ -1,0 +1,91 @@
+/* CSPC WhereITis — public/css/report-edit.css
+   Styles for the "Edit report" page. Builds on the shared .report-page layout (hero, numbered
+   sections, side panel) used by the "Report an item" form. Colours come from the theme variables,
+   so light and dark mode both work. No coloured left borders on any card. */
+
+/* ---------- hero: reference line ---------- */
+.report-edit__meta { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .6rem; margin: 0 0 .6rem !important; }
+.report-edit__meta code {
+  padding: .15rem .55rem; border: 1px solid var(--border); border-radius: 6px;
+  background: var(--card); color: var(--ink); font-size: .85rem; letter-spacing: .02em;
+}
+
+/* ---------- no coloured left edge on cards / notices on this page ---------- */
+.report-edit .flash,
+.report-edit .flash--ok,
+.report-edit .flash--err,
+.report-edit .flash--info,
+.report-edit .form-alert,
+.report-edit .protected-note,
+.report-edit .protect-box,
+.report-edit .aside-card { border-left: 1px solid var(--border); }
+.report-edit .form-alert { border-color: var(--accent-red); }
+
+/* ---------- form sections: calmer, evenly spaced ---------- */
+.report-edit .form-section { box-shadow: var(--card-shadow); padding: clamp(1.1rem, 2.4vw, 1.6rem); }
+.report-edit .form-section__title { padding-bottom: .85rem; margin-bottom: 1.1rem; border-bottom: 1px solid var(--border); }
+.report-edit .field > label,
+.report-edit .field > .label { font-weight: 600; font-size: .95rem; }
+.report-edit .field-hint { font-size: .85rem; line-height: 1.45; }
+.report-edit .textarea { min-height: 9rem; resize: vertical; line-height: 1.5; }
+
+/* ---------- checkbox rows (protect details / remove photo) ---------- */
+.report-edit .check { display: flex; align-items: flex-start; gap: .7rem; cursor: pointer; }
+.report-edit .check input[type="checkbox"] {
+  flex: none; width: 1.15rem; height: 1.15rem; margin: .2rem 0 0; accent-color: var(--brand); cursor: pointer;
+}
+.report-edit .check__text { display: grid; gap: .2rem; min-width: 0; }
+.report-edit .check__text strong { font-weight: 600; }
+.report-edit .check__text small { color: var(--muted); font-size: .85rem; line-height: 1.45; }
+
+.report-edit .protect-box {
+  padding: 1rem 1.1rem; border: 1px solid var(--border); border-radius: 12px; background: var(--brand-050);
+}
+.report-edit .protect-box__question { margin: 1rem 0 0; padding-top: 1rem; border-top: 1px solid var(--border); }
+.report-edit .protect-box__question:last-child { margin-bottom: 0; }
+
+/* ---------- photo ---------- */
+.report-edit .photo-current {
+  display: grid; grid-template-columns: 1fr; gap: 1rem; margin: 0 0 1.25rem; padding: 1rem;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--brand-050);
+}
+@media (min-width: 560px) { .report-edit .photo-current { grid-template-columns: 220px minmax(0, 1fr); align-items: center; } }
+.report-edit .photo-current__frame {
+  aspect-ratio: 4 / 3; overflow: hidden; border: 1px solid var(--border); border-radius: 10px; background: var(--card);
+}
+.report-edit .photo-current__frame img { display: block; width: 100%; height: 100%; object-fit: cover; transition: opacity .2s, filter .2s; }
+.report-edit .photo-current.is-removing .photo-current__frame img { opacity: .35; filter: grayscale(1); }
+.report-edit .photo-current__side { display: grid; gap: .6rem; align-content: center; min-width: 0; }
+.report-edit .photo-current__label { margin: 0; font-size: .78rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.report-edit .photo-current .field-hint { margin: 0; }
+.report-edit .photo-current.is-removing .photo-current__label::after { content: " · will be removed"; color: var(--accent-red); text-transform: none; letter-spacing: 0; }
+
+.report-edit .photo-new { margin-top: .9rem; }
+.report-edit .photo-new[hidden] { display: none; }
+.report-edit .photo-new img {
+  display: block; width: 100%; max-width: 280px; aspect-ratio: 4 / 3; object-fit: cover;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--brand-050);
+}
+.report-edit .photo-new__label { margin: .4rem 0 0; font-size: .8rem; color: var(--muted); }
+
+.report-edit input[type="file"].input { padding: .55rem; cursor: pointer; }
+.report-edit input[type="file"]::file-selector-button {
+  margin-right: .8rem; padding: .45rem .9rem; border: 1px solid var(--border); border-radius: 8px;
+  background: var(--card); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer;
+}
+.report-edit input[type="file"]::file-selector-button:hover { border-color: var(--brand); color: var(--brand); }
+
+/* ---------- side panel ---------- */
+.report-edit .summary { margin: 0 0 var(--s-3); display: grid; gap: 0; }
+.report-edit .summary > div {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 1rem;
+  padding: .55rem 0; border-bottom: 1px solid var(--border); font-size: .9rem;
+}
+.report-edit .summary > div:last-child { border-bottom: 0; }
+.report-edit .summary dt { color: var(--muted); }
+.report-edit .summary dd { margin: 0; font-weight: 600; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.report-edit .summary code { font-size: .85rem; }
+
+/* ---------- action bar ---------- */
+.report-edit .form-actions--bar { align-items: center; }
+.report-edit .form-actions__note { margin: 0 0 0 auto; font-size: .85rem; color: var(--muted); }

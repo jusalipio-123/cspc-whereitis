@@ -1553,7 +1553,7 @@ input, textarea { caret-color: var(--brand); }
     background: linear-gradient(100deg, var(--brand-050) 35%, color-mix(in srgb, var(--brand) 11%, var(--brand-050)) 50%, var(--brand-050) 65%) 120% 0 / 220% 100%;
     animation: shimmer 1.5s linear infinite;
   }
-  .img-pending > img { opacity: 0; }
+  /* the photo is not hidden while pending: it paints over the shimmer as soon as it has pixels */
   @keyframes img-in { from { opacity: 0; } }
   img.img-in { animation: img-in .35s ease-out backwards; }
 }

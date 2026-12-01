@@ -15,7 +15,8 @@
 %>
 <article class="custody custody--<%= report.status %>">
   <a class="custody__photo" href="<%= _href %>" tabindex="-1" aria-hidden="true">
-    <img src="<%= report.photo_url ? report.photo_url : '/img/placeholder.svg' %>" alt="" loading="lazy" referrerpolicy="no-referrer">
+    <img src="<%= report.photo_url ? report.photo_url : '/img/placeholder.svg' %>" alt="" loading="lazy" referrerpolicy="no-referrer"
+         onerror="if(this.getAttribute('src')!=='/img/placeholder.svg'){this.onerror=null;this.src='/img/placeholder.svg';}">
     <span class="custody__flag custody__flag--<%= report.status %>">
       <%= _active ? 'Awaiting owner' : report.status.charAt(0).toUpperCase() + report.status.slice(1) %>
     </span>

@@ -42,6 +42,26 @@ async function notifyStaffOfGuestReport(report) {
   }
 }
 
+<<<<<<< HEAD
+=======
+async function notifyStaffOfGuestClaimRequest(request) {
+  const body = `New in-person claim request for ${request.reference_no} from ${request.claimant_name}.`.slice(0, 255);
+  try {
+    const [result] = await pool.execute(
+      `INSERT INTO notifications (user_id, type, report_id, body, link)
+       SELECT id, 'guest_claim_submitted', ?, ?, '/admin/staff'
+         FROM users
+        WHERE role IN ('staff', 'admin')`,
+      [request.report_id, body]
+    );
+    return result.affectedRows;
+  } catch (err) {
+    console.error('[notifications] could not notify staff about in-person claim:', err.message);
+    return 0;
+  }
+}
+
+>>>>>>> 31ad91517da43db52cd8a089378967b9c39f04a8
 async function listByUser(userId, limit = 50) {
   const safe = Math.min(Math.max(Number(limit) || 50, 1), 200);
   const [rows] = await pool.execute(
@@ -116,6 +136,11 @@ async function setEmailPref(userId, enabled) {
 }
 
 module.exports = {
+<<<<<<< HEAD
   create, notifyStaffOfGuestReport, listByUser, listAll, unreadCount, markRead, markAllRead, markLinkRead,
+=======
+  create, notifyStaffOfGuestReport, notifyStaffOfGuestClaimRequest,
+  listByUser, listAll, unreadCount, markRead, markAllRead, markLinkRead,
+>>>>>>> 31ad91517da43db52cd8a089378967b9c39f04a8
   getEmailPref, setEmailPref,
 };
