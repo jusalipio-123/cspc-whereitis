@@ -12,7 +12,7 @@
   const _me = (typeof identity !== 'undefined' && identity) ? identity.userId : null;
   const _mine = _me !== null && report.user_id === _me;
   const _canContact = _isLost && _open && !_mine && report.user_id !== null;
-  const _canClaim = !_isLost && _open;
+  const _canClaim = !_isLost && _open && !_mine;
 
   const _FLAGS = _isLost
     ? { open: 'Still missing', matched: 'Possible match', returned: 'Reunited', archived: 'Closed' }

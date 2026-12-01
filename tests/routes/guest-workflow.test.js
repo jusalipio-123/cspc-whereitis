@@ -88,7 +88,36 @@ async function findUser(email) {
   return rows[0];
 }
 
+function reportCard(html, referenceNo) {
+  const referenceIndex = html.indexOf(`<code>${referenceNo}</code>`);
+  expect(referenceIndex).toBeGreaterThan(-1);
+  const start = html.lastIndexOf('<article class="custody ', referenceIndex);
+  const end = html.indexOf('</article>', referenceIndex);
+  expect(start).toBeGreaterThan(-1);
+  expect(end).toBeGreaterThan(start);
+  return html.slice(start, end);
+}
+
 describe('guest found-item workflow', () => {
+  it('does not offer a claim button to the person who posted a found report', async () => {
+    const owner = await findUser('owner.test@cspc.edu.ph');
+    const report = await createRegisteredReport(owner.id);
+
+    const ownerAgent = request.agent(app);
+    await signIn(ownerAgent, 'owner.test@cspc.edu.ph', 'OwnerPass123!');
+    const ownerBoard = await ownerAgent.get('/reports?kind=found');
+    expect(ownerBoard.status).toBe(200);
+    expect(reportCard(ownerBoard.text, report.reference_no))
+      .not.toContain(`/claims/new?report=${report.reference_no}`);
+
+    const otherAgent = request.agent(app);
+    await signIn(otherAgent, 'student.test@cspc.edu.ph', 'StudentPass123!');
+    const otherBoard = await otherAgent.get('/reports?kind=found');
+    expect(otherBoard.status).toBe(200);
+    expect(reportCard(otherBoard.text, report.reference_no))
+      .toContain(`/claims/new?report=${report.reference_no}`);
+  });
+
   it('requires a planned drop-off location before accepting a guest report', async () => {
     const agent = request.agent(app);
     const form = await agent.get('/reports/new?kind=found');
