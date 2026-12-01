@@ -1700,12 +1700,27 @@ input, textarea { caret-color: var(--brand); }
 
 /* Guest confirmation page */
 .thanks { max-width: 62ch; padding: var(--s-4) 0; }
+.thanks--claim { width: min(100%, 52rem); max-width: none; margin-inline: auto; padding: clamp(1.25rem, 4vw, 3rem) 0; }
+.thanks--claim h1 { max-width: 22ch; font-size: clamp(1.8rem, 4vw, 2.6rem); overflow-wrap: anywhere; }
+.thanks--claim > p, .thanks--claim > ol { max-width: 68ch; }
+.thanks--claim .thanks__upgrade { padding: clamp(1rem, 3vw, 2rem); }
+.thanks--claim .thanks__upgrade h2 { margin-top: 0; }
+.thanks--claim .thanks__ref { overflow-wrap: anywhere; }
+.thanks--claim > ol { padding-left: 1.5rem; }
+.thanks--claim > ol li { padding-left: .2rem; }
+.thanks--claim .thanks__links { margin-top: var(--s-4); }
 .thanks__ref { font-size: 1.1em; font-weight: 700; }
 .thanks__qr { width: min(100%, 17rem); margin: var(--s-3) auto var(--s-4); text-align: center; }
 .thanks__qr img { display: block; width: min(100%, 12rem); height: auto; margin: 0 auto; background: #fff; }
 .thanks__qr figcaption { margin-top: var(--s-2); }
 .thanks__upgrade { margin: var(--s-4) 0; }
 .thanks__links { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+@media (max-width: 600px) {
+  .thanks--claim { padding: 1rem 0 calc(1.5rem + env(safe-area-inset-bottom)); }
+  .thanks--claim h1 { font-size: clamp(1.7rem, 8vw, 2rem); }
+  .thanks--claim .thanks__links { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .thanks--claim .thanks__links .btn { width: 100%; justify-content: center; white-space: normal; text-align: center; }
+}
 
 /* Staff: review queue + panel on the report page */
 .mod-tabs { display: flex; flex-wrap: wrap; gap: var(--s-1); margin: var(--s-3) 0 var(--s-4); border-bottom: 1px solid var(--border); }

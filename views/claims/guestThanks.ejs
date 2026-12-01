@@ -4,9 +4,9 @@
 <%- include('../partials/nav') %>
 
 <main id="main" class="container">
-  <section class="thanks">
+  <section class="thanks thanks--claim" aria-labelledby="claim-thanks-title">
     <p class="page-head__eyebrow">Request received</p>
-    <h1>Your claim request has been submitted</h1>
+    <h1 id="claim-thanks-title">Your claim request has been submitted</h1>
 
     <% if (ref) { %>
       <p>Item reference: <code class="thanks__ref"><%= ref %></code></p>
