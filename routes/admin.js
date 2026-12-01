@@ -20,6 +20,7 @@ const locationModel = require('../models/locationModel');
 const noteModel = require('../models/noteModel');
 const belongingModel = require('../models/belongingModel');
 const guestClaimRequestModel = require('../models/guestClaimRequestModel');
+const guestRecoveryModel = require('../models/guestRecoveryModel');
 const { pool } = require('../db');
 const status = require('../lib/status');
 const officeReceipt = require('../lib/officeReceipt');
@@ -34,10 +35,11 @@ const adminModel = require('../models/adminModel');
 // ---------------------------------------------------------------------
 async function staffQueueHandler(req, res, next) {
   try {
-    const [pendingClaims, pendingGuestClaims, pendingGuestQrAlerts, aging, adminBadges] = await Promise.all([
+    const [pendingClaims, pendingGuestClaims, pendingGuestQrAlerts, pendingLostRecoveries, aging, adminBadges] = await Promise.all([
       claimModel.listPending(),
       guestClaimRequestModel.listPending(),
       belongingModel.listGuestAlertsNeedingReceipt(),
+      guestRecoveryModel.listPending(),
       reportModel.itemsAgingOver(60),
       adminModel.badges(),
     ]);
@@ -59,6 +61,7 @@ async function staffQueueHandler(req, res, next) {
       pendingClaims,
       pendingGuestClaims,
       pendingGuestQrAlerts,
+      pendingLostRecoveries,
       adminBadges,
       officeReceiptLocations: officeReceipt.LOCATIONS,
       receiptProofTypes: receiptProof.TYPES,
@@ -147,6 +150,99 @@ router.post('/staff/guest-claims/:id/reject', requireStaff, async (req, res, nex
     const message = rejected
       ? 'In-person claim request rejected.'
       : 'That request was already reviewed or is no longer available.';
+    return res.redirect(303, '/admin/staff?flash=ok:' + encodeURIComponent(message));
+  } catch (err) {
+    return next(err);
+  }
+});
+
+router.post('/staff/lost-recoveries/:id/receive', requireStaff, async (req, res, next) => {
+  const recoveryId = Number(req.params.id);
+  if (!Number.isSafeInteger(recoveryId) || recoveryId < 1) {
+    return res.status(404).render('errors/404', { title: 'Not found' });
+  }
+  if (req.body.physical_item_received !== '1' || req.body.item_matches_report !== '1') {
+    return res.redirect(
+      303,
+      '/admin/staff?flash=err:' +
+        encodeURIComponent('Confirm that you physically received the item and matched it to the report.')
+    );
+  }
+
+  const locationResult = validate.oneOf(Object.keys(officeReceipt.LOCATIONS), 'Receipt location')(req.body.received_location);
+  if (!locationResult.ok) {
+    return res.redirect(303, '/admin/staff?flash=err:' + encodeURIComponent(locationResult.error));
+  }
+  const proofTypeResult = validate.oneOf(Object.keys(receiptProof.TYPES), 'Proof type')(req.body.proof_type);
+  const proofReferenceResult = validate.compose(
+    validate.required('QR code or paper receipt number'),
+    validate.maxLen(120, 'QR code or paper receipt number')
+  )(req.body.proof_reference);
+  if (!proofTypeResult.ok || !proofReferenceResult.ok) {
+    return res.redirect(
+      303,
+      '/admin/staff?flash=err:' +
+        encodeURIComponent(!proofTypeResult.ok ? proofTypeResult.error : proofReferenceResult.error)
+    );
+  }
+
+  try {
+    const received = await guestRecoveryModel.confirmReceipt(
+      recoveryId,
+      req.identity.userId,
+      locationResult.value,
+      proofTypeResult.value,
+      proofReferenceResult.value
+    );
+    if (received && received.proofError) {
+      return res.redirect(303, '/admin/staff?flash=err:' + encodeURIComponent(received.proofError));
+    }
+    if (!received) {
+      return res.redirect(
+        303,
+        '/admin/staff?flash=info:' + encodeURIComponent('That hand-in was already reviewed or is no longer available.')
+      );
+    }
+
+    const ownerNotificationId = await notificationModel.create({
+      user_id: received.report_owner_id,
+      type: 'guest_recovery',
+      report_id: received.report_id,
+      body: `Staff received your lost item "${received.title}" (${received.reference_no}) at ${received.holding_location}. Sign in to arrange pickup.`,
+      link: '/reports/' + received.reference_no,
+    });
+    const resultMessage = ownerNotificationId
+      ? 'Item received and matched. The report owner has been privately notified.'
+      : 'Item received and matched, but the owner notification could not be created. Please notify the owner directly.';
+    return res.redirect(
+      303, '/admin/staff?flash=' + (ownerNotificationId ? 'yay:' : 'err:') + encodeURIComponent(resultMessage)
+    );
+  } catch (err) {
+    if (['Invalid office receipt location.', 'This lost report is no longer available for a hand-in.'].includes(err.message)) {
+      return res.redirect(303, '/admin/staff?flash=err:' + encodeURIComponent(err.message));
+    }
+    return next(err);
+  }
+});
+
+router.post('/staff/lost-recoveries/:id/reject', requireStaff, async (req, res, next) => {
+  const recoveryId = Number(req.params.id);
+  if (!Number.isSafeInteger(recoveryId) || recoveryId < 1) {
+    return res.status(404).render('errors/404', { title: 'Not found' });
+  }
+  const noteResult = validate.compose(
+    validate.required('Reason'),
+    validate.minLen(5, 'Reason'),
+    validate.maxLen(255, 'Reason')
+  )(req.body.note);
+  if (!noteResult.ok) {
+    return res.redirect(303, '/admin/staff?flash=err:' + encodeURIComponent(noteResult.error));
+  }
+  try {
+    const rejected = await guestRecoveryModel.reject(recoveryId, req.identity.userId, noteResult.value);
+    const message = rejected
+      ? 'Guest hand-in rejected.'
+      : 'That hand-in was already reviewed or is no longer available.';
     return res.redirect(303, '/admin/staff?flash=ok:' + encodeURIComponent(message));
   } catch (err) {
     return next(err);

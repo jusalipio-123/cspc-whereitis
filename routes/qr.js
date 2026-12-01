@@ -16,10 +16,13 @@ const belongingModel = require('../models/belongingModel');
 const reportModel = require('../models/reportModel');
 const userModel = require('../models/userModel');
 const notificationModel = require('../models/notificationModel');
+const guestRecoveryModel = require('../models/guestRecoveryModel');
 const validate = require('../middleware/validate');
 const messageModel = require('../models/messageModel');
 const { requireIdentity } = require('../middleware/identity');
 const qr = require('../lib/qr');
+const antispam = require('../lib/antispam');
+const captcha = require('../lib/captcha');
 
 const MAX_MESSAGES_PER_HOUR = 20; // same send limit as the chat itself
 
@@ -57,6 +60,19 @@ router.get('/scan', (req, res) => {
   res.render('qr/scan', {
     title: 'Scan QR Code',
   });
+});
+
+router.get('/recovery/thanks', async (req, res, next) => {
+  try {
+    const reference = typeof req.query.ref === 'string' ? req.query.ref : '';
+    const report = await reportModel.findByReference(reference);
+    if (!report || report.kind !== 'lost' || report.moderation_status !== 'approved') {
+      return res.status(404).render('errors/404', { title: 'Not found' });
+    }
+    return res.render('qr/recoveryThanks', { title: 'Hand-in receipt', report });
+  } catch (err) {
+    return next(err);
+  }
 });
 
 // GET /qr/:code/image.svg — Crisp SVG QR code encoding the live /qr/:code URL
@@ -144,6 +160,19 @@ router.get('/:code', async (req, res, next) => {
     }
 
     if (target.type === 'report') {
+      if (req.identity && req.identity.userId === target.report.user_id) {
+        return res.redirect(303, '/reports/' + encodeURIComponent(target.report.reference_no));
+      }
+      if (target.report.kind === 'lost' && ['open', 'matched'].includes(target.report.status)) {
+        return res.render('qr/lostFound', {
+          title: 'Found ' + target.report.title,
+          report: target.report,
+          isOwner: !!req.identity && req.identity.userId === target.report.user_id,
+          formToken: antispam.issueFormToken(),
+          values: {},
+          errors: {},
+        });
+      }
       return res.redirect(303, '/reports/' + encodeURIComponent(target.report.reference_no));
     }
 
@@ -163,6 +192,125 @@ router.get('/:code', async (req, res, next) => {
     });
   } catch (err) {
     next(err);
+  }
+});
+
+// POST /:code/found — a public finder records where/when a lost item was found.
+// Staff must verify the physical item and its matching report QR/receipt first.
+router.post('/:code/found', async (req, res, next) => {
+  try {
+    const target = await resolveTarget(req.params.code, req.identity);
+    if (!target || target.type !== 'report' || target.report.kind !== 'lost'
+        || !['open', 'matched'].includes(target.report.status)) {
+      return res.status(404).render('errors/404', { title: 'Not found' });
+    }
+
+    const report = target.report;
+    if (req.identity && req.identity.userId === report.user_id) {
+      return res.redirect(
+        303,
+        '/reports/' + encodeURIComponent(report.reference_no) +
+          '?flash=info:' + encodeURIComponent('This is your own lost-item report.')
+      );
+    }
+
+    const values = {
+      found_location: String(req.body.found_location || '').trim(),
+      found_on: String(req.body.found_on || '').trim(),
+      finder_name: String(req.body.finder_name || '').trim(),
+      contact_info: String(req.body.contact_info || '').trim(),
+    };
+    const errors = {};
+
+    async function renderErrors(formError, statusCode) {
+      return res.status(statusCode || 422).render('qr/lostFound', {
+        title: 'Found ' + report.title,
+        report,
+        isOwner: false,
+        formToken: antispam.issueFormToken(),
+        values,
+        errors: { ...errors, ...(formError ? { form: formError } : {}) },
+      });
+    }
+
+    if (String(req.body[antispam.HONEYPOT_FIELD] || '').trim()) {
+      return renderErrors('We could not submit your report. Please try again.');
+    }
+    const token = antispam.checkFormToken(req.body.form_token);
+    if (!token.ok) {
+      const message = token.reason === 'too-fast'
+        ? 'Please take a moment to complete the form, then submit it again.'
+        : 'This form has expired. Reload the page and try again.';
+      return renderErrors(message);
+    }
+
+    const human = await captcha.verify(req);
+    if (!human.ok) return renderErrors(human.message);
+
+    const locationResult = validate.compose(
+      validate.required('Where you found the item'),
+      validate.minLen(2, 'Where you found the item'),
+      validate.maxLen(160, 'Where you found the item')
+    )(values.found_location);
+    if (!locationResult.ok) errors.found_location = locationResult.error;
+
+    const dateResult = validate.compose(
+      validate.isIsoDate('Date found'),
+      validate.isDateNotFuture('Date found')
+    )(values.found_on);
+    if (!dateResult.ok) errors.found_on = dateResult.error;
+
+    const nameResult = validate.compose(
+      validate.required('Your name'),
+      validate.minLen(2, 'Your name'),
+      validate.maxLen(120, 'Your name')
+    )(values.finder_name);
+    if (!nameResult.ok) errors.finder_name = nameResult.error;
+
+    const contact = values.contact_info;
+    const contactDigits = contact.replace(/\D/g, '');
+    const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact);
+    const validPhone = contactDigits.length >= 7 && /^[0-9+()\-\s.]+$/.test(contact);
+    if (!contact || contact.length > 160 || /:\/\/|www\./i.test(contact) || !(validEmail || validPhone)) {
+      errors.contact_info = 'Enter a valid phone number or email address (160 characters or fewer).';
+    }
+
+    if (Object.keys(errors).length) return renderErrors();
+
+    const sourceHash = antispam.hashSource(req.ip);
+    const recentCount = await guestRecoveryModel.countRecentBySource(
+      sourceHash,
+      new Date(Date.now() - 24 * 60 * 60 * 1000)
+    );
+    if (recentCount >= antispam.MAX_PER_SOURCE_PER_DAY) {
+      return renderErrors('Too many hand-in reports were sent from this connection. Please try again later.', 429);
+    }
+
+    try {
+      await guestRecoveryModel.create({
+        report_id: report.id,
+        finder_name: nameResult.value,
+        contact_info: contact,
+        found_location: locationResult.value,
+        found_on: dateResult.value,
+        submitter_ip_hash: sourceHash,
+      });
+    } catch (err) {
+      if (err.message === 'This lost report is no longer accepting found-item hand-ins.'
+          || err.message === 'A found-item hand-in for this report is already being reviewed.') {
+        return renderErrors(err.message);
+      }
+      throw err;
+    }
+
+    await notificationModel.notifyStaffOfGuestRecovery({
+      report_id: report.id,
+      reference_no: report.reference_no,
+      title: report.title,
+    });
+    return res.redirect(303, '/qr/recovery/thanks?ref=' + encodeURIComponent(report.reference_no));
+  } catch (err) {
+    return next(err);
   }
 });
 

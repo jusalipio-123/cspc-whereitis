@@ -50,7 +50,8 @@ Decisions worth knowing:
 
 | Table | Purpose | Key constraints |
 |---|---|---|
-| `notifications` | In-app alerts: `claim_filed`, `claim_decided`, `status_changed`, `message_received` | index on `(user_id, is_read, created_at)` for the nav badge |
+| `notifications` | In-app alerts for claims, messages, guest reports, and verified guest hand-ins | index on `(user_id, is_read, created_at)` for the nav badge |
+| `guest_recoveries` | Private guest responses to active registered lost reports | Staff-only finder contact; owner notification only after item receipt is verified |
 | `conversations` | One thread per person per report | `UNIQUE (report_id, starter_user_id)` |
 | `messages` | Messages in a thread, `read_at` NULL until opened | FK to conversation, sender RESTRICT |
 
@@ -103,6 +104,12 @@ The rate limit lives in the database, not in memory, so restarting the server do
 | POST | `/reports` | Registered | Unchanged, published at once |
 | GET | `/reports/:reference` | Public / staff | Non-approved reports: staff only, everyone else gets 404 |
 | GET | `/admin/moderation` | Staff | Queue, `?view=pending\|approved\|rejected` |
+| GET | `/qr/:reference` | Public | Active lost-report QR offers a private hand-in form |
+| POST | `/qr/:reference/found` | Public | Records found location/date and finder contact; does not notify the owner |
+| GET | `/qr/recovery/thanks?ref=` | Public | Printable QR/report-reference receipt for the finder |
+| GET | `/admin/staff` | Staff | Includes guest hand-ins awaiting physical-item verification |
+| POST | `/admin/staff/lost-recoveries/:id/receive` | Staff | Confirms physical receipt and matching report QR/paper reference; privately notifies the owner |
+| POST | `/admin/staff/lost-recoveries/:id/reject` | Staff | Rejects an unverified hand-in with a reason |
 | POST | `/admin/moderation/:reference/approve` | Staff | Locks the row; only `pending` can be decided |
 | POST | `/admin/moderation/:reference/reject` | Staff | Reason required (5+ chars) |
 | GET | `/notifications`, POST `/notifications/read-all`, POST `/notifications/:id/read` | Registered | Ownership enforced in the SQL `WHERE` |
@@ -115,6 +122,12 @@ Rules enforced server-side, not just in the UI:
 - Guest reports cannot be edited, withdrawn, or messaged: they have no owner.
 - Role checks on the review routes look the user up in the database (`middleware/roles.js`); non-staff get the same 404 as a missing page.
 - Notifications are created by claims, staff status changes, claim decisions, and messages. A failed notification is logged and never blocks the action that caused it.
+
+## 5. Guest hand-in for an active lost-item QR
+
+A guest who scans the QR on an approved, open/matched lost report can submit where and when they found the item plus their name and phone/email. The request is kept in `guest_recoveries`; only Staff/Admin can see finder contact details in the staff queue. A pending/received hand-in blocks duplicate submissions for the same report, and the same layered form token, honeypot, captcha, validation, and source rate limit used by other guest forms apply.
+
+The confirmation page provides a printable receipt with the lost report reference and its QR. Staff must check the actual physical item, choose where it was received, and match the report QR or paper receipt number before confirming. A mismatch leaves the hand-in pending. Only after successful confirmation does the owner receive an in-app/email notification with the holding location; finder contact is not disclosed, and the report is not marked returned until the owner completes the existing return workflow. Staff can instead reject the hand-in with a reason.
 
 Moderation core:
 

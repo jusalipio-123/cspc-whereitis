@@ -1,0 +1,29 @@
+<!-- Confirmation and printable hand-in receipt. -->
+<%- include('../partials/head', { title: 'Hand-in receipt' }) %>
+<%- include('../partials/nav') %>
+
+<main id="main" class="container section">
+  <section class="thanks">
+    <p class="page-head__eyebrow">Hand-in receipt</p>
+    <h1>Thank you for reporting the found item</h1>
+    <p>Keep this receipt with the item and bring both to the CSPC Lost and Found Office or a campus gate guard. Staff will check the item and the code before privately notifying the owner.</p>
+
+    <div class="card" style="max-width:28rem;margin:1.5rem auto;padding:1.5rem;text-align:center">
+      <p>Item</p>
+      <h2><%= report.title %></h2>
+      <p>Receipt / report number</p>
+      <p><code class="thanks__ref"><%= report.reference_no %></code></p>
+      <img src="/qr/<%= encodeURIComponent(report.reference_no) %>/image.svg"
+           alt="QR code for receipt <%= report.reference_no %>" width="200" height="200">
+      <p>Show this QR code or write the number above on the paper receipt.</p>
+      <p class="muted">The owner is not notified until Staff/Admin confirms receiving the physical item.</p>
+    </div>
+
+    <p class="thanks__links">
+      <button class="btn btn--ghost" type="button" data-print-page>Print receipt</button>
+      <a class="btn btn--primary" href="/">Back to home</a>
+    </p>
+  </section>
+</main>
+
+<%- include('../partials/foot') %>

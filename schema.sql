@@ -29,6 +29,7 @@ DROP TABLE IF EXISTS notifications;
 DROP TABLE IF EXISTS bookmarks;
 DROP TABLE IF EXISTS report_status_history;
 DROP TABLE IF EXISTS report_comments;
+DROP TABLE IF EXISTS guest_recoveries;
 DROP TABLE IF EXISTS claims;
 DROP TABLE IF EXISTS reports;
 DROP TABLE IF EXISTS counter_sequence;
@@ -366,6 +367,35 @@ CREATE TABLE guest_claim_requests (
   INDEX idx_guest_claim_requests_source (submitter_ip_hash, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE guest_recoveries (
+  id                        INT AUTO_INCREMENT PRIMARY KEY,
+  report_id                 INT NOT NULL,
+  finder_name               VARCHAR(120) NOT NULL,
+  contact_info              VARCHAR(160) NOT NULL,
+  found_location            VARCHAR(160) NOT NULL,
+  found_on                  DATE NOT NULL,
+  submitter_ip_hash         CHAR(64) NOT NULL,
+  status                    ENUM('pending','received','rejected') NOT NULL DEFAULT 'pending',
+  office_received_location  ENUM('lost_found_office','campus_gate_guard') NULL,
+  office_received_by        INT NULL,
+  office_received_at        DATETIME NULL,
+  office_received_proof_type ENUM('qr_code','paper_receipt') NULL,
+  office_received_proof_ref VARCHAR(120) NULL,
+  decided_by                INT NULL,
+  decided_at                DATETIME NULL,
+  decision_note             VARCHAR(255) NULL,
+  created_at                TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_guest_recoveries_report
+    FOREIGN KEY (report_id) REFERENCES reports(id) ON DELETE CASCADE,
+  CONSTRAINT fk_guest_recoveries_receiver
+    FOREIGN KEY (office_received_by) REFERENCES users(id) ON DELETE SET NULL,
+  CONSTRAINT fk_guest_recoveries_decided_by
+    FOREIGN KEY (decided_by) REFERENCES users(id) ON DELETE SET NULL,
+  INDEX idx_guest_recoveries_status (status, created_at),
+  INDEX idx_guest_recoveries_report_status (report_id, status),
+  INDEX idx_guest_recoveries_source (submitter_ip_hash, created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- ---------------------------------------------------------------------
 -- report_comments
 -- FR-12: a lightweight "I remembered something" thread on the owner's
@@ -521,7 +551,7 @@ INSERT IGNORE INTO tags (slug, label, sort_order) VALUES
 CREATE TABLE IF NOT EXISTS notifications (
   id          INT AUTO_INCREMENT PRIMARY KEY,
   user_id     INT NOT NULL,
-   type        ENUM('claim_filed','claim_decided','status_changed','message_received','comment_added','belonging_found','guest_report_submitted','guest_claim_submitted') NOT NULL,
+   type        ENUM('claim_filed','claim_decided','status_changed','message_received','comment_added','belonging_found','guest_report_submitted','guest_claim_submitted','guest_recovery') NOT NULL,
   report_id   INT NULL,
   body        VARCHAR(255) NOT NULL,
   link        VARCHAR(200) NOT NULL,

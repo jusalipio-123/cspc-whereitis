@@ -59,6 +59,23 @@ async function notifyStaffOfGuestClaimRequest(request) {
   }
 }
 
+async function notifyStaffOfGuestRecovery(recovery) {
+  const body = `Guest found an item from ${recovery.reference_no}: ${recovery.title}. Verify the item at hand-in.`.slice(0, 255);
+  try {
+    const [result] = await pool.execute(
+      `INSERT INTO notifications (user_id, type, report_id, body, link)
+       SELECT id, 'guest_recovery', ?, ?, '/admin/staff#lost-recoveries'
+         FROM users
+        WHERE role IN ('staff', 'admin')`,
+      [recovery.report_id, body]
+    );
+    return result.affectedRows;
+  } catch (err) {
+    console.error('[notifications] could not notify staff about guest recovery:', err.message);
+    return 0;
+  }
+}
+
 async function listByUser(userId, limit = 50) {
   const safe = Math.min(Math.max(Number(limit) || 50, 1), 200);
   const [rows] = await pool.execute(
@@ -133,7 +150,7 @@ async function setEmailPref(userId, enabled) {
 }
 
 module.exports = {
-  create, notifyStaffOfGuestReport, notifyStaffOfGuestClaimRequest,
+  create, notifyStaffOfGuestReport, notifyStaffOfGuestClaimRequest, notifyStaffOfGuestRecovery,
   listByUser, listAll, unreadCount, markRead, markAllRead, markLinkRead,
   getEmailPref, setEmailPref,
 };

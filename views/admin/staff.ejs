@@ -1,6 +1,6 @@
 <%
   const _notes = noteCounts || {};
-  const _queueTotal = pendingGuestClaims.length + pendingGuestQrAlerts.length + pendingClaims.length + aging.length;
+  const _queueTotal = pendingGuestClaims.length + pendingGuestQrAlerts.length + pendingLostRecoveries.length + pendingClaims.length + aging.length;
 %>
 <%- include('../partials/adminOpen', { title: 'Guest recovery & claims', active: 'claims', currentPath }) %>
 <div class="staff-queue">
@@ -26,6 +26,11 @@
       <span class="staff-queue__metric-label">Guest item turn-ins</span>
       <strong><%= pendingGuestQrAlerts.length %></strong>
       <span class="staff-queue__metric-detail">Awaiting receipt confirmation</span>
+    </a>
+    <a class="staff-queue__metric" href="#lost-recoveries">
+      <span class="staff-queue__metric-label">Found lost items</span>
+      <strong><%= pendingLostRecoveries.length %></strong>
+      <span class="staff-queue__metric-detail">Awaiting physical item check-in</span>
     </a>
     <a class="staff-queue__metric" href="#claims">
       <span class="staff-queue__metric-label">Online claims</span>
@@ -171,6 +176,85 @@
             <% }) %>
           </tbody>
         </table>
+      </div>
+    <% } %>
+  </section>
+
+  <section class="staff-queue__section" id="lost-recoveries" aria-labelledby="staff-recoveries-title">
+    <header class="staff-queue__section-head">
+      <div>
+        <p class="adm-eyebrow">Lost-item QR recovery</p>
+        <h2 id="staff-recoveries-title">Guest hand-ins for lost reports</h2>
+        <p>Check that the physical item matches the lost report and scan its report QR, or match the printed receipt number. Only confirm after you physically receive the item; the owner is privately notified after confirmation.</p>
+      </div>
+      <span class="staff-queue__count"><%= pendingLostRecoveries.length %> pending</span>
+    </header>
+    <% if (!pendingLostRecoveries.length) { %>
+      <div class="staff-queue__empty">
+        <span class="staff-queue__empty-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+        <div><strong>No lost-item hand-ins</strong><p>No guests are waiting to hand in an item linked to a lost report.</p></div>
+      </div>
+    <% } else { %>
+      <div class="guest-claim-list">
+        <% pendingLostRecoveries.forEach(function (recovery) { %>
+          <article class="guest-claim-card" aria-labelledby="recovery-title-<%= recovery.id %>">
+            <div class="guest-claim-card__report">
+              <span class="guest-claim-eyebrow">Lost item</span>
+              <h3 id="recovery-title-<%= recovery.id %>"><a href="/reports/<%= recovery.reference_no %>"><%= recovery.report_title %></a></h3>
+              <code><%= recovery.reference_no %></code>
+              <dl class="guest-claim-meta">
+                <div><dt>Posted by</dt><dd><%= recovery.report_owner_name || 'account owner' %></dd></div>
+                <div><dt>Request received</dt><dd><%= fmtDateTime(recovery.created_at) %></dd></div>
+              </dl>
+            </div>
+
+            <div class="guest-claim-card__proof">
+              <h3>Finder details</h3>
+              <p class="guest-claim-name"><%= recovery.finder_name %></p>
+              <div class="guest-claim-proof"><h4>Private contact</h4><p><%= recovery.contact_info %></p></div>
+              <div class="guest-claim-proof"><h4>Where found</h4><p><%= recovery.found_location %></p></div>
+              <div class="guest-claim-proof"><h4>Date found</h4><p><%= fmtDate(recovery.found_on, { month: 'long' }) %></p></div>
+            </div>
+
+            <div class="guest-claim-card__decision">
+              <form method="post" action="/admin/staff/lost-recoveries/<%= recovery.id %>/receive" class="guest-claim-confirm-form">
+                <fieldset>
+                  <legend>Verify at hand-in</legend>
+                  <label><input type="checkbox" name="physical_item_received" value="1" required> Physical item received</label>
+                  <label><input type="checkbox" name="item_matches_report" value="1" required> Item matches this report</label>
+                </fieldset>
+                <label for="recovery-location-<%= recovery.id %>">Received at</label>
+                <select id="recovery-location-<%= recovery.id %>" name="received_location" class="input" required>
+                  <option value="">Select location</option>
+                  <% Object.keys(officeReceiptLocations).forEach(function (key) { %>
+                    <option value="<%= key %>"><%= officeReceiptLocations[key] %></option>
+                  <% }); %>
+                </select>
+                <label for="recovery-proof-type-<%= recovery.id %>">Proof checked</label>
+                <select id="recovery-proof-type-<%= recovery.id %>" name="proof_type" class="input" required>
+                  <option value="">Select proof</option>
+                  <% Object.keys(receiptProofTypes).forEach(function (key) { %>
+                    <option value="<%= key %>"><%= receiptProofTypes[key] %></option>
+                  <% }); %>
+                </select>
+                <label for="recovery-proof-ref-<%= recovery.id %>">Report QR code or receipt number</label>
+                <input id="recovery-proof-ref-<%= recovery.id %>" name="proof_reference" class="input" type="text" maxlength="120" required
+                       placeholder="<%= recovery.reference_no %>">
+                <button type="button" class="btn btn--ghost btn--sm" data-open-qr-scanner
+                        data-qr-scanner-target="recovery-proof-ref-<%= recovery.id %>"
+                        data-qr-proof-type-target="recovery-proof-type-<%= recovery.id %>">Scan report QR</button>
+                <button type="submit" class="btn btn--primary">Confirm item received</button>
+              </form>
+              <form method="post" action="/admin/staff/lost-recoveries/<%= recovery.id %>/reject" class="guest-claim-reject">
+                <label for="recovery-reason-<%= recovery.id %>">Reason to reject</label>
+                <textarea id="recovery-reason-<%= recovery.id %>" name="note" class="textarea" rows="3" maxlength="255" required></textarea>
+                <button type="submit" class="btn btn--ghost btn--sm">Reject hand-in</button>
+              </form>
+            </div>
+          </article>
+        <% }); %>
       </div>
     <% } %>
   </section>

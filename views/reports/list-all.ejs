@@ -63,7 +63,36 @@
     <a class="btn btn--ghost" href="/reports">Reset filters</a>
   </div>
 <% } else { %>
-  <div class="registry-wrap">
+  <div class="all-reports-mobile swipe" data-swipe>
+    <p class="all-reports-mobile__hint">Swipe to browse reports</p>
+    <ul class="swipe-track all-reports-mobile__track" tabindex="0" aria-label="All reports, swipe sideways to browse">
+      <% rows.forEach(function (r) { const href = '/reports/' + r.reference_no; %>
+        <li>
+          <article class="all-report-card">
+            <a class="all-report-card__thumb" href="<%= href %>" tabindex="-1" aria-hidden="true">
+              <img src="<%= r.photo_url || '/img/placeholder.svg' %>" alt="" loading="lazy" referrerpolicy="no-referrer">
+            </a>
+            <div class="all-report-card__body">
+              <div class="all-report-card__badges">
+                <span class="kind-badge kind-badge--<%= r.kind %>"><%= r.kind === 'lost' ? 'Lost' : 'Found' %></span>
+                <span class="status-pill status-pill--<%= r.status %>"><%= r.status.charAt(0).toUpperCase() + r.status.slice(1) %></span>
+              </div>
+              <h2 class="all-report-card__title"><a href="<%= href %>"><%= r.title %></a></h2>
+              <code class="all-report-card__ref"><%= r.reference_no %></code>
+              <dl class="all-report-card__meta">
+                <div><dt>Category</dt><dd><%= r.category_name %></dd></div>
+                <div><dt>Location</dt><dd><%= r.location_name %></dd></div>
+                <div><dt>Date</dt><dd><%= fmtDate(r.occurred_on) %></dd></div>
+                <div><dt>Age</dt><dd><%= r.days_held %> d</dd></div>
+              </dl>
+              <a class="btn btn--ghost btn--sm all-report-card__view" href="<%= href %>" aria-label="View <%= r.title %>">View report</a>
+            </div>
+          </article>
+        </li>
+      <% }); %>
+    </ul>
+  </div>
+  <div class="registry-wrap all-reports-desktop">
     <table class="registry">
       <thead>
         <tr>

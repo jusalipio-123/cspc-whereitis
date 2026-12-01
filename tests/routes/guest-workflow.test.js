@@ -481,6 +481,10 @@ describe('guest found-item workflow', () => {
     const owner = await findUser('owner.test@cspc.edu.ph');
     const report = await createRegisteredReport(owner.id);
     const anonymousAgent = request.agent(app);
+    const allReports = await anonymousAgent.get('/reports?q=' + encodeURIComponent(report.title));
+    expect(allReports.status).toBe(200);
+    expect(allReports.text).toContain('all-reports-mobile swipe');
+    expect(allReports.text).toContain('all-report-card__thumb');
 
     const detail = await anonymousAgent.get(`/reports/${report.reference_no}`);
     expect(detail.status).toBe(200);
@@ -640,5 +644,133 @@ describe('guest found-item workflow', () => {
       [claimant.id, report.id]
     );
     expect(claimantNotifications).toHaveLength(1);
+  });
+
+  it('keeps lost-item hand-ins private until staff verifies the physical item and receipt', async () => {
+    const owner = await findUser('owner.test@cspc.edu.ph');
+    const staff = await findUser('staff.test@cspc.edu.ph');
+    const report = await createRegisteredReport(owner.id, 'lost');
+    const finderAgent = request.agent(app);
+    const scanPage = await finderAgent.get('/qr/' + encodeURIComponent(report.reference_no));
+    expect(scanPage.status).toBe(200);
+    expect(scanPage.text).toContain('>2</span>Where and when did you find it?');
+    expect(scanPage.text).toContain('>3</span>Hand in the item');
+    expect(scanPage.text).toContain('>4</span>How can Staff/Admin reach you?');
+    const formToken = scanPage.text.match(/name="form_token"\s+value="([^"]+)"/);
+    const csrf = scanPage.text.match(/name="_csrf"\s+value="([^"]+)"/);
+    expect(formToken).toBeTruthy();
+    expect(csrf).toBeTruthy();
+
+    await new Promise((resolve) => setTimeout(resolve, 4100));
+    const submitted = await finderAgent.post(`/qr/${encodeURIComponent(report.reference_no)}/found`)
+      .type('form')
+      .send({
+        _csrf: csrf[1],
+        form_token: formToken[1],
+        website: '',
+        found_location: 'Main Library, second floor',
+        found_on: new Date().toISOString().slice(0, 10),
+        finder_name: 'Guest Finder',
+        contact_info: 'finder@example.test',
+      });
+    expect(submitted.status).toBe(303);
+    expect(submitted.headers.location).toContain('/qr/recovery/thanks?ref=');
+
+    const receipt = await finderAgent.get(submitted.headers.location);
+    expect(receipt.status).toBe(200);
+    expect(receipt.text).toContain(report.reference_no);
+    expect(receipt.text).not.toContain('finder@example.test');
+    const [[recovery]] = await pool.execute(
+      'SELECT id, status FROM guest_recoveries WHERE report_id = ?',
+      [report.id]
+    );
+    expect(recovery.status).toBe('pending');
+    let [ownerNotifications] = await pool.execute(
+      `SELECT id FROM notifications
+        WHERE user_id = ? AND report_id = ? AND type = 'guest_recovery'`,
+      [owner.id, report.id]
+    );
+    expect(ownerNotifications).toHaveLength(0);
+
+    const studentAgent = request.agent(app);
+    await signIn(studentAgent, 'student.test@cspc.edu.ph', 'StudentPass123!');
+    const studentCsrf = await csrfFor(studentAgent, `/reports/${report.reference_no}`);
+    const unauthorized = await studentAgent.post(`/admin/staff/lost-recoveries/${recovery.id}/receive`)
+      .type('form')
+      .send({
+        _csrf: studentCsrf,
+        physical_item_received: '1',
+        item_matches_report: '1',
+        received_location: 'lost_found_office',
+        proof_type: 'paper_receipt',
+        proof_reference: report.reference_no,
+      });
+    expect(unauthorized.status).toBe(404);
+    const [[stillPending]] = await pool.execute(
+      'SELECT status FROM guest_recoveries WHERE id = ?',
+      [recovery.id]
+    );
+    expect(stillPending.status).toBe('pending');
+
+    const staffAgent = request.agent(app);
+    await signIn(staffAgent, 'staff.test@cspc.edu.ph', 'StaffPass123!');
+    let queue = await staffAgent.get('/admin/staff');
+    expect(queue.status).toBe(200);
+    expect(queue.text).toContain('Guest hand-ins for lost reports');
+    expect(queue.text).toContain('finder@example.test');
+    const queueCsrf = queue.text.match(/name="_csrf"\s+value="([^"]+)"/);
+    expect(queueCsrf).toBeTruthy();
+    const invalidReceipt = await staffAgent.post(`/admin/staff/lost-recoveries/${recovery.id}/receive`)
+      .type('form')
+      .send({
+        _csrf: queueCsrf[1],
+        physical_item_received: '1',
+        item_matches_report: '1',
+        received_location: 'lost_found_office',
+        proof_type: 'paper_receipt',
+        proof_reference: 'CSPC-INTAKE-0000',
+      });
+    expect(invalidReceipt.status).toBe(303);
+    expect((await pool.execute(
+      'SELECT status FROM guest_recoveries WHERE id = ?',
+      [recovery.id]
+    ))[0][0].status).toBe('pending');
+
+    queue = await staffAgent.get('/admin/staff');
+    const freshCsrf = queue.text.match(/name="_csrf"\s+value="([^"]+)"/);
+    const confirmed = await staffAgent.post(`/admin/staff/lost-recoveries/${recovery.id}/receive`)
+      .type('form')
+      .send({
+        _csrf: freshCsrf[1],
+        physical_item_received: '1',
+        item_matches_report: '1',
+        received_location: 'campus_gate_guard',
+        proof_type: 'paper_receipt',
+        proof_reference: report.reference_no,
+      });
+    expect(confirmed.status).toBe(303);
+
+    const [[received]] = await pool.execute(
+      `SELECT status, office_received_location, office_received_by, office_received_proof_type,
+              office_received_proof_ref
+         FROM guest_recoveries WHERE id = ?`,
+      [recovery.id]
+    );
+    expect(received).toMatchObject({
+      status: 'received',
+      office_received_location: 'campus_gate_guard',
+      office_received_by: staff.id,
+      office_received_proof_type: 'paper_receipt',
+      office_received_proof_ref: report.reference_no,
+    });
+    [ownerNotifications] = await pool.execute(
+      `SELECT body FROM notifications
+        WHERE user_id = ? AND report_id = ? AND type = 'guest_recovery'`,
+      [owner.id, report.id]
+    );
+    expect(ownerNotifications).toHaveLength(1);
+    expect(ownerNotifications[0].body).toContain('Campus guard at gate');
+    expect(ownerNotifications[0].body).not.toContain('finder@example.test');
+    expect((await reportModel.findByReference(report.reference_no)).status).toBe('open');
   });
 });
