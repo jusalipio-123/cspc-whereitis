@@ -386,17 +386,21 @@ document.addEventListener('DOMContentLoaded', function () {
         // form), then hands the smaller photo on as a normal change. If it cannot get under 5 MB, the original
         // goes through and the usual "larger than 5 MB" message is shown.
         const LIMIT = 5 * 1024 * 1024;
+        // Anything over ~1 MB is shrunk too (phones already do this for camera shots). Big raw files made the
+        // server write dozens of database chunks and the request stalled/failed on laptops.
+        const SHRINK_ABOVE = 1024 * 1024;
+        const TARGET = 900 * 1024;
         const titleEl = card.querySelector('.photo-card__title');
         let handingOn = false;
         reportForm.addEventListener('change', function (e) {
           if (e.target !== fileInput || handingOn) return;
           const f = fileInput.files && fileInput.files[0];
-          if (!f || f.size <= LIMIT || !/^image\/(jpeg|png|gif|webp)$/.test(f.type)) return;
+          if (!f || f.size <= SHRINK_ABOVE || !/^image\/(jpeg|png|gif|webp)$/.test(f.type)) return;
           e.stopImmediatePropagation();
           titleEl.textContent = 'Optimizing photo\u2026';
-          const steps = [[2400, 0.85], [1800, 0.8], [1400, 0.72], [1000, 0.7]];
+          const steps = [[1600, 0.82], [1400, 0.75], [1200, 0.7], [1000, 0.65]];
           const next = function (i, current) {
-            if (current.size <= LIMIT - 102400 || i >= steps.length) return Promise.resolve(current);
+            if (current.size <= TARGET || i >= steps.length) return Promise.resolve(current);
             return shrinkPhoto(f, steps[i][0], steps[i][1]).then(function (out) { return next(i + 1, out); });
           };
           next(0, f).then(function (photo) {

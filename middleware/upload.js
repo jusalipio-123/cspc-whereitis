@@ -86,20 +86,22 @@ const CHUNK_BYTES = 60 * 1024;
 async function storeImage(name, mime, buf) {
   const [[exists]] = await pool.query('SELECT COUNT(*) AS n FROM uploaded_images WHERE name = ?', [name]);
   if (exists.n) return false;
+  // One connection + one transaction for the whole photo. Before, every 60 KB piece took its own
+  // pooled connection (pool size is 5) and committed separately, which was slow and could starve
+  // the pool; a failure now rolls everything back in one step.
+  const conn = await pool.getConnection();
   try {
+    await conn.beginTransaction();
     if (buf.length <= CHUNK_BYTES) {
-      await pool.query('INSERT INTO uploaded_images (name, mime_type, data) VALUES (?, ?, ?)', [name, mime, buf]);
+      await conn.query('INSERT INTO uploaded_images (name, mime_type, data) VALUES (?, ?, ?)', [name, mime, buf]);
     } else {
-      // Row first (empty data = "look in the chunks"), then the pieces.
-      await pool.query('INSERT INTO uploaded_images (name, mime_type, data) VALUES (?, ?, ?)', [name, mime, Buffer.alloc(0)]);
+      await conn.query('INSERT INTO uploaded_images (name, mime_type, data) VALUES (?, ?, ?)', [name, mime, Buffer.alloc(0)]);
       for (let i = 0, seq = 0; i < buf.length; i += CHUNK_BYTES, seq++) {
-        await pool.query('INSERT INTO uploaded_image_chunks (name, seq, data) VALUES (?, ?, ?)',
+        await conn.query('INSERT INTO uploaded_image_chunks (name, seq, data) VALUES (?, ?, ?)',
           [name, seq, buf.subarray(i, i + CHUNK_BYTES)]);
       }
     }
-    // Read the size back. If the database cut anything off (wrong column type, odd SQL mode),
-    // fail now instead of saving a broken picture that only shows up later as a cracked image.
-    const [[chk]] = await pool.query(
+    const [[chk]] = await conn.query(
       `SELECT COALESCE((SELECT SUM(LENGTH(data)) FROM uploaded_image_chunks WHERE name = ?), 0)
             + COALESCE((SELECT LENGTH(data) FROM uploaded_images WHERE name = ?), 0) AS total`,
       [name, name]
@@ -107,11 +109,12 @@ async function storeImage(name, mime, buf) {
     if (Number(chk.total) !== buf.length) {
       throw new Error('Stored photo is ' + chk.total + ' bytes but ' + buf.length + ' were uploaded (column too small?)');
     }
+    await conn.commit();
   } catch (err) {
-    // Never leave a half-written photo behind.
-    try { await pool.query('DELETE FROM uploaded_image_chunks WHERE name = ?', [name]); } catch (e) { /* ignore */ }
-    try { await pool.query('DELETE FROM uploaded_images WHERE name = ?', [name]); } catch (e) { /* ignore */ }
+    try { await conn.rollback(); } catch (e) { /* connection may already be gone */ }
     throw err;
+  } finally {
+    conn.release();
   }
   return true;
 }
