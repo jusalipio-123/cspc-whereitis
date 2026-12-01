@@ -245,8 +245,8 @@
   :root:root .board-layout .side__search { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; margin: 0; }
   :root:root .board-layout .side__filters { display: none; }
   :root:root .board-layout .side__searchbox { position: relative; min-width: 0; }
-  :root:root .board-layout .side__searchico { display: grid; place-items: center; position: absolute; left: .8rem; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
-  :root:root .board-layout .side__searchico svg { width: 18px; height: 18px; }
+  :root:root .board-layout .side__searchico { display: flex; align-items: center; justify-content: center; position: absolute; left: .8rem; top: 0; bottom: 0; width: 18px; color: var(--muted); pointer-events: none; }
+  :root:root .board-layout .side__searchico svg { display: block; flex: none; width: 18px; height: 18px; }
   :root:root .board-layout .side__search input[type="search"] { width: 100%; height: 46px; padding: 0 .75rem 0 2.4rem; border-radius: 12px; font-size: 16px; }
   :root:root .board-layout .side__search .side__date { display: none; }
   :root:root .board-layout .side__search button[type="submit"] { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); border: 0; }
