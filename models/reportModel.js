@@ -60,6 +60,8 @@ function canView(report, identity) {
 // (verification_question is left alone: only the claim form ever prints it.)
 function maskHidden(row) {
   if (row && Number(row.hide_details) === 1) {
+    // Keep the real photo reachable ONLY by the owner's own cards. Non-enumerable, so JSON output never includes it.
+    Object.defineProperty(row, 'owner_photo_url', { value: row.photo_url, enumerable: false, configurable: true });
     row.description = '';
     row.photo_url = null;
     row.details_hidden = true;
