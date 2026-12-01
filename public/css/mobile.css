@@ -214,14 +214,13 @@
 /* ---------- Lost board + Claim centre, phone layout ----------
    Root cause of the old overlap: .board-layout used "1fr" (= minmax(auto, 1fr)), so the grid column grew to the
    width of its widest child and the whole page became wider than the phone. Columns are now minmax(0, 1fr) and
-   every grid child may shrink. Layout on phones: compact intro, one search row + Filters button (bottom sheet),
-   removable filter chips, count + sort dropdown, and compact photo-left cards. Desktop is unchanged. */
+   every grid child may shrink. Layout on phones: compact intro, one full-width search box, count + sort links,
+   and compact photo-left cards (category/place filters are desktop-only). Desktop is unchanged. */
 .board-layout { grid-template-columns: minmax(0, 1fr); }
 .board-layout > * { min-width: 0; }
 @media (min-width: 960px) { .board-layout { grid-template-columns: 270px minmax(0, 1fr); } }
 
 /* Phone-only controls stay out of the desktop layout */
-.side__searchico, .side__filterbtn, .sheet__head, .sheet__foot, .sheet__scrim, .sort-select, .board-active, .board-hero__lead { display: none; }
 .custody__main { display: flex; flex-direction: column; gap: .45rem; }
 
 @media (max-width: 860px) {
@@ -243,48 +242,24 @@
   /* The sidebar dissolves: search row sits in the page, the filters become a bottom sheet */
   :root:root .board-layout { gap: .75rem; }
   :root:root .board-layout .side { display: contents; }
-  :root:root .board-layout .side__search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .5rem; margin: 0; }
+  :root:root .board-layout .side__search { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; margin: 0; }
+  :root:root .board-layout .side__filters { display: none; }
   :root:root .board-layout .side__searchbox { position: relative; min-width: 0; }
   :root:root .board-layout .side__searchico { display: grid; place-items: center; position: absolute; left: .8rem; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
   :root:root .board-layout .side__searchico svg { width: 18px; height: 18px; }
   :root:root .board-layout .side__search input[type="search"] { width: 100%; height: 46px; padding: 0 .75rem 0 2.4rem; border-radius: 12px; font-size: 16px; }
   :root:root .board-layout .side__search .side__date { display: none; }
   :root:root .board-layout .side__search button[type="submit"] { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); border: 0; }
-  :root:root .board-layout .side__filterbtn { display: inline-flex; align-items: center; gap: .5rem; height: 46px; padding: 0 .9rem; border-radius: 12px; border: 1px solid var(--border); background: var(--card); color: var(--ink); font-family: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; }
-  :root:root .board-layout .side__badge { display: grid; place-items: center; min-width: 1.3rem; height: 1.3rem; padding: 0 .35rem; border-radius: 999px; background: var(--brand); color: var(--on-brand); font-size: .72rem; }
-  :root:root .board-layout .board-active { display: flex; gap: .4rem; overflow-x: auto; scrollbar-width: none; margin: 0; }
-  :root:root .board-layout .board-active::-webkit-scrollbar { display: none; }
-  :root:root .board-layout .board-active__chip { flex: none; display: inline-flex; align-items: center; gap: .35rem; height: 30px; padding: 0 .7rem; border-radius: 999px; background: var(--brand); color: var(--on-brand); font-size: .8rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
 
-  /* Filter sheet */
-  :root:root .board-layout .side__filters { position: fixed; left: 0; right: 0; bottom: 0; z-index: 200; display: flex; flex-direction: column; max-width: 560px; max-height: 86vh; max-height: 86dvh; margin: 0 auto; background: var(--card); border-radius: 20px 20px 0 0; box-shadow: 0 -10px 40px rgba(0, 0, 0, .25); transform: translateY(100%); visibility: hidden; transition: transform .25s ease, visibility 0s linear .25s; }
-  :root.filters-open .board-layout .side__filters { transform: none; visibility: visible; transition: transform .25s ease; }
-  :root:root .board-layout .sheet__scrim { display: block; position: fixed; inset: 0; z-index: 199; background: rgba(10, 20, 35, .5); opacity: 0; pointer-events: none; transition: opacity .2s; }
-  :root.filters-open .board-layout .sheet__scrim { opacity: 1; pointer-events: auto; }
-  :root.filters-open { overflow: hidden; }
-  :root:root.filters-open .glass-dock, :root:root.filters-open .concierge-fab { visibility: hidden; }
-  :root:root .board-layout .sheet__head { display: flex; align-items: center; gap: .75rem; padding: 1rem 1rem .5rem; }
-  :root:root .board-layout .sheet__head h2 { flex: 1; margin: 0; font: 700 1.05rem/1.2 system-ui, sans-serif; letter-spacing: 0; }
-  :root:root .board-layout .sheet__clear { font-size: .9rem; font-weight: 600; }
-  :root:root .board-layout .sheet__close { width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--brand-050); color: var(--ink); font-size: 1.4rem; line-height: 1; cursor: pointer; }
-  :root:root .board-layout .sheet__body { overflow-y: auto; overscroll-behavior: contain; padding: 0 1rem .5rem; -webkit-overflow-scrolling: touch; }
-  :root:root .board-layout .sheet__foot { display: block; padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); }
-  :root:root .board-layout .sheet__foot .btn { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 46px; border-radius: 12px; font-size: .95rem; font-weight: 600; }
-  :root:root .board-layout .side__h { margin: 1rem 0 .5rem; }
-  :root:root .board-layout .facet { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; overflow: visible; }
-  :root:root .board-layout .facet li { flex: none; max-width: 100%; }
-  :root:root .board-layout .facet a { display: inline-flex; align-items: center; gap: .35rem; min-height: 36px; padding: 0 .85rem; border-radius: 999px; border: 1px solid var(--border); background: var(--card); font-size: .85rem; font-weight: 600; }
-  :root:root .board-layout .facet a span { font-size: .75rem; }
-  :root:root .board-layout .facet a[aria-current="true"] { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
-  :root:root .board-layout .facet a[aria-current="true"] span { color: inherit; opacity: .85; }
-  :root:root .board-layout .side__foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1rem; margin-top: 1rem; padding-top: .75rem; font-weight: 600; line-height: 1.4; }
-  :root:root .board-layout .side__foot br { display: none; }
 
-  /* Count + sort on one line */
   :root:root .board-layout .list-bar { flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: .6rem; margin: 0; }
   :root:root .board-layout .list-bar .seg { display: none; }
-  :root:root .board-layout .sort-select { display: block; flex: none; max-width: 50%; }
-  :root:root .board-layout .sort-select select { height: 38px; max-width: 100%; padding: 0 .6rem; border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--ink); font-family: inherit; font-size: .85rem; font-weight: 600; }
+  :root:root .board-layout .result-count { font-size: .85rem; }
+
+  /* Count, then the three sort links as one even row (plain links, no script needed) */
+  :root:root .board-layout .list-bar { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: .5rem; margin: 0; }
+  :root:root .board-layout .list-bar .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-radius: 12px; }
+  :root:root .board-layout .list-bar .seg a { padding: .6rem .25rem; text-align: center; font-size: .8rem; line-height: 1.2; }
   :root:root .board-layout .result-count { font-size: .85rem; }
 
   /* Cards: photo left, details right, progress bar and buttons full width underneath */
@@ -322,7 +297,6 @@
   :root:root .board-layout .board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  :root:root .board-layout .side__filters, :root:root .board-layout .sheet__scrim { transition: none; }
 }
 
 /* ---------- All Reports page (registry), phone layout ---------- */
