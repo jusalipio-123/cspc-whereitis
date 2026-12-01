@@ -32,7 +32,7 @@ Before the system, reports were posted in social-media groups or on notice board
 | FR-04 | Must | A signed-in user sees only their own reports, claims, notifications and threads. | Scoped queries in `models/*`, 404 for non-owners |
 | FR-05 | Must | Staff/admin role checks re-read `users.role` from the database on every protected request. | `middleware/roles.js` |
 | FR-06 | Must | Staff and Administrator roles cannot be self-assigned during registration; Staff access is assigned by an administrator. | `models/userModel.js`, `routes/myReports.js` |
-| FR-07 | Must | Registered users can create, edit (while open), withdraw and mark their reports returned. | `routes/reports.js` |
+| FR-07 | Must | Registered users can create, edit (while open), withdraw and mark an active lost report returned when they find it; owners confirm handover for claimed items. | `routes/reports.js` |
 | FR-08 | Must | Guests can submit a found-item report; it stays hidden from public lists and matches until staff approve. | `lib/antispam.js`, `lib/matching.js`, `routes/moderation.js` |
 | FR-09 | Should | Deterministic matching suggests up to five opposite-kind reports scoring ≥40, with reasons. | `lib/matching.js` |
 | FR-10 | Should | Users can file a claim with proof; approving one claim rejects siblings in one transaction. | `routes/claims.js`, `models/claimModel.js` |

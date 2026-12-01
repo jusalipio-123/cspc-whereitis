@@ -126,6 +126,12 @@
                 <button class="btn btn--danger btn--sm" type="submit">Withdraw</button>
               </form>
             <% } %>
+            <% if (report.kind === 'lost' && ['open', 'matched'].includes(report.status)) { %>
+              <form method="post" action="/reports/<%= report.reference_no %>/returned" class="inline"
+                    data-confirm="Have you found your item? This marks the report as returned and closes it.">
+                <button class="btn btn--primary btn--sm" type="submit">Mark as returned</button>
+              </form>
+            <% } %>
           <% } %>
           <% if (report.kind === 'lost' && report.status === 'open' && report.user_id && !(_identity && _identity.userId === report.user_id)) { %>
             <% if (!_identity) { %>

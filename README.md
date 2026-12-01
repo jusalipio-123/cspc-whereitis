@@ -148,7 +148,7 @@ The schema has nineteen tables:
 | GET | `/claims/:id` | Identity required | Claim detail |
 | POST | `/claims/:id/approve` | Report owner; Staff/Admin for guest reports | Approve a claim |
 | POST | `/claims/:id/reject` | Report owner; Staff/Admin for guest reports | Reject a claim (reason required) |
-| POST | `/reports/:reference/returned` | Report owner only | Mark your report's item as handed over |
+| POST | `/reports/:reference/returned` | Report owner only | Mark an active lost report returned when found, or confirm handover for a claimed item |
 | GET | `/notifications` | Identity required | In-app notifications |
 | POST | `/notifications/read-all` | Identity required | Mark all notifications read |
 | POST | `/notifications/:id/read` | Owner only | Mark one notification read |
@@ -317,7 +317,7 @@ WhereITis follows the Data Privacy Act of 2012 (RA 10173): transparency (every c
 ## Known issues
 
 - Guest reports are held for staff approval rather than email verification. Account verification and password reset **do** use email (`lib/mailer.js`, Brevo); in-app notifications and direct messages are never emailed.
-- Only the report owner can approve/reject claims on their own report and mark it returned. Staff/admin handle the separate guest-review and claims queues.
+- Only the report owner can approve/reject claims on their own report and mark it returned. Owners can close an active lost report when they find their item; for claimed items, they confirm the handover. Staff/admin handle the separate guest-review and claims queues.
 - Passwords must be 10+ characters, are checked against common/guessable passwords and the person's own name, student number and email, and are stored with scrypt (`lib/passwords.js`).
 - Sign-in is rate-limited in memory (`lib/loginLimiter.js`): 5 wrong attempts pause that student number for 15 minutes, 20 from one IP pause that address. Counters reset when the server restarts. Guest submissions use a DB-backed per-IP quota instead.
 - There is no "change password" page for a signed-in user yet (the reset flow covers forgotten passwords).

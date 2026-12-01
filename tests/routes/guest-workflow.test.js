@@ -52,15 +52,15 @@ async function createGuestReport() {
   return report;
 }
 
-async function createRegisteredReport(ownerId) {
+async function createRegisteredReport(ownerId, kind = 'found') {
   const [[category]] = await pool.query('SELECT id FROM categories WHERE is_other = 0 ORDER BY id LIMIT 1');
   const [[location]] = await pool.query('SELECT id FROM locations WHERE is_other = 0 ORDER BY id LIMIT 1');
   const report = await reportModel.create({
     user_id: ownerId,
-    kind: 'found',
+    kind,
     category_id: category.id,
     location_id: location.id,
-    title: 'Test registered item ' + Math.random().toString(36).slice(2, 9),
+    title: 'Test registered ' + kind + ' item ' + Math.random().toString(36).slice(2, 9),
     description: 'A distinctive registered item for the claim permission test.',
     occurred_on: new Date().toISOString().slice(0, 10),
     holding_location: 'CSPC Lost and Found Office',
@@ -409,6 +409,41 @@ describe('guest found-item workflow', () => {
       .type('form').send({ _csrf: token });
     expect(ownerDecision.status).toBe(303);
     expect((await claimModel.findById(registeredClaim.id)).status).toBe('approved');
+  });
+
+  it('lets only the owner mark an active lost report returned when they find it', async () => {
+    const owner = await findUser('owner.test@cspc.edu.ph');
+    const student = await findUser('student.test@cspc.edu.ph');
+    const report = await createRegisteredReport(owner.id, 'lost');
+    const path = `/reports/${report.reference_no}`;
+    const ownerAgent = request.agent(app);
+    await signIn(ownerAgent, 'owner.test@cspc.edu.ph', 'OwnerPass123!');
+
+    const detail = await ownerAgent.get(path);
+    expect(detail.status).toBe(200);
+    expect(detail.text).toContain('Mark as returned');
+    let token = await csrfFor(ownerAgent, path);
+
+    const otherAgent = request.agent(app);
+    await signIn(otherAgent, 'student.test@cspc.edu.ph', 'StudentPass123!');
+    const otherToken = await csrfFor(otherAgent, path);
+    const denied = await otherAgent.post(path + '/returned').type('form').send({ _csrf: otherToken });
+    expect(denied.status).toBe(404);
+
+    const before = await reportModel.findByReference(report.reference_no);
+    const returned = await ownerAgent.post(path + '/returned').type('form').send({ _csrf: token });
+    expect(returned.status).toBe(303);
+    const after = await reportModel.findByReference(report.reference_no);
+    expect(after.status).toBe('returned');
+    expect(after.returned_to).toBe(before.reporter_name);
+
+    const foundReport = await createRegisteredReport(owner.id);
+    token = await csrfFor(ownerAgent, `/reports/${foundReport.reference_no}`);
+    const invalid = await ownerAgent.post(`/reports/${foundReport.reference_no}/returned`)
+      .type('form')
+      .send({ _csrf: token, returned_to: student.student_no });
+    expect(invalid.status).toBe(303);
+    expect((await reportModel.findByReference(foundReport.reference_no)).status).toBe('open');
   });
 
   it('lets anonymous visitors request an in-person claim while keeping the request private and pending', async () => {

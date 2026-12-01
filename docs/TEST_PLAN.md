@@ -32,8 +32,9 @@ Checks every JS file with `node --check` and compiles all 57 EJS templates. Run 
 | TC-16 | Wrong password | Sign-in page | Wrong password | 401 generic message; no hint which field was wrong | FR-02 |
 | TC-17 | Password boundary | Register | 9 then 10 chars | 9 rejected, 10 accepted if other rules pass | NFR-01 |
 | TC-18 | Keyboard-only main task | Any page | Tab to search, type, Enter; skip link; focus a form | All reachable, focus visible, no trap | NFR-07 |
-| TC-19 | 200% zoom | Home + report list | Browser zoom to 200% | No horizontal scroll; controls usable | NFR-08 |
-| TC-20 | Greyscale status | Report list | Apply greyscale filter | Status still readable as text, not colour alone | NFR-07 |
+| TC-19 | Owner finds own lost item | Signed in as owner of an open or matched lost report | Open the report and choose Mark as returned | Report becomes returned; only its owner can perform the action | FR-07 |
+| TC-20 | 200% zoom | Home + report list | Browser zoom to 200% | No horizontal scroll; controls usable | NFR-08 |
+| TC-21 | Greyscale status | Report list | Apply greyscale filter | Status still readable as text, not colour alone | NFR-07 |
 
 ## 3. Automated tests (committed)
 
