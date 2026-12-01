@@ -874,14 +874,14 @@ async function resetPasswordSubmitHandler(req, res, next) {
 }
 
 // ---------------------------------------------------------------------
-// Choose a new password. Only reachable right after an old 4-digit-PIN
-// sign-in (see the reset cookie above). Replaces the PIN for good.
+// Choose a new password after an old PIN sign-in or a passwordless Google sign-in.
 // ---------------------------------------------------------------------
-function renderSetPassword(res, status, errors, nextPath) {
+function renderSetPassword(res, status, errors, nextPath, googleSetup) {
   return res.status(status).render('myReports/setPassword', {
-    title: 'Choose a new password',
+    title: googleSetup ? 'Create a WhereITis password' : 'Choose a new password',
     errors: errors || {},
     next: nextPath || '',
+    googleSetup: !!googleSetup,
   });
 }
 
@@ -891,16 +891,30 @@ function backToSignIn(res) {
 }
 
 // GET /set-password
-function setPasswordFormHandler(req, res) {
-  if (!readResetUserId(req)) return backToSignIn(res);
-  const nextPath = isSafeRelativePath(req.query.next) ? req.query.next : '';
-  renderSetPassword(res, 200, {}, nextPath);
+async function setPasswordFormHandler(req, res, next) {
+  try {
+    const resetUserId = readResetUserId(req);
+    const googleSetupUserId =
+      !resetUserId && req.identity && await userModel.needsPasswordSetup(req.identity.userId)
+        ? req.identity.userId
+        : null;
+    if (!resetUserId && !googleSetupUserId) return backToSignIn(res);
+    const nextPath = isSafeRelativePath(req.query.next) ? req.query.next : '';
+    renderSetPassword(res, 200, {}, nextPath, !!googleSetupUserId);
+  } catch (err) {
+    next(err);
+  }
 }
 
 // POST /set-password
 async function setPasswordSubmitHandler(req, res, next) {
   try {
-    const userId = readResetUserId(req);
+    const resetUserId = readResetUserId(req);
+    const googleSetupUserId =
+      !resetUserId && req.identity && await userModel.needsPasswordSetup(req.identity.userId)
+        ? req.identity.userId
+        : null;
+    const userId = resetUserId || googleSetupUserId;
     if (!userId) return backToSignIn(res);
 
     const user = await userModel.findById(userId);
@@ -915,17 +929,34 @@ async function setPasswordSubmitHandler(req, res, next) {
     if (passwordError) errors.password = passwordError;
     else if (password !== password2) errors.password_confirm = 'The two passwords do not match.';
 
-    if (Object.keys(errors).length > 0) return renderSetPassword(res, 422, errors, nextPath);
+    if (Object.keys(errors).length > 0) {
+      return renderSetPassword(res, 422, errors, nextPath, !!googleSetupUserId);
+    }
 
-    await userModel.setPassword(user.id, password);
+    if (googleSetupUserId) {
+      const saved = await userModel.setInitialPassword(user.id, password);
+      if (!saved) {
+        const destination = allowedNext(nextPath, user.role) ? nextPath : dashboardFor(user.role);
+        const separator = destination.includes('?') ? '&' : '?';
+        return res.redirect(
+          303,
+          destination + separator + 'flash=info:' + encodeURIComponent('Your WhereITis password has already been set.')
+        );
+      }
+    } else {
+      await userModel.setPassword(user.id, password);
+    }
 
     res.clearCookie(RESET_COOKIE, { path: '/' });
-    await signInAs(res, user);
+    if (!googleSetupUserId) await signInAs(res, user);
 
     const role = user.role || 'user';
     const destination = allowedNext(nextPath, role) ? nextPath : dashboardFor(role);
     const sep = destination.includes('?') ? '&' : '?';
-    res.redirect(303, `${destination}${sep}flash=ok:Password%20updated.%20You%20are%20signed%20in.`);
+    const message = googleSetupUserId
+      ? 'WhereITis%20password%20created.%20You%20are%20signed%20in.'
+      : 'Password%20updated.%20You%20are%20signed%20in.';
+    res.redirect(303, `${destination}${sep}flash=ok:${message}`);
   } catch (err) {
     next(err);
   }

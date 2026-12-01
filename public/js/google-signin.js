@@ -18,6 +18,8 @@
     var next = host.getAttribute('data-next') || '';
     var mode = host.getAttribute('data-mode') || 'signin';
     var errorEl = document.getElementById('google-error');
+    var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    var csrfToken = csrfMeta && csrfMeta.content;
 
     google.accounts.id.initialize({
       client_id: clientId,
@@ -28,7 +30,10 @@
         }
         fetch('/auth/google', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-Token': csrfToken || '',
+          },
           body: JSON.stringify({ credential: response.credential, next: next }),
         })
           .then(function (res) {

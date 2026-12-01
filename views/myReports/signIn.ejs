@@ -76,6 +76,7 @@
       </form>
 
       <%- include('../partials/googleButton', { next: _next }) %>
+      <p class="field-hint">Signed up with Google? Continue with Google, or use <a href="/forgot-password">Forgot password?</a> to create a separate WhereITis password.</p>
 
       <p class="auth-help auth-links">
         New here? <a href="/register<%= _next ? '?next=' + encodeURIComponent(_next) : '' %>">Create an account</a>

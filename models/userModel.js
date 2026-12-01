@@ -112,6 +112,20 @@ async function setPassword(userId, password) {
   );
 }
 
+async function setInitialPassword(userId, password) {
+  const passwordHash = await passwords.hash(password);
+  const [result] = await pool.execute(
+    `UPDATE users
+        SET password_hash = ?
+      WHERE id = ?
+        AND password_hash IS NULL
+        AND pin_salt IS NULL
+        AND pin_hash IS NULL`,
+    [passwordHash, userId]
+  );
+  return result.affectedRows > 0;
+}
+
 // create: registers a new account with a scrypt-hashed password.
 // `role` is sanitised by the caller AND here, so a crafted POST can never
 // create an administrator.
@@ -141,10 +155,8 @@ async function emailExists(email) {
   return rows.length > 0;
 }
 
-// createGoogleUser: first-time Google sign-in. Google has already verified the
-// email address (checked in routes/googleAuth.js), so the account starts
-// verified and never needs a password. Password sign-in simply will not work
-// for these accounts — that is intentional; use "Continue with Google".
+// createGoogleUser: Google verifies the email address, then the user chooses
+// a separate WhereITis password before using email/password sign-in.
 async function createGoogleUser(data) {
   const [result] = await pool.execute(
     `INSERT INTO users (student_no, full_name, email, password_hash, role, email_verified_at)
@@ -152,6 +164,19 @@ async function createGoogleUser(data) {
     [data.student_no, data.full_name, data.email]
   );
   return findById(result.insertId);
+}
+
+async function needsPasswordSetup(userId) {
+  const [rows] = await pool.execute(
+    `SELECT password_hash, pin_salt, pin_hash
+       FROM users
+      WHERE id = ?
+      LIMIT 1`,
+    [userId]
+  );
+  if (!rows.length) return false;
+  const user = rows[0];
+  return !user.password_hash && !user.pin_salt && !user.pin_hash;
 }
 
 // Admin user management. Only public roles may be assigned; admin accounts
@@ -272,8 +297,10 @@ module.exports = {
   findById,
   verifyPassword,
   setPassword,
+  setInitialPassword,
   create,
   createGoogleUser,
+  needsPasswordSetup,
   emailExists,
   listUsers,
   updateRole,
