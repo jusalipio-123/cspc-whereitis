@@ -178,31 +178,83 @@
       </section>
     <% } %>
 
+    <%
+      // Friendly time for comments: "Just now", "35 minutes ago", "2 hours ago", then the full date.
+      const _ago = function (d) {
+        const mins = Math.floor((Date.now() - new Date(d).getTime()) / 60000);
+        if (isNaN(mins)) return '';
+        if (mins < 1) return 'Just now';
+        if (mins < 60) return mins + (mins === 1 ? ' minute ago' : ' minutes ago');
+        if (mins < 1440) { const h = Math.floor(mins / 60); return h + (h === 1 ? ' hour ago' : ' hours ago'); }
+        return fmtDateTime(d);
+      };
+      const _roleLabel = function (r) { return r === 'teacher' ? 'Teacher' : (r === 'staff' || r === 'admin') ? 'Staff' : 'Student'; };
+      const _meName = (typeof profileName !== 'undefined' && profileName) ? profileName : 'You';
+      const _meAvatar = (typeof profileAvatar !== 'undefined' && profileAvatar) ? profileAvatar : '';
+    %>
     <section class="comments" id="comments" aria-labelledby="comments-h">
-      <h2 id="comments-h">Comments</h2>
+      <header class="comments__head">
+        <h2 id="comments-h">Comments</h2>
+        <span class="comments__count" aria-label="<%= comments.length %> comments"><%= comments.length %></span>
+      </header>
       <% if (comments.length === 0) { %>
-        <p class="muted">No comments yet.</p>
+        <p class="comments__empty">No comments yet. Be the first to share what you know.</p>
       <% } else { %>
         <ul class="comment-list">
-          <% comments.forEach(function (c) { %>
-            <li class="comment">
-              <p class="comment__meta"><strong><%= c.commenter_name %></strong><% if (report.user_id && c.user_id === report.user_id) { %> <span class="tag-chip tag-chip--sm">Owner</span><% } %> &middot; <%= fmtDateTime(c.created_at) %></p>
-              <p class="comment__body"><%= c.body %></p>
+          <% comments.forEach(function (c) {
+               const isOwner = !!report.user_id && c.user_id === report.user_id;
+               const isMe = !!_identity && c.user_id === _identity.userId;
+               const roleText = isOwner ? _roleLabel(c.commenter_role) + ' \u00b7 Report owner' : _roleLabel(c.commenter_role); %>
+            <li class="comment" id="comment-<%= c.id %>">
+              <button type="button" class="comment__avatar" data-profile aria-haspopup="dialog" aria-expanded="false"
+                      aria-label="View profile of <%= c.commenter_name %>">
+                <%- include('../partials/avatar', { person: c.commenter_name, photo: c.commenter_avatar, cls: '' }) %>
+              </button>
+              <div class="comment__main">
+                <div class="comment__meta">
+                  <button type="button" class="comment__name" data-profile aria-haspopup="dialog" aria-expanded="false"><%= c.commenter_name %></button>
+                  <% if (isOwner) { %><span class="comment__badge comment__badge--owner">Report owner</span><% } %>
+                  <% if (isMe) { %><span class="comment__badge">You</span><% } %>
+                  <time class="comment__time" datetime="<%= new Date(c.created_at).toISOString() %>" title="<%= fmtDateTime(c.created_at) %>"><%= _ago(c.created_at) %></time>
+                </div>
+                <p class="comment__body"><%= c.body %></p>
+              </div>
+              <div class="profile-pop" role="dialog" aria-label="<%= c.commenter_name %> profile" hidden>
+                <div class="profile-pop__top">
+                  <%- include('../partials/avatar', { person: c.commenter_name, photo: c.commenter_avatar, cls: 'avatar--xl' }) %>
+                  <div>
+                    <p class="profile-pop__name"><%= c.commenter_name %></p>
+                    <p class="profile-pop__role"><%= roleText %></p>
+                  </div>
+                </div>
+                <% if (isMe) { %>
+                  <p class="profile-pop__hint">This is you.</p>
+                <% } else if (_identity) { %>
+                  <a class="btn btn--primary profile-pop__msg" href="/messages/new?report=<%= encodeURIComponent(report.reference_no) %>&amp;to=<%= c.user_id %>">Message <%= String(c.commenter_name).split(' ')[0] %></a>
+                  <p class="profile-pop__hint">Private chat about this report</p>
+                <% } else { %>
+                  <a class="btn profile-pop__msg" href="/sign-in">Sign in to message</a>
+                <% } %>
+              </div>
             </li>
           <% }); %>
         </ul>
       <% } %>
       <% if (_identity) { %>
-        <form method="post" action="/reports/<%= report.reference_no %>/comments" class="form">
-          <label for="body">Add a comment</label>
-          <textarea id="body" name="body" class="textarea" rows="3" maxlength="500" required
-                    data-charcount data-charcount-max="500"></textarea>
-          <button class="btn btn--primary" type="submit">Post comment</button>
+        <form method="post" action="/reports/<%= report.reference_no %>/comments" class="comment-form">
+          <%- include('../partials/avatar', { person: _meName, photo: _meAvatar, cls: '' }) %>
+          <div class="comment-form__main">
+            <label for="body" class="sr-only">Add a comment</label>
+            <textarea id="body" name="body" class="textarea" rows="3" maxlength="500" required placeholder="Write a comment"
+                      data-charcount data-charcount-max="500"></textarea>
+            <div class="comment-form__row"><button class="btn btn--primary" type="submit">Post comment</button></div>
+          </div>
         </form>
       <% } else { %>
         <p class="muted"><a href="/sign-in">Sign in</a> to leave a comment.</p>
       <% } %>
     </section>
+    <script src="/js/comments.js" defer></script>
 
     <% if (_identity && _identity.userId === report.user_id) { %>
       <section class="owner-panel" id="claims" aria-labelledby="owner-claims-h">

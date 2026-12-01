@@ -9,6 +9,8 @@ const express = require('express');
 const router = express.Router();
 const messageModel = require('../models/messageModel');
 const reportModel = require('../models/reportModel');
+const commentModel = require('../models/commentModel');
+const userModel = require('../models/userModel');
 const notificationModel = require('../models/notificationModel');
 const validate = require('../middleware/validate');
 const { requireIdentity } = require('../middleware/identity');
@@ -26,16 +28,35 @@ async function overLimit(userId) {
   return (await messageModel.countRecentBySender(userId, 60)) >= MAX_MESSAGES_PER_HOUR;
 }
 
-// who can be messaged about this report? Returns { report } or { error, status }.
-async function messageableReport(reference, viewerId) {
+// who can be messaged about this report? Returns { report, recipient } or { error, status }.
+// With no `to`, the recipient is the report's poster (the original behaviour). With `to` (the
+// "Message" button on a comment), it is that person, but only if they posted the report or
+// commented on it, so messages always stay tied to a report both people are part of.
+async function messageableReport(reference, viewerId, toParam) {
   const report = await reportModel.findByReference(reference);
   // Withdrawn reports are visible to their uploader only.
   if (!report || !reportModel.canView(report, { userId: viewerId })) return { status: 404 };
-  if (!report.user_id) return { status: 422, error: 'This report was posted without an account, so it cannot receive messages. Please open the report for other ways to help.' };
-  if (report.user_id === viewerId) return { status: 422, error: 'This is your own report.' };
-  // The sender is never the finder here, so a protected item's photo stays hidden.
-  reportModel.maskHidden(report);
-  return { report };
+
+  let recipientId = report.user_id;
+  const hasTo = toParam !== undefined && toParam !== null && String(toParam) !== '';
+  if (hasTo) {
+    const t = validate.isInt({ min: 1 }, 'Person')(String(toParam));
+    if (!t.ok) return { status: 404 };
+    recipientId = t.value;
+  }
+  if (!recipientId) return { status: 422, error: 'This report was posted without an account, so it cannot receive messages. Please open the report for other ways to help.' };
+  if (recipientId === viewerId) {
+    return { status: 422, error: report.user_id === viewerId && !hasTo ? 'This is your own report.' : 'You cannot message yourself.' };
+  }
+  if (recipientId !== report.user_id && !(await commentModel.hasCommented(report.id, recipientId))) {
+    return { status: 422, error: 'That person has not commented on this report.' };
+  }
+  const recipient = await userModel.findById(recipientId);
+  if (!recipient) return { status: 404 };
+
+  // A protected item's photo stays hidden from everyone except its own finder.
+  if (!(report.user_id && report.user_id === viewerId)) reportModel.maskHidden(report);
+  return { report, recipient };
 }
 
 // GET /messages  (inbox)
@@ -51,21 +72,21 @@ router.get('/', async (req, res, next) => {
 // GET /messages/new?report=LF-YYYY-NNNN
 router.get('/new', async (req, res, next) => {
   try {
-    const result = await messageableReport(String(req.query.report || ''), req.identity.userId);
+    const result = await messageableReport(String(req.query.report || ''), req.identity.userId, req.query.to);
     if (result.status === 404) return res.status(404).render('errors/404', { title: 'Not found' });
     if (result.error) {
       return res.redirect(303, '/reports/' + encodeURIComponent(req.query.report) + '?flash=err:' + encodeURIComponent(result.error));
     }
     // One thread per person per report: reopen it instead of starting another.
-    const existing = await messageModel.findExisting(result.report.id, req.identity.userId);
+    const existing = await messageModel.findExisting(result.report.id, req.identity.userId, result.recipient.id);
     if (existing) return res.redirect(303, '/messages/' + existing);
 
     // "I found this" button on a lost report: start the chat with a ready-made message.
     const r = result.report;
-    const prefill = (r.kind === 'lost' && String(req.query.intent || '') === 'found')
+    const prefill = (r.kind === 'lost' && String(req.query.intent || '') === 'found' && result.recipient.id === r.user_id)
       ? 'Hi! I think I found your lost item: ' + r.title + ' (' + r.reference_no + '). Can you describe it so I can confirm it\'s yours?'
       : '';
-    res.render('messages/new', { title: 'Send a message', report: r, values: { body: prefill }, errors: {} });
+    res.render('messages/new', { title: 'Send a message', report: r, recipient: result.recipient, values: { body: prefill }, errors: {} });
   } catch (err) {
     next(err);
   }
@@ -74,30 +95,31 @@ router.get('/new', async (req, res, next) => {
 // POST /messages  (start a thread + first message)
 router.post('/', async (req, res, next) => {
   try {
-    const result = await messageableReport(String(req.body.report_reference || ''), req.identity.userId);
+    const result = await messageableReport(String(req.body.report_reference || ''), req.identity.userId, req.body.to_user_id);
     if (result.status === 404) return res.status(404).render('errors/404', { title: 'Not found' });
     if (result.error) {
       return res.redirect(303, '/reports/' + encodeURIComponent(req.body.report_reference) + '?flash=err:' + encodeURIComponent(result.error));
     }
     const report = result.report;
+    const recipient = result.recipient;
 
     const bodyResult = bodyRule(req.body.body);
     if (!bodyResult.ok) {
       return res.status(422).render('messages/new', {
-        title: 'Send a message', report, values: { body: bodyResult.value }, errors: { body: bodyResult.error },
+        title: 'Send a message', report, recipient, values: { body: bodyResult.value }, errors: { body: bodyResult.error },
       });
     }
     if (await overLimit(req.identity.userId)) {
       return res.status(429).render('messages/new', {
-        title: 'Send a message', report, values: { body: bodyResult.value },
+        title: 'Send a message', report, recipient, values: { body: bodyResult.value },
         errors: { body: 'You have sent a lot of messages in the last hour. Please try again later.' },
       });
     }
 
-    const convId = await messageModel.findOrCreateConversation(report.id, report.user_id, req.identity.userId);
+    const convId = await messageModel.findOrCreateConversation(report.id, recipient.id, req.identity.userId);
     await messageModel.addMessage(convId, req.identity.userId, bodyResult.value);
     await notificationModel.create({
-      user_id: report.user_id,
+      user_id: recipient.id,
       type: 'message_received',
       report_id: report.id,
       body: 'New message about ' + report.reference_no,
@@ -130,7 +152,7 @@ router.post('/found', async (req, res, next) => {
         encodeURIComponent('This item is no longer listed as missing.'));
     }
 
-    const existing = await messageModel.findExisting(report.id, req.identity.userId);
+    const existing = await messageModel.findExisting(report.id, req.identity.userId, report.user_id);
     if (existing) {
       return res.redirect(303, '/messages/' + existing + '?flash=ok:' +
         encodeURIComponent('You already contacted this owner. Continue the conversation here.') + '#latest');

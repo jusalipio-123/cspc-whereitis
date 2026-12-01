@@ -2,7 +2,9 @@
 <%
   const _errors = errors || {};
   const _values = values || {};
-  const other = report.reporter_name || 'the reporter';
+  const _rec = (typeof recipient !== 'undefined' && recipient) ? recipient : null;
+  const other = _rec ? _rec.full_name : (report.reporter_name || 'the reporter');
+  const otherAvatar = _rec ? _rec.avatar_url : null;
   const initials = function (n) {
     return String(n || '?').trim().split(/\s+/).slice(0, 2).map(function (s) { return s.charAt(0); }).join('').toUpperCase() || '?';
   };
@@ -18,7 +20,7 @@
       <a class="chat__back" href="/reports/<%= report.reference_no %>" aria-label="Back to the report" title="Back to the report">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
       </a>
-      <span class="avatar avatar--lg" aria-hidden="true"><%= initials(other) %></span>
+      <%- include('../partials/avatar', { person: other, photo: otherAvatar, cls: 'avatar--lg' }) %>
       <div class="chat__who">
         <strong class="chat__name"><%= other %></strong>
         <a class="chat__about" href="/reports/<%= report.reference_no %>">
@@ -29,7 +31,7 @@
 
     <ol class="chat__log" id="chat-log">
       <li class="chat__intro">
-        <span class="avatar avatar--lg" aria-hidden="true"><%= initials(other) %></span>
+        <%- include('../partials/avatar', { person: other, photo: otherAvatar, cls: 'avatar--lg' }) %>
         <strong>New conversation with <%= other %></strong>
         <span class="muted">About this <%= report.kind === 'lost' ? 'lost' : 'found' %> item</span>
         <a class="chat__item-card" href="/reports/<%= report.reference_no %>">
@@ -44,6 +46,7 @@
 
     <form method="post" action="/messages" class="chat__composer" id="chat-form" novalidate>
       <input type="hidden" name="report_reference" value="<%= report.reference_no %>">
+      <% if (_rec && _rec.id !== report.user_id) { %><input type="hidden" name="to_user_id" value="<%= _rec.id %>"><% } %>
       <% if (_errors.body) { %><p class="chat__error" id="err-body" role="alert"><%= _errors.body %></p><% } %>
       <div class="chat__reply">
         <img class="item-thumb" src="<%= report.photo_url || '/img/placeholder.svg' %>" alt="" referrerpolicy="no-referrer"
