@@ -1,102 +1,73 @@
-/* CSPC WhereITis — public/css/intro.css
-   Landing-page intro: "Where it is?" with a magnifier sweep.
-   Pure CSS animation; public/js/intro.js only builds the letters,
-   sets the timing variables, and handles skip / once-per-session. */
+/* CSPC WhereITis — public/css/intro.css (Map Ping)
+   Lost-item pings blink across a faint map while "Where it is?" resolves, a pin
+   drops onto "it", and the site opens in a circle from the pin.
+   Timeline (8s): 0-4s animation | 4-6s full text held | 6-8s outro.
+   intro.js drives the motion; this file is the look + a no-JS safety net. */
 
 html.intro-on { overflow: hidden; }
 
 .intro {
-  position: fixed;
-  inset: 0;
-  z-index: 10000;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
-  background: var(--bg);
-  color: var(--ink);
-  cursor: pointer;
-  /* Hides itself even if JavaScript never runs. */
-  animation: introHide .5s ease 2.8s forwards;
+  position: fixed; inset: 0; z-index: 10000;
+  display: grid; place-items: center; overflow: hidden;
+  color: #e8f6ff; cursor: pointer;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  /* If JavaScript never runs, the overlay still gets out of the way. */
+  animation: introHide .4s ease 1.2s forwards;
 }
-.intro.is-out { animation: none; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .35s ease, visibility 0s linear .35s; }
+.intro.is-run { animation: none; }
+.intro.is-out { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .35s ease, visibility 0s linear .35s; }
+
+.intro__bg { position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 42%, #0e3454 0%, #072036 42%, #030e1a 100%); }
+
+/* Faint city-map: block grid + diagonal streets, fading toward the edges. */
+.intro__map { position: absolute; inset: 0;
+  background:
+    linear-gradient(rgba(110,196,242,.08) 1px, transparent 1px) 0 0 / 64px 64px,
+    linear-gradient(90deg, rgba(110,196,242,.08) 1px, transparent 1px) 0 0 / 64px 64px,
+    repeating-linear-gradient(35deg, transparent 0 90px, rgba(110,196,242,.06) 90px 92px);
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 30%, transparent 80%);
+          mask-image: radial-gradient(ellipse at center, #000 30%, transparent 80%); }
+
+/* "Lost items" — little beacons that ping. Created by intro.js. */
+.intro__dot { position: absolute; width: 7px; height: 7px; border-radius: 50%;
+  background: #6ec4f2; box-shadow: 0 0 10px #6ec4f2; opacity: 0; }
+.intro__dot b { position: absolute; inset: -1px; border-radius: 50%; border: 1.5px solid #6ec4f2; opacity: 0; }
+
+.intro__stage { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1.1rem; will-change: opacity; }
 
 .intro__word {
-  position: relative;
-  display: inline-block;
-  font-family: var(--font-serif);
-  font-size: clamp(2.2rem, 9vw, 4.75rem);
-  font-weight: 700;
-  letter-spacing: -.01em;
-  white-space: nowrap;
-  color: var(--ink);
+  position: relative; display: inline-block;
+  font-family: var(--font-serif, Georgia, 'Times New Roman', serif);
+  font-size: clamp(2.4rem, 10.5vw, 5.6rem);
+  font-weight: 700; letter-spacing: -.01em; line-height: 1.12; white-space: pre;
 }
-.intro__l { display: inline-block; }
-.intro__l.it { color: var(--brand); }
+.intro__l { display: inline-block; opacity: 0; will-change: transform, opacity, filter;
+  transition: color .5s ease, text-shadow .7s ease; }
+.intro__l.hot { color: #6ec4f2;
+  text-shadow: 0 0 .32em rgba(110,196,242,.9), 0 0 1.1em rgba(30,134,212,.65);
+  animation: introPulse 1.5s ease-in-out .5s infinite alternate; }
+@keyframes introPulse {
+  to { text-shadow: 0 0 .5em rgba(160,225,255,1), 0 0 1.6em rgba(30,134,212,.9); }
+}
 
-/* Letters start muted and pop as the magnifier passes over them. */
-.intro--go .intro__l {
-  animation: introPop .55s ease-out both;
-  animation-delay: var(--d, 0s);
-}
-.intro--go .intro__l.it { animation-name: introPopIt; }
+.intro__tag { margin: 0; font-family: var(--font-sans, system-ui, sans-serif); font-weight: 600;
+  font-size: clamp(.72rem, 2.2vw, .95rem); text-transform: uppercase;
+  letter-spacing: .34em; padding-left: .34em; color: #9bb8cb; opacity: 0; }
 
-.intro__mag {
-  position: absolute;
-  top: -.25em;
-  left: 0;
-  width: .9em;
-  height: .9em;
-  color: var(--brand);
-  opacity: 0;
-  pointer-events: none;
-}
-.intro--go .intro__mag { animation: introSweep 2s linear forwards; }
+/* The pin that lands on "it". */
+.intro__pin { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; will-change: transform;
+  filter: drop-shadow(0 .2em .3em rgba(0,0,0,.5)) drop-shadow(0 0 .4em rgba(110,196,242,.45)); }
+.intro__pin svg { display: block; width: 100%; height: 100%; }
 
-.intro__tag {
-  margin: 0;
-  font-size: clamp(.8rem, 2.4vw, 1rem);
-  color: var(--muted);
-  letter-spacing: .02em;
-  opacity: 0;
-}
-.intro--go .intro__tag { animation: introFade .6s ease-out 1.7s forwards; }
+/* Sonar rings from the landing point. */
+.intro__ring { position: absolute; border: 2px solid #6ec4f2; border-radius: 50%; opacity: 0; pointer-events: none; }
 
-.intro__skip {
-  position: absolute;
-  top: max(1rem, env(safe-area-inset-top));
-  right: 1rem;
-  font: inherit;
-  font-size: .85rem;
-  color: var(--muted);
-  background: transparent;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: .35rem .8rem;
-  cursor: pointer;
-}
-.intro__skip:hover { color: var(--ink); border-color: var(--muted); }
+.intro__skip { position: absolute; top: max(1rem, env(safe-area-inset-top)); right: 1rem; font: inherit; font-size: .85rem;
+  color: #9bb8cb; background: rgba(255,255,255,.04); border: 1px solid rgba(155,184,203,.35);
+  border-radius: 999px; padding: .4rem 1rem; cursor: pointer; backdrop-filter: blur(6px); }
+.intro__skip:hover { color: #fff; border-color: #9bb8cb; }
 
-@keyframes introPop {
-  0%   { color: var(--muted); transform: scale(1); }
-  40%  { color: var(--ink);   transform: scale(1.5) translateY(-.06em); }
-  100% { color: var(--ink);   transform: scale(1); }
-}
-@keyframes introPopIt {
-  0%   { color: var(--muted); transform: scale(1); }
-  40%  { color: var(--brand); transform: scale(1.5) translateY(-.06em); }
-  100% { color: var(--brand); transform: scale(1); }
-}
-/* Linear on purpose: intro.js times each letter's pop from the magnifier's position. */
-@keyframes introSweep {
-  0%   { transform: translate(-1em, 0); opacity: 0; }
-  8%   { opacity: 1; }
-  50%  { transform: translate(calc(var(--w, 300px) * .5 - .5em), .12em); }
-  92%  { opacity: 1; }
-  100% { transform: translate(var(--w, 300px), 0); opacity: 0; }
-}
-@keyframes introFade { to { opacity: 1; } }
 @keyframes introHide { to { opacity: 0; visibility: hidden; } }
 
 @media (prefers-reduced-motion: reduce) {

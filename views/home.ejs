@@ -2,17 +2,31 @@
  <!-- CSPC WhereITis — views/home.ejs — Home page with hero, counters, latest reports -->
 <%- include('partials/head', { title: 'Home' }) %>
 
-<!-- Intro animation: "Where it is?" + magnifier sweep. Plays once per session; see public/js/intro.js -->
-<link rel="stylesheet" href="/css/intro.css?v=1">
+<!-- Intro animation (Map Ping): beacons ping on a map, a pin drops on "it", the site opens from the pin.
+     Plays once per session; see public/js/intro.js -->
+<link rel="stylesheet" href="/css/intro.css?v=3">
 <div class="intro" id="intro" aria-hidden="true">
+  <div class="intro__bg"></div>
+  <div class="intro__map"></div>
   <button type="button" class="intro__skip" tabindex="-1">Skip</button>
-  <div class="intro__word" data-text="Where it is?">
-    Where it is?
-    <svg class="intro__mag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+  <div class="intro__stage">
+    <div class="intro__word" data-text="Where it is?">Where it is?</div>
+    <p class="intro__tag">CSPC Lost &amp; Found</p>
   </div>
-  <p class="intro__tag">CSPC Lost &amp; Found</p>
+  <div class="intro__pin">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <defs>
+        <linearGradient id="introPinG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#bfe8ff"/><stop offset=".5" stop-color="#4fb0ee"/><stop offset="1" stop-color="#1570b8"/>
+        </linearGradient>
+      </defs>
+      <path d="M12 23C12 23 4 15.5 4 9.5a8 8 0 0 1 16 0C20 15.5 12 23 12 23z" fill="url(#introPinG)" stroke="#e8f6ff" stroke-width=".8"/>
+      <circle cx="12" cy="9.5" r="3.2" fill="#031321"/>
+      <path d="M7.5 6a6 6 0 0 1 4-2" stroke="#fff" stroke-opacity=".8" stroke-width="1.2" stroke-linecap="round" fill="none"/>
+    </svg>
+  </div>
 </div>
-<script src="/js/intro.js?v=1"></script>
+<script src="/js/intro.js?v=3"></script>
 
 <%- include('partials/nav') %>
 
