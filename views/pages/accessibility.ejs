@@ -8,62 +8,42 @@
   <header class="doc-hero">
     <p class="page-head__eyebrow">Accessibility</p>
     <h1>Accessibility Statement</h1>
-    <p class="lead">WhereITis aims to meet WCAG 2.2 Level AA. This page describes what we have done, what we have not, and how to report a barrier.</p>
+    <p class="lead">We aim to make WhereITis usable by as many people as possible. We have completed a limited self-check, but have not verified full WCAG 2.2 Level AA conformance.</p>
   </header>
   <%- include('../partials/docNav', { current: 'accessibility' }) %>
 
   <div class="doc-layout">
     <aside class="doc-toc" aria-label="On this page">
       <p class="doc-toc__title">On this page</p>
-      <ol><li><a href="#s-1">The four POUR principles, in plain words</a></li><li><a href="#s-2">What has been done in this build</a></li><li><a href="#s-3">What is still incomplete</a></li><li><a href="#s-4">Keyboard-only instructions</a></li><li><a href="#s-5">How to report a barrier</a></li></ol>
+      <ol><li><a href="#s-1">Accessibility principles</a></li><li><a href="#s-2">Self-check completed</a></li><li><a href="#s-3">What remains unverified</a></li><li><a href="#s-4">Keyboard instructions</a></li><li><a href="#s-5">Report a barrier</a></li></ol>
     </aside>
     <article class="doc-body">
 
-  <h2 id="s-1">The four POUR principles, in plain words</h2>
+  <h2 id="s-1">Accessibility principles</h2>
   <ul>
-    <li><strong>Perceivable</strong> — everyone can perceive the content, including
-    people using screen readers or enlarged text.</li>
-    <li><strong>Operable</strong> — everyone can operate the interface, including
-    people who use only a keyboard.</li>
-    <li><strong>Understandable</strong> — the content and the interface make sense
-    on first read.</li>
-    <li><strong>Robust</strong> — the content works across browsers and assistive
-    technologies, now and in the future.</li>
+    <li><strong>Perceivable</strong> — information should be available in ways users can perceive.</li>
+    <li><strong>Operable</strong> — controls should work with different ways of navigating, including a keyboard.</li>
+    <li><strong>Understandable</strong> — language and interactions should be clear and predictable.</li>
+    <li><strong>Robust</strong> — pages should work with browsers and assistive technologies.</li>
   </ul>
 
-  <h2 id="s-2">What has been done in this build</h2>
+  <h2 id="s-2">Self-check completed</h2>
+  <p>The project team recorded a limited manual self-check on selected core pages. It covered a keyboard-only task, focus visibility and order on sign-in/report forms, 200% zoom on the home and report-list pages, and whether report statuses remain understandable in greyscale. These checks are a starting point, not a complete assessment.</p>
   <ul>
-    <li>Every form control has a <code>&lt;label for&gt;</code> bound to its id.</li>
-    <li>Every error message is text and is announced to assistive tech via
-    <code>aria-invalid</code> and <code>aria-describedby</code>.</li>
-    <li>Every task can be completed with the keyboard alone.</li>
-    <li>Text contrast targets 4.5:1 or better.</li>
-    <li>Status is never conveyed by colour alone — every status pill carries a
-    text label.</li>
-    <li>A skip link appears on focus so screen-reader and keyboard users can jump
-    straight to the main content.</li>
-    <li>Focus rings are visible on every interactive element.</li>
-    <li>Every meaningful image has alternative text; decorative images have empty
-    alt attributes.</li>
-    <li>Mobile-first layout — works on small screens first, then scales up.</li>
-    <li>Motion is reduced when your device requests it
-    (<code>prefers-reduced-motion</code>).</li>
-    <li>Touch targets are at least 44&times;44 pixels.</li>
-    <li>Body text is at least 16 pixels.</li>
+    <li>The site includes a skip-to-main-content link and visible focus styling.</li>
+    <li>Selected forms and pages use labels, text errors, and status text alongside color.</li>
+    <li>The layout includes responsive styles and a reduced-motion preference.</li>
   </ul>
 
-  <h2 id="s-3">What is still incomplete</h2>
+  <h2 id="s-3">What remains unverified</h2>
   <ul>
-    <li>We have not yet had an external WCAG 2.2 AA audit. Our statement of
-    compliance is based on self-testing only.</li>
-    <li>Some older pages use slightly denser prose than is ideal for readers with
-    cognitive disabilities — we are rewriting the longest sections.</li>
-    <li>We have not yet tested with every popular screen reader. NVDA and VoiceOver
-    are the primary targets.</li>
-    <li>Print stylesheet is provided, but we have not tested it on all printers.</li>
+    <li>No independent WCAG 2.2 AA audit has been completed; this statement is not a certification or a claim of full conformance.</li>
+    <li>We have not recorded measured contrast results across the site.</li>
+    <li>End-to-end testing with screen readers, including dense staff/admin pages, is incomplete.</li>
+    <li>The self-check covers selected pages and tasks, not every page or every WCAG 2.2 AA success criterion.</li>
   </ul>
 
-  <h2 id="s-4">Keyboard-only instructions</h2>
+  <h2 id="s-4">Keyboard instructions</h2>
   <ul>
     <li><strong>Tab</strong> — move forward through links, buttons, and form fields.</li>
     <li><strong>Shift + Tab</strong> — move backward.</li>
@@ -74,11 +54,11 @@
     into the page.</li>
   </ul>
 
-  <h2 id="s-5">How to report a barrier</h2>
+  <h2 id="s-5">Report a barrier</h2>
   <p>Email <a href="mailto:accessibility@cspc.edu.ph">accessibility@cspc.edu.ph</a>
-  or tell any staff member at the College of Computer Studies or the IT office.
-  You do not need to fill in any form. We will respond within five working days
-  and, where possible, fix the barrier within one month.</p>
+  or tell a staff member at the College of Computer Studies or the IT office.
+  If you can, include the page and what you were trying to do; do not include
+  passwords or verification codes.</p>
 
       <aside class="doc-help">
         <strong>Still have a question?</strong>

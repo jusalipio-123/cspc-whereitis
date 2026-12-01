@@ -8,67 +8,69 @@
   <header class="doc-hero">
     <p class="page-head__eyebrow">Legal</p>
     <h1>Cookie Notice</h1>
-    <p class="lead">WhereITis sets three short-lived cookies, all needed to sign you in and keep account actions secure. This page tells you what they are and how to remove them.</p>
+    <p class="lead">WhereITis uses essential cookies for sign-in, form security, and—when enabled—a security check. It also uses limited browser storage for convenience features. This notice explains what to expect.</p>
   </header>
   <%- include('../partials/docNav', { current: 'cookies' }) %>
 
   <div class="doc-layout">
     <aside class="doc-toc" aria-label="On this page">
       <p class="doc-toc__title">On this page</p>
-      <ol><li><a href="#s-1">The cookies we set</a></li><li><a href="#s-2">What we do NOT set</a></li><li><a href="#s-3">How to clear the cookies</a></li><li><a href="#s-4">What happens if we add cookies later</a></li></ol>
+      <ol><li><a href="#s-1">Cookies used by the site</a></li><li><a href="#s-2">Browser storage and third parties</a></li><li><a href="#s-3">How to clear site data</a></li><li><a href="#s-4">Changes and questions</a></li></ol>
     </aside>
     <article class="doc-body">
 
-  <h2 id="s-1">The cookies we set</h2>
+  <h2 id="s-1">Cookies used by the site</h2>
   <div class="table-wrap">
     <table class="table">
-      <thead><tr><th>Name</th><th>Where it is used</th><th>What it holds</th><th>Lifetime</th><th>Flags</th></tr></thead>
+      <thead><tr><th>Name</th><th>Purpose</th><th>Lifetime</th><th>Protection</th></tr></thead>
       <tbody>
         <tr>
           <td><code>whereitis_id</code></td>
-          <td>Across the whole site, to show your account and allow signed-in actions</td>
-          <td>A signed value that points at your row in the users table. No
-          personal data can be read from the cookie itself.</td>
+          <td>Keeps you signed in. Depending on configuration, it contains a signed authentication token or a random session identifier.</td>
           <td>30 minutes</td>
           <td>HttpOnly, SameSite=Lax, Secure in production</td>
         </tr>
         <tr>
           <td><code>whereitis_pwreset</code></td>
-          <td>Only while you are resetting a forgotten password</td>
-          <td>A signed, short-lived pointer to the pending reset</td>
+          <td>Short-lived permission used when an older account must replace a legacy PIN with a password.</td>
           <td>10 minutes</td>
           <td>HttpOnly, SameSite=Lax, Secure in production</td>
         </tr>
         <tr>
           <td><code>whereitis_otp</code></td>
-          <td>Only while you register, verify your email or reset a password with an emailed code</td>
-          <td>A signed, short-lived note of which email the 6-digit code was sent to and whether it has been confirmed</td>
+          <td>Tracks the email and step for registration, email verification, or password reset by code.</td>
           <td>30 minutes</td>
+          <td>HttpOnly, SameSite=Lax, Secure in production</td>
+        </tr>
+        <tr>
+          <td><code>whereitis_csrf</code></td>
+          <td>Protects forms that change data from cross-site request forgery.</td>
+          <td>12 hours</td>
+          <td>HttpOnly, SameSite=Lax, Secure in production</td>
+        </tr>
+        <tr>
+          <td><code>whereitis_human</code></td>
+          <td>Remembers that a visitor passed the security check, when the site-wide check is enabled.</td>
+          <td>Usually 12 hours; configurable</td>
           <td>HttpOnly, SameSite=Lax, Secure in production</td>
         </tr>
       </tbody>
     </table>
   </div>
+  <p>The authentication cookie is not always an opaque value: in the default configuration its signed contents include account identifiers and role information; signing helps prevent tampering but does not encrypt the value. Do not copy or share cookies. A database-session configuration uses a random session identifier instead.</p>
 
-  <h2 id="s-2">What we do NOT set</h2>
+  <h2 id="s-2">Browser storage and third parties</h2>
   <ul>
-    <li>No analytics cookies</li>
-    <li>No advertising cookies</li>
-    <li>No third-party cookies set by WhereITis itself</li>
-    <li>No tracking pixels</li>
+    <li>Browser local storage may remember your sign-in email if you select that option, your theme preference, and a report draft while you are filling out the form. It does not store your password.</li>
+    <li>The Ask WhereITis helper may keep recent chat messages in session storage for the current browser session. These local/session-storage values are not cookies; you can remove them using your browser's site-data settings.</li>
+    <li>Google sign-in and Cloudflare Turnstile may load third-party services when enabled and used. Those providers may use their own cookies or similar technologies under their own privacy notices.</li>
   </ul>
-  <p class="muted">If you choose <strong>Continue with Google</strong>, Google may set its own cookies on
-  <code>accounts.google.com</code> to keep you signed in to your Google Account. Those are controlled by Google,
-  not by WhereITis, and our three cookies above are unchanged.</p>
 
-  <h2 id="s-3">How to clear the cookie</h2>
-  <p>Sign out of My Reports (the button on that page clears the cookie), or clear
-  cookies for this site through your browser's settings. After clearing, you will
-  need to sign in again.</p>
+  <h2 id="s-3">How to clear site data</h2>
+  <p>Sign out to clear the sign-in cookie, or use your browser settings to remove all cookies and local storage for this site. Clearing site data may sign you out and remove saved email, theme, or unfinished report-draft information.</p>
 
-  <h2 id="s-4">What happens if we add cookies later</h2>
-  <p>Any future cookie must be added to this page before it is deployed. If you
-  notice a cookie not listed here, report it to the IT office — that is a bug.</p>
+  <h2 id="s-4">Changes and questions</h2>
+  <p>Cookie behavior can change when security or sign-in settings change. This notice should be reviewed against the live deployment. If you have a question about a cookie or browser-storage item, contact the IT office or a staff member.</p>
 
       <aside class="doc-help">
         <strong>Still have a question?</strong>
