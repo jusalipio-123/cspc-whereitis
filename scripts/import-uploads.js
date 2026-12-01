@@ -13,11 +13,11 @@ const up = require('../middleware/upload');
 
 (async () => {
   await pool.query(`CREATE TABLE IF NOT EXISTS uploaded_images (
-    name CHAR(36) NOT NULL PRIMARY KEY, mime_type VARCHAR(40) NOT NULL,
+    name VARCHAR(64) NOT NULL PRIMARY KEY, mime_type VARCHAR(40) NOT NULL,
     data MEDIUMBLOB NOT NULL, created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
   await pool.query(`CREATE TABLE IF NOT EXISTS uploaded_image_chunks (
-    name CHAR(36) NOT NULL, seq INT NOT NULL, data MEDIUMBLOB NOT NULL, PRIMARY KEY (name, seq)
+    name VARCHAR(64) NOT NULL, seq INT NOT NULL, data MEDIUMBLOB NOT NULL, PRIMARY KEY (name, seq)
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
 
   const files = fs.existsSync(up.UPLOAD_DIR) ? fs.readdirSync(up.UPLOAD_DIR).filter((f) => up.NAME_RE.test(f)) : [];
