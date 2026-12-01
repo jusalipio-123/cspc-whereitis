@@ -72,6 +72,9 @@ function validateContactInfo(value) {
   const v = String(value || '').trim();
   if (!v) return { ok: false, value: v, error: 'Contact information is required.' };
   if (v.length > 160) return { ok: false, value: v, error: 'Contact information must be 160 characters or fewer.' };
+  if (/:\/\/|www\./i.test(v)) {
+    return { ok: false, value: v, error: 'Enter an email address or phone number, not a link.' };
+  }
   if (v.includes('@')) {
     if (!CONTACT_EMAIL_RE.test(v)) {
       return { ok: false, value: v, error: 'Enter a valid email address, for example name@gmail.com.' };
@@ -210,8 +213,7 @@ router.post('/guest', async (req, res, next) => {
     if (!human.ok) return renderErrors(report, { form: human.message }, body);
 
     const { values, errors } = validateGuestClaimFields(body, report);
-    if (antispam.containsLink(values.proof_text) || antispam.containsLink(values.distinguishing_features)
-        || antispam.containsLink(values.contact_info)) {
+    if (antispam.containsLink(values.proof_text) || antispam.containsLink(values.distinguishing_features)) {
       errors.form = 'Links are not allowed in a claim request.';
     }
 
