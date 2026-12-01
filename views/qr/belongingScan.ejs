@@ -7,114 +7,98 @@
 <%- include('../partials/nav') %>
 <main id="main" class="container scan-landing">
   <%- include('../partials/flash') %>
-  <div class="scan-verified-banner">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="9"/><path d="m8.5 12.5 2.4 2.4 4.6-5"/>
+
+  <div class="scan-notice">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 3 4 6v6c0 4.5 3.2 7.8 8 9 4.8-1.2 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/>
     </svg>
-    <div>
-      <strong>Verified CSPC Tagged Item</strong> &mdash;
-      Owner contact details are kept private. Use the form below to alert the owner safely.
-    </div>
+    <div><strong>Verified CSPC tagged item.</strong> The owner&rsquo;s contact details stay private. Message them safely below.</div>
   </div>
-  <div class="belonging-layout">
-    <section class="belonging-panel">
-      <div style="display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;margin-bottom:.45rem">
+
+  <div class="scan-grid">
+    <section class="scan-card scan-item" aria-labelledby="scan-title">
+      <div class="scan-item__top">
         <span class="status-pill <%= item.status === 'lost' ? 'status-pill--lost' : 'status-pill--safe' %>">
           <%= item.status === 'lost' ? 'Owner reported missing' : 'Tagged item' %>
         </span>
-        <span class="belonging-card__code" style="margin:0"><%= item.tag_code %></span>
+        <span class="scan-item__code"><%= item.tag_code %></span>
       </div>
-      <h1 style="margin:.3rem 0 .25rem"><%= item.title %></h1>
-      <p class="muted" style="margin:0"><%= item.category_name %><% if (item.brand_model) { %> &middot; <%= item.brand_model %><% } %></p>
+
+      <h1 id="scan-title" class="scan-item__title"><%= item.title %></h1>
+      <p class="scan-item__meta"><%= item.category_name %><% if (item.brand_model) { %> &middot; <%= item.brand_model %><% } %></p>
+
       <% if (item.photo_url) { %>
-        <div style="margin-top:1rem">
-          <img src="<%= item.photo_url %>" alt="<%= item.title %>" style="max-height:260px;border-radius:14px;border:1px solid var(--border)">
-        </div>
+        <figure class="scan-item__photo">
+          <img src="<%= item.photo_url %>" alt="Photo of <%= item.title %>" referrerpolicy="no-referrer">
+        </figure>
       <% } %>
+
       <% if (item.public_note) { %>
-        <div style="margin-top:1rem;padding:.85rem 1rem;border-radius:12px;background:var(--brand-050);border:1px solid var(--border)">
-          <strong style="font-size:.84rem;display:block;margin-bottom:.25rem">Note from the owner</strong>
-          <p style="margin:0"><%= item.public_note %></p>
+        <div class="scan-note">
+          <span class="scan-note__label">Note from the owner</span>
+          <p><%= item.public_note %></p>
         </div>
       <% } %>
+
       <% if (item.linked_report_ref) { %>
-        <div style="margin-top:1rem">
-          <a href="/reports/<%= encodeURIComponent(item.linked_report_ref) %>" class="btn btn--ghost">
-            View Linked Lost Report (<%= item.linked_report_ref %>)
-          </a>
+        <div class="scan-item__actions">
+          <a href="/reports/<%= encodeURIComponent(item.linked_report_ref) %>" class="btn btn--ghost">View lost report (<%= item.linked_report_ref %>)</a>
         </div>
       <% } %>
+
       <% if (isOwner) { %>
-        <div style="margin-top:1.15rem;padding-top:1rem;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:.6rem;align-items:center">
-          <span class="muted" style="font-size:.9rem">This is your tagged item.</span>
-          <a href="/belongings/<%= encodeURIComponent(item.tag_code) %>" class="btn btn--primary">Manage in Vault</a>
-          <button type="button" class="btn btn--ghost"
-                  data-open-sticker
-                  data-sticker-code="<%= item.tag_code %>"
-                  data-sticker-title="<%= item.title %>">Open QR Sticker</button>
+        <div class="scan-owner-row">
+          <p>This is your tagged item.</p>
+          <div class="scan-item__actions">
+            <a href="/belongings/<%= encodeURIComponent(item.tag_code) %>" class="btn btn--primary">Manage in Vault</a>
+            <button type="button" class="btn btn--ghost"
+                    data-open-sticker
+                    data-sticker-code="<%= item.tag_code %>"
+                    data-sticker-title="<%= item.title %>">Open QR sticker</button>
+          </div>
         </div>
       <% } %>
     </section>
-    <section class="belonging-panel">
+
+    <section class="scan-card scan-contact" aria-labelledby="scan-contact-h">
+      <div class="scan-contact__head">
+        <span class="scan-contact__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
+        </span>
+        <div>
+          <% if (isOwner) { %>
+            <h2 id="scan-contact-h">Finder preview</h2>
+            <p>This is what a finder sees after scanning your sticker.</p>
+          <% } else { %>
+            <h2 id="scan-contact-h">I found this item</h2>
+            <p>Your message opens a private chat with the owner. They&rsquo;ll be notified and can reply there.</p>
+          <% } %>
+        </div>
+      </div>
+
       <% if (isOwner) { %>
-        <h2 style="margin-top:0">Finder Preview</h2>
-        <p class="muted">A guest can submit finder details without seeing your contact information. Staff confirm the physical handoff before the system privately notifies you; the QR scan does not publish your item.</p>
-      <% } else if (sent && handoffPending) { %>
-        <h2 style="margin-top:0">Thank you for helping!</h2>
-        <p>Your finder details are saved, but the owner has <strong>not</strong> been notified yet. Please bring the item to the <strong>CSPC Lost and Found Office</strong> or a <strong>campus guard at a gate</strong>. Staff will verify the handoff and then privately notify the owner.</p>
-        <div style="display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1rem">
-          <a href="/" class="btn btn--primary">Go Home</a>
-        </div>
-      <% } else if (sent) { %>
-        <h2 style="margin-top:0">Thank you for helping!</h2>
-        <p>Your message has been delivered to the owner's inbox. You can also turn the item in to the <strong>CSPC Campus Security Desk</strong> or nearest department office if you can't meet directly.</p>
-        <div style="display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1rem">
-          <a href="/reports?kind=lost" class="btn btn--ghost">Browse Lost Board</a>
-          <a href="/" class="btn btn--primary">Go Home</a>
-        </div>
+        <p class="scan-card__text">Signed-in finders can message you from this page. It opens a private chat in your inbox, and your contact details are never shown here. Scanning the sticker does not publish your item.</p>
       <% } else { %>
-        <h2 style="margin-top:0">I Found This &mdash; Contact the Owner</h2>
-        <p class="muted" style="margin-top:0"><% if (identity) { %>Send a message to the owner's WhereITis inbox.<% } else { %>Your details are private to authorized staff and the owner. The owner will only be notified after CSPC staff confirm the item was handed in.<% } %></p>
         <% if (_errors.form) { %>
           <div class="form-alert" role="alert"><%= _errors.form %></div>
         <% } %>
-        <form method="post" action="/qr/<%= encodeURIComponent(item.tag_code) %>/message" novalidate>
-          <% if (!identity) { %>
-            <input type="hidden" name="form_token" value="<%= formToken %>">
-            <div style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden" aria-hidden="true">
-              <label for="finder_website">Website</label>
-              <input id="finder_website" type="text" name="website" tabindex="-1" autocomplete="off">
-            </div>
-          <% } %>
+        <form method="post" action="/qr/<%= encodeURIComponent(item.tag_code) %>/message" class="scan-form" novalidate>
           <div class="field">
             <label for="finder_message">Message to owner <span class="req" aria-hidden="true">*</span></label>
-            <textarea id="finder_message" name="message" class="textarea" rows="4" maxlength="1000" required
+            <textarea id="finder_message" name="message" class="textarea" rows="5" maxlength="800" required
+                      data-charcount data-charcount-max="800"
                       placeholder="e.g. Found this on a bench near CCS Room 204."><%= _values.message || '' %></textarea>
             <% if (_errors.message) { %><p class="field-error"><%= _errors.message %></p><% } %>
           </div>
           <div class="field">
-            <label for="found_location">Where did you find it? <% if (!identity) { %><span class="req" aria-hidden="true">*</span><% } else { %><span class="optional">(optional)</span><% } %></label>
+            <label for="found_location">Where did you find it? <span class="optional">(optional)</span></label>
             <input id="found_location" name="found_location" class="input" type="text" maxlength="160"
-                   <% if (!identity) { %>required<% } %>
                    placeholder="e.g. Main Library, second floor"
                    value="<%= _values.found_location || '' %>">
             <% if (_errors.found_location) { %><p class="field-error"><%= _errors.found_location %></p><% } %>
           </div>
-          <div class="field">
-            <label for="finder_name">Your name <span class="optional">(optional)</span></label>
-            <input id="finder_name" name="finder_name" class="input" type="text" maxlength="120"
-                   placeholder="e.g. Juan Dela Cruz"
-                   value="<%= _values.finder_name || '' %>">
-            <% if (_errors.finder_name) { %><p class="field-error"><%= _errors.finder_name %></p><% } %>
-          </div>
-          <div class="field">
-            <label for="finder_contact">How can the owner reach you? <span class="optional">(optional)</span></label>
-            <input id="finder_contact" name="finder_contact" class="input" type="text" maxlength="160"
-                   placeholder="e.g. CSPC email, FB/Messenger name, or phone"
-                   value="<%= _values.finder_contact || '' %>">
-            <% if (_errors.finder_contact) { %><p class="field-error"><%= _errors.finder_contact %></p><% } %>
-          </div>
-          <button type="submit" class="btn btn--primary" style="width:100%"><%= identity ? 'Send Message to Owner' : 'Save Finder Details' %></button>
+          <button type="submit" class="btn btn--primary scan-form__submit">Send message to owner</button>
+          <p class="scan-form__fine">The owner will see your name in the chat.</p>
         </form>
       <% } %>
     </section>

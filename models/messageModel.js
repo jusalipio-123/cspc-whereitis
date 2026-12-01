@@ -38,13 +38,46 @@ async function findExisting(reportId, userA, userB) {
   return rows[0] ? rows[0].id : null;
 }
 
+// Thread between a finder who scanned a tagged item's QR sticker and that item's owner.
+async function findOrCreateBelongingConversation(belongingId, ownerId, starterId) {
+  const found = await findExistingForBelonging(belongingId, starterId, ownerId);
+  if (found) return found;
+  await pool.execute(
+    `INSERT IGNORE INTO conversations (belonging_id, owner_user_id, starter_user_id)
+     VALUES (?, ?, ?)`,
+    [belongingId, ownerId, starterId]
+  );
+  const [rows] = await pool.execute(
+    'SELECT id FROM conversations WHERE belonging_id = ? AND owner_user_id = ? AND starter_user_id = ?',
+    [belongingId, ownerId, starterId]
+  );
+  return rows[0].id;
+}
+
+async function findExistingForBelonging(belongingId, userA, userB) {
+  const [rows] = await pool.execute(
+    `SELECT id FROM conversations
+     WHERE belonging_id = ?
+       AND ((owner_user_id = ? AND starter_user_id = ?) OR (owner_user_id = ? AND starter_user_id = ?))
+     ORDER BY id ASC LIMIT 1`,
+    [belongingId, userA, userB, userB, userA]
+  );
+  return rows[0] ? rows[0].id : null;
+}
+
+// A chat is about a report OR a tagged item. These columns make both look the same to the views:
+// reference_no / report_title / report_photo / report_kind are filled from whichever one it is.
 const CONV_SELECT = `
-  SELECT c.*, r.reference_no, r.title AS report_title, r.user_id AS report_user_id,
-         CASE WHEN r.hide_details = 1 THEN NULL ELSE r.photo_url END AS report_photo, r.kind AS report_kind, r.status AS report_status,
+  SELECT c.*, COALESCE(r.reference_no, b.tag_code) AS reference_no, COALESCE(r.title, b.title) AS report_title,
+         r.user_id AS report_user_id, b.user_id AS belonging_user_id,
+         CASE WHEN r.hide_details = 1 THEN NULL ELSE r.photo_url END AS report_photo,
+         b.photo_url AS belonging_photo, b.show_photo_public AS belonging_photo_public,
+         COALESCE(r.kind, 'lost') AS report_kind, r.status AS report_status,
          ou.full_name AS owner_name, su.full_name AS starter_name,
          ou.avatar_url AS owner_avatar, su.avatar_url AS starter_avatar
   FROM conversations c
-  JOIN reports r ON r.id = c.report_id
+  LEFT JOIN reports r ON r.id = c.report_id
+  LEFT JOIN belongings b ON b.id = c.belonging_id
   JOIN users ou  ON ou.id = c.owner_user_id
   JOIN users su  ON su.id = c.starter_user_id
 `;
@@ -57,7 +90,22 @@ async function getForUser(id, userId) {
     `${CONV_SELECT} WHERE c.id = ? AND (c.owner_user_id = ? OR c.starter_user_id = ?)`,
     [id, userId, userId]
   );
-  return rows[0] || null;
+  return rows[0] ? decorate(rows[0], userId) : null;
+}
+
+// decorate: where "the item" link goes and which photo to show, for either kind of chat.
+// A tagged item's photo is shown to its owner, or to anyone only if the owner made it public.
+function decorate(row, userId) {
+  if (row.belonging_id) {
+    const owner = row.belonging_user_id === userId;
+    row.is_tag = true;
+    row.item_href = owner ? '/belongings/' + encodeURIComponent(row.reference_no) : '/qr/' + encodeURIComponent(row.reference_no);
+    row.report_photo = (owner || Number(row.belonging_photo_public) === 1) ? row.belonging_photo : null;
+  } else {
+    row.is_tag = false;
+    row.item_href = '/reports/' + encodeURIComponent(row.reference_no);
+  }
+  return row;
 }
 
 async function listForUser(userId) {
@@ -70,7 +118,7 @@ async function listForUser(userId) {
      ORDER BY c.last_message_at DESC`,
     [userId, userId, userId]
   );
-  return rows;
+  return rows.map(function (r) { return decorate(r, userId); });
 }
 
 // unreadTotal: every message sent TO this user (in any of their threads) that is still unread.
@@ -197,7 +245,7 @@ async function countRecentBySender(userId, minutes) {
 }
 
 module.exports = {
-  findOrCreateConversation, findExisting, getForUser, listForUser,
+  findOrCreateConversation, findExisting, findOrCreateBelongingConversation, findExistingForBelonging, getForUser, listForUser,
   listMessages, addMessage, markThreadRead, countRecentBySender,
   unreadTotal, REACTIONS, toggleReaction, messageInConversation,
 };

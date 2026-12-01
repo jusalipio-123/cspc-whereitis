@@ -919,27 +919,113 @@
   color: var(--muted);
 }
 
+/* ===== SCAN LANDING (finder opens a tagged item's QR) ===== */
 .scan-landing {
-  max-width: 840px;
+  max-width: 920px;
   margin-inline: auto;
   padding-block: var(--s-4) var(--s-6);
 }
-.scan-verified-banner {
+.scan-notice {
   display: flex;
   align-items: center;
-  gap: .7rem;
-  padding: .75rem 1rem;
-  border-radius: 14px;
-  background: color-mix(in srgb, #059669 11%, var(--card));
-  border: 1px solid color-mix(in srgb, #059669 32%, transparent);
-  margin-bottom: 1rem;
+  gap: .75rem;
+  padding: .7rem 1rem;
+  margin-bottom: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--card);
   font-size: .9rem;
+  color: var(--muted);
 }
-.scan-verified-banner svg {
-  width: 20px;
-  height: 20px;
-  color: #059669;
+.scan-notice svg { width: 20px; height: 20px; flex: none; color: var(--brand); }
+.scan-notice strong { color: var(--ink); font-weight: 700; }
+
+.scan-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+@media (max-width: 760px) { .scan-grid { grid-template-columns: minmax(0, 1fr); } }
+
+.scan-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.5rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--card-shadow, none);
+}
+@media (max-width: 520px) { .scan-card { padding: 1.1rem; border-radius: 14px; } }
+
+.scan-item__top { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .65rem; }
+.scan-item__code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .78rem;
+  letter-spacing: .04em;
+  padding: .2rem .55rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--muted);
+  background: var(--bg);
+}
+.scan-item__title { margin: 0; font-size: 1.6rem; line-height: 1.2; overflow-wrap: anywhere; }
+.scan-item__meta { margin: -.5rem 0 0; color: var(--muted); font-size: .92rem; }
+.scan-item__photo {
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg);
+  aspect-ratio: 4 / 3;
+}
+.scan-item__photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+.scan-note { padding: .85rem 1rem; border: 1px solid var(--border); border-radius: 12px; background: var(--brand-050); }
+.scan-note__label { display: block; margin-bottom: .2rem; font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.scan-note p { margin: 0; overflow-wrap: anywhere; }
+
+.scan-item__actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+.scan-item__actions .btn { flex: 1 1 auto; justify-content: center; text-align: center; }
+.scan-owner-row { display: flex; flex-direction: column; gap: .75rem; padding-top: 1rem; border-top: 1px solid var(--border); }
+.scan-owner-row p { margin: 0; font-size: .9rem; color: var(--muted); }
+
+.scan-contact__head { display: flex; align-items: flex-start; gap: .85rem; }
+.scan-contact__icon {
   flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--brand-050);
+  color: var(--brand);
+}
+.scan-contact__icon svg { width: 22px; height: 22px; }
+.scan-contact__head h2 { margin: 0; font-size: 1.2rem; line-height: 1.25; }
+.scan-contact__head p { margin: .2rem 0 0; font-size: .9rem; color: var(--muted); }
+
+.scan-form { display: flex; flex-direction: column; gap: 1.1rem; margin: 0; }
+.scan-form .field { margin: 0; }
+.scan-form label { display: block; margin-bottom: .35rem; font-weight: 600; font-size: .92rem; }
+.scan-form .textarea, .scan-form .input { width: 100%; }
+.scan-form .textarea { min-height: 7rem; resize: vertical; }
+.scan-form__submit { width: 100%; justify-content: center; }
+.scan-card__text { margin: 0; font-size: .9rem; color: var(--muted); }
+.scan-form__fine { margin: 0; text-align: center; font-size: .8rem; color: var(--muted); }
+
+/* Error banner: a plain full border (no coloured edge on one side) */
+.scan-landing .form-alert {
+  border: 1px solid color-mix(in srgb, var(--accent-red) 45%, var(--border));
+  border-left-width: 1px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent-red) 7%, var(--card));
+  color: var(--ink);
+  padding: .7rem .9rem;
+  margin: 0;
+  font-size: .9rem;
 }
 
 /* ===== PRINT MODE FOR DIGITAL STICKER MODAL ===== */
