@@ -455,7 +455,7 @@ async function findForMatching(reportId, windowDays) {
      WHERE r.kind = ? AND ${APPROVED}
        AND r.category_id = ?
        AND r.id <> ?
-       AND r.status != 'archived'
+       AND r.status IN ('open', 'matched', 'claimed')
        AND ABS(DATEDIFF(r.occurred_on, ?)) <= ?`,
     [oppositeKind, report.category_id, report.id, report.occurred_on, windowDays]
   );
