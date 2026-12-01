@@ -16,6 +16,8 @@ html.intro-on { overflow: hidden; }
   animation: introHide .4s ease 6s forwards;
 }
 .intro.is-run { animation: none; }
+/* Until intro.js has measured the page, don't flash the un-animated text. */
+.intro.is-run:not(.is-ready) .intro__word { visibility: hidden; }
 .intro.is-out { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .35s ease, visibility 0s linear .35s; }
 
 .intro__bg { position: absolute; inset: 0;
@@ -71,7 +73,7 @@ html.intro-on { overflow: hidden; }
 
 @keyframes introHide { to { opacity: 0; visibility: hidden; } }
 
+/* Reduced motion: intro.js plays a fade-only version; also stop the glow pulse. */
 @media (prefers-reduced-motion: reduce) {
-  .intro { display: none; }
-  html.intro-on { overflow: auto; }
+  .intro__l.hot { animation: none; }
 }

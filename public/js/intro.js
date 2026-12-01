@@ -6,11 +6,11 @@
 (function () {
   'use strict';
 
-  var ALWAYS_PLAY = false;                 // true = every visit, false = once per session
-  var STORAGE_KEY = 'whereitis_intro_seen_v4';
-  // false = play even for visitors whose OS has animations turned off (e.g. for a demo).
-  // If you set this to false, also delete the @media (prefers-reduced-motion) block in intro.css.
-  var RESPECT_REDUCED_MOTION = true;
+  // Plays EVERY time the site is opened (typed address, bookmark, link from another site,
+  // refresh). It does not replay when a visitor clicks "Home" from inside the site.
+  var PLAY_ON_INTERNAL_LINKS = false;      // true = also replay when clicking Home inside the site
+  // Visitors whose system has animations turned off still get the intro, as a calm
+  // version with no movement (fade only), so it always shows but stays accessible.
   var FORCE = !!window.__INTRO_FORCE;      // preview page only
 
   // Timeline in seconds — tweak here.
@@ -24,7 +24,11 @@
   // Only a real width change (rotate / big resize) ends the intro. Browsers also fire
   // 'resize' for scrollbars, toolbars and sidebars (Edge does this a lot), and those
   // must not cut the animation short.
-  function onResize() { if (Math.abs(window.innerWidth - W0) > 80) finish(); }
+  function onResize() {
+    // ignore the resize burst right after the page becomes visible
+    if (!startedAt || Date.now() - startedAt < 800) return;
+    if (Math.abs(window.innerWidth - W0) > 80) finish();
+  }
 
   function drop() {
     done = true;
@@ -36,12 +40,11 @@
     el = null;
   }
 
-  var seen = false;
-  try { seen = sessionStorage.getItem(STORAGE_KEY) === '1'; } catch (e) {}
-  var reduce = RESPECT_REDUCED_MOTION && !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  if (!FORCE && ((seen && !ALWAYS_PLAY) || reduce)) { drop(); return; }
-  try { sessionStorage.setItem(STORAGE_KEY, '1'); } catch (e) {}
-
+  var internal = false;
+  try { internal = !!document.referrer && new URL(document.referrer).origin === window.location.origin; } catch (e) {}
+  if (!FORCE && internal && !PLAY_ON_INTERNAL_LINKS) { drop(); return; }
+  var calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // The overlay is "playing" from now on (this also cancels the CSS no-JS fallback).
   root.classList.add('intro-on');
   el.classList.add('is-run');
 
@@ -63,55 +66,100 @@
     el.style.webkitMaskImage = m; el.style.maskImage = m;
   }
 
-  // ---------- build ----------
-  var word = el.querySelector('.intro__word');
-  var stage = el.querySelector('.intro__stage');
-  var tag = el.querySelector('.intro__tag');
-  var pin = el.querySelector('.intro__pin');
-  var text = word.getAttribute('data-text') || 'Where it is?';
-  var it = text.toLowerCase().indexOf(' it ') + 1;
+  // ---------- start only when the page is really on screen ----------
+  // Browsers (Edge especially) pre-render a page while you are still typing its address,
+  // and background tabs load hidden. In both cases the page has no real size yet and
+  // requestAnimationFrame is paused. Measuring at that point
+  // breaks it, so everything below waits until frames are actually being painted.
+  var t0 = 0, lit = false, startedAt = 0;
+  var rings = [], dots = [], L = [], word, stage, tag, pin, em, it, tipX, tipY, cy, pinS, maxR;
 
-  word.textContent = '';
-  var L = [], i;
-  for (i = 0; i < text.length; i++) {
-    var s = document.createElement('span');
-    s.className = 'intro__l';
-    s.textContent = text.charAt(i);
-    word.appendChild(s); L.push(s);
+  function begin(tries) {
+    if (done) return;
+    if ((window.innerWidth < 50 || window.innerHeight < 50) && tries < 120) {
+      raf = requestAnimationFrame(function () { begin(tries + 1); });
+      return;
+    }
+    start();
+  }
+  raf = requestAnimationFrame(function () { raf = requestAnimationFrame(function () { begin(0); }); });
+
+  function start() {
+    el.classList.add('is-ready');
+    startedAt = Date.now();
+    W0 = window.innerWidth;
+    safety = setTimeout(drop, 12000);      // never trap the visitor
+
+    // ---------- build ----------
+    word = el.querySelector('.intro__word');
+    stage = el.querySelector('.intro__stage');
+    tag = el.querySelector('.intro__tag');
+    pin = el.querySelector('.intro__pin');
+    var text = word.getAttribute('data-text') || 'Where it is?';
+    it = text.toLowerCase().indexOf(' it ') + 1;
+
+    word.textContent = '';
+    var i;
+    for (i = 0; i < text.length; i++) {
+      var s = document.createElement('span');
+      s.className = 'intro__l';
+      s.textContent = text.charAt(i);
+      word.appendChild(s); L.push(s);
+    }
+
+    if (calm) {                            // no-motion version: fades only
+      for (i = 0; i < L.length; i++) L[i].style.opacity = 1;
+      pin.style.display = 'none';
+      stage.style.opacity = 0;
+      raf = requestAnimationFrame(calmFrame);
+      return;
+    }
+
+    em = parseFloat(getComputedStyle(word).fontSize) || 60;
+    var H = word.offsetHeight, r0 = word.getBoundingClientRect();
+    var itCx = it > 0 ? (L[it].offsetLeft + L[it].offsetWidth / 2 + L[it + 1].offsetLeft + L[it + 1].offsetWidth / 2) / 2 : word.offsetWidth / 2;
+    var midY = L[0].offsetTop + L[0].offsetHeight * .56;          // visual centre of the glyphs
+    tipX = r0.left + itCx; tipY = r0.top + H * .1; cy = r0.top + midY;
+    pinS = .9 * em;
+    pin.style.width = pin.style.height = pinS + 'px';
+
+    // lost-item beacons
+    for (i = 0; i < 16; i++) {
+      var d = document.createElement('i');
+      d.className = 'intro__dot';
+      d.style.left = (6 + rnd(i, 1) * 88) + '%';
+      d.style.top = (8 + rnd(i, 2) * 84) + '%';
+      d.innerHTML = '<b></b>';
+      el.insertBefore(d, stage);
+      dots.push({ e: d, b: d.firstChild, t: .3 + rnd(i, 3) * 2.4 });
+    }
+    // sonar rings
+    for (i = 0; i < 3; i++) {
+      var rg = document.createElement('div');
+      rg.className = 'intro__ring';
+      rg.style.left = tipX + 'px'; rg.style.top = cy + 'px';
+      rg.style.width = rg.style.height = (1.1 * em) + 'px';
+      el.appendChild(rg); rings.push(rg);
+    }
+    maxR = Math.hypot(Math.max(tipX, window.innerWidth - tipX), Math.max(cy, window.innerHeight - cy)) + 40;
+
+    raf = requestAnimationFrame(frame);
   }
 
-  var em = parseFloat(getComputedStyle(word).fontSize) || 60;
-  var H = word.offsetHeight, r0 = word.getBoundingClientRect();
-  var itCx = it > 0 ? (L[it].offsetLeft + L[it].offsetWidth / 2 + L[it + 1].offsetLeft + L[it + 1].offsetWidth / 2) / 2 : word.offsetWidth / 2;
-  var midY = L[0].offsetTop + L[0].offsetHeight * .56;          // visual centre of the glyphs
-  var tipX = r0.left + itCx, tipY = r0.top + H * .1, cy = r0.top + midY;
-  var pinS = .9 * em;
-  pin.style.width = pin.style.height = pinS + 'px';
-
-  // lost-item beacons
-  var dots = [];
-  for (i = 0; i < 16; i++) {
-    var d = document.createElement('i');
-    d.className = 'intro__dot';
-    d.style.left = (6 + rnd(i, 1) * 88) + '%';
-    d.style.top = (8 + rnd(i, 2) * 84) + '%';
-    d.innerHTML = '<b></b>';
-    el.insertBefore(d, stage);
-    dots.push({ e: d, b: d.firstChild, t: .3 + rnd(i, 3) * 2.4 });
+  // ---------- calm timeline (reduced motion): fade in, glow "it", fade out, 3.4s ----------
+  function calmFrame(now) {
+    if (done) return;
+    if (!t0) t0 = now;
+    var t = (now - t0) / 1000;
+    if (t >= 3.4) { drop(); return; }
+    stage.style.opacity = clamp(t / .6, 0, 1).toFixed(3);
+    tag.style.opacity = clamp((t - .8) / .6, 0, 1).toFixed(3);
+    if (!lit && t >= 1 && it > 0) { lit = true; L[it].classList.add('hot'); L[it + 1].classList.add('hot'); }
+    el.style.opacity = (1 - clamp((t - 2.6) / .8, 0, 1)).toFixed(3);
+    raf = requestAnimationFrame(calmFrame);
   }
-  // sonar rings
-  var rings = [];
-  for (i = 0; i < 3; i++) {
-    var rg = document.createElement('div');
-    rg.className = 'intro__ring';
-    rg.style.left = tipX + 'px'; rg.style.top = cy + 'px';
-    rg.style.width = rg.style.height = (1.1 * em) + 'px';
-    el.appendChild(rg); rings.push(rg);
-  }
-  var maxR = Math.hypot(Math.max(tipX, window.innerWidth - tipX), Math.max(cy, window.innerHeight - cy)) + 40;
 
   // ---------- timeline ----------
-  var lit = false, t0 = 0;
   function frame(now) {
     if (done) return;
     if (!t0) t0 = now;
@@ -174,7 +222,4 @@
   el.addEventListener('click', finish);
   document.addEventListener('keydown', function () { finish(); }, { once: true });
   window.addEventListener('resize', onResize);
-
-  safety = setTimeout(drop, 12000);        // never trap the visitor
-  raf = requestAnimationFrame(frame);
 })();
