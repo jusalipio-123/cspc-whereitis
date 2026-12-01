@@ -13,9 +13,11 @@
       <h2><%= report.title %></h2>
       <p>Receipt / report number</p>
       <p><code class="thanks__ref"><%= report.reference_no %></code></p>
-      <img src="/qr/<%= encodeURIComponent(report.reference_no) %>/image.svg"
-           alt="QR code for receipt <%= report.reference_no %>" width="200" height="200">
-      <p>Show this QR code or write the number above on the paper receipt.</p>
+      <figure class="thanks__qr">
+        <img src="/qr/<%= encodeURIComponent(report.reference_no) %>/image.svg"
+             alt="QR code for receipt <%= report.reference_no %>" width="200" height="200">
+        <figcaption class="muted">Show this QR code or write the number above on the paper receipt.</figcaption>
+      </figure>
       <p class="muted">The owner is not notified until Staff/Admin confirms receiving the physical item.</p>
     </div>
 
