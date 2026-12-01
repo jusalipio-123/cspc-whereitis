@@ -11,10 +11,7 @@ async function badges() {
        (SELECT COUNT(*) FROM claims cl
           JOIN reports r ON r.id = cl.report_id
          WHERE cl.status = 'pending' AND r.submitter_type = 'guest') AS claimsPending,
-<<<<<<< HEAD
-=======
        (SELECT COUNT(*) FROM guest_claim_requests WHERE status = 'pending') AS guestClaimsPending,
->>>>>>> 31ad91517da43db52cd8a089378967b9c39f04a8
        (SELECT COUNT(*) FROM belonging_alerts
          WHERE sender_user_id IS NULL AND awaiting_office_receipt = 1
            AND office_received_at IS NULL) AS qrAlertsPending`
@@ -22,10 +19,7 @@ async function badges() {
   return {
     guestPending: Number(rows[0].guestPending),
     claimsPending: Number(rows[0].claimsPending),
-<<<<<<< HEAD
-=======
     guestClaimsPending: Number(rows[0].guestClaimsPending),
->>>>>>> 31ad91517da43db52cd8a089378967b9c39f04a8
     qrAlertsPending: Number(rows[0].qrAlertsPending),
   };
 }

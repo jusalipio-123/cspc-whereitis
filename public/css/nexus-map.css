@@ -70,12 +70,9 @@ path.nxmap-pin.nxmap-hit { animation: nxmap-hit-pin 1.4s ease-out; }
 /* ================= Nexus on phones =================
    Everything here sits inside a max-width query, so desktop is unchanged. */
 .nexus-body, .nexus-layout, .nexus-panel, .nexus-panel > * { min-width: 0; }
-<<<<<<< HEAD
-=======
 .nexus .scan-form__filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .nexus .scan-form__filters > label { min-width: 0; }
 .nexus .scan-form__filters select { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; }
->>>>>>> 31ad91517da43db52cd8a089378967b9c39f04a8
 .nxmap__toggle-wrap { margin-left: auto; }
 .nxmap__hint { display: none; margin: 0; font-size: .8rem; color: var(--muted, #667); }
 .nexus-lede__kbd { white-space: normal; }

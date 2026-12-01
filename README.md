@@ -87,11 +87,7 @@ These demo accounts were created with a 4-digit PIN. Each one can sign in **once
 
 ## Database
 
-<<<<<<< HEAD
-The schema has fourteen tables:
-=======
 The schema has nineteen tables:
->>>>>>> 31ad91517da43db52cd8a089378967b9c39f04a8
 
 | Table | Purpose |
 |---|---|
@@ -99,24 +95,16 @@ The schema has nineteen tables:
 | `users` | Accounts: scrypt `password_hash`, `role`, email-verification and password-reset tokens, plus the legacy `pin_salt`/`pin_hash` pair used for one final sign-in before setting a password. |
 | `reports` | The core table — every lost or found item, its category, location, submitter type, moderation state, staff-only guest contact details, and staff-confirmed office receipt. |
 | `claims` | A student's assertion that a found report belongs to them. |
-<<<<<<< HEAD
-| `report_comments`, `report_status_history` | Owner follow-up notes and the append-only status audit trail (NFR-08). |
-=======
 | `guest_claim_requests` | Anonymous in-person claim requests, private to Staff/Admin until verified and handed over. |
 | `report_comments`, `report_status_history` | Owner comments and the append-only status audit trail (NFR-08). |
 | `report_notes` | Private notes for Staff/Admin, used to coordinate report reviews. |
->>>>>>> 31ad91517da43db52cd8a089378967b9c39f04a8
 | `bookmarks` | Many-to-many join between users and reports. |
 | `tags`, `report_tags` | Fixed, seeded tag allow-list and its join table. |
 | `notifications` | In-app badges and inbox entries. |
 | `conversations`, `messages` | Direct messages between registered users about a report. |
 | `counter_sequence` | Row-locked counter that feeds the transactional reference-number generator. |
 
-<<<<<<< HEAD
-`lib/migrate.js` runs on every boot and adds any columns/tables introduced after the original schema, so an old database is upgraded in place (including the guest-report columns). Fresh installs get everything from `schema.sql`.
-=======
 `lib/migrate.js` runs on every boot and adds any columns/tables introduced after the original schema, so an old database is upgraded in place (including guest-report, guest-claim, and staff-note tables). Fresh installs get everything from `schema.sql`.
->>>>>>> 31ad91517da43db52cd8a089378967b9c39f04a8
 
 **ENUM values**
 
@@ -185,13 +173,9 @@ The schema has nineteen tables:
 | GET, POST | `/reset-password` | Public | Step 1: type the code (checked on its own). Step 2: only then choose the new password |
 | GET, POST | `/admin/login` | Public | Compatibility redirect to `/sign-in?next=%2Fadmin` (all roles use one sign-in page) |
 | GET | `/admin` | Admin only | Dashboard, CSV export link, bulk update and lookup management links |
-<<<<<<< HEAD
-| GET | `/admin/staff` | Staff or admin | Guest QR handoffs, pending claims, and aging found items |
-=======
 | GET | `/admin/staff` | Staff or admin | In-person guest claim requests, guest QR handoffs, pending claims, and aging found items |
 | POST | `/admin/staff/guest-claims/:id/confirm` | Staff or admin | Verify identity and ownership, record physical handover, close the report, and notify its registered poster |
 | POST | `/admin/staff/guest-claims/:id/reject` | Staff or admin | Reject an in-person guest claim request (reason required) |
->>>>>>> 31ad91517da43db52cd8a089378967b9c39f04a8
 | POST | `/admin/staff/qr-alerts/:id/received` | Staff or admin | Confirm physical receipt of a guest-found tagged item and notify its owner privately |
 | POST | `/admin/staff/reports/:reference/status` | Staff or admin | Record a verified in-person item handover |
 | GET | `/admin/export.csv` | Admin only | CSV export of this month's reports |
@@ -216,19 +200,12 @@ Anyone can report a **found** item without an account. A guest report needs an i
 
 Claim decisions depend on the report source: the owner decides claims on registered reports; Staff/Admin review claims on guest reports because those reports have no account owner. Staff queues and pending badges include only guest-report claims.
 
-<<<<<<< HEAD
-Online claims require a signed-in account. A person without a CSPC account can bring the report reference and proof of ownership to the CSPC Lost and Found Office; staff verify the claim in person and record the handover on the report.
-
-Spam safeguards on `POST /reports/guest` (`lib/antispam.js`): hidden honeypot field, signed time token (rejects instant, forged and stale posts), per-source rate limit stored in the database (default 3 per 24 hours, keyed by an HMAC of the IP, never the raw IP), duplicate and link checks, and the staff-confirmed physical handoff plus approval step above, which is the control that actually stops fake items from becoming public.
-
-=======
 Online claims require a signed-in account. A person without a CSPC account can submit an in-person claim request from an active found report. The request remains private and pending until Staff/Admin check the claimant's identity and ownership proof in person, then confirm the physical handover. Only staff confirmation closes the report; the registered student who posted it receives an in-app notification. Any other pending online claims are declined as part of the same handover transaction.
 
 Spam safeguards on `POST /reports/guest` (`lib/antispam.js`): hidden honeypot field, signed time token (rejects instant, forged and stale posts), per-source rate limit stored in the database (default 3 per 24 hours, keyed by an HMAC of the IP, never the raw IP), duplicate and link checks, and the staff-confirmed physical handoff plus approval step above, which is the control that actually stops fake items from becoming public.
 
 Anonymous `POST /claims/guest` requests also use the signed time token, honeypot, configured CAPTCHA, link checks, and an HMAC-keyed per-source daily limit. Claim details remain private to Staff/Admin; only staff confirmation records the handover and notifies the report's registered poster.
 
->>>>>>> 31ad91517da43db52cd8a089378967b9c39f04a8
 Registered users keep everything they had (full form with photo and tags, edit while open, withdraw, claims, bookmarks, My Reports) and additionally get in-app notifications (claim filed on their report, status changed, their claim decided, new message) and direct messages with other registered users about a report. Read notifications stay in Inbox history; the badge counts only unread notifications. Existing databases: run `add-guest-reports.sql` once. Fresh installs get it from `schema.sql`.
 
 ### Guest finds an item with a WhereITis QR tag

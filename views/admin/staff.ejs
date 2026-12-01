@@ -3,15 +3,6 @@
 <%- include('../partials/adminOpen', { title: 'Staff queue', active: 'claims' }) %>
 
   <h1>Staff queue</h1>
-<<<<<<< HEAD
-  <p class="muted">Verify guest QR item handoffs, review claims on guest reports, and track found items held longer than 60 days.</p>
-
-  <section aria-labelledby="qr-handoffs-h">
-    <h2 id="qr-handoffs-h">Guest QR handoffs awaiting receipt <span class="muted">(<%= pendingGuestQrAlerts.length %> pending)</span></h2>
-    <p class="muted">Confirm only after physically receiving the tagged item and checking its matching QR code or a paper receipt. The owner is notified privately after confirmation.</p>
-    <% if (!pendingGuestQrAlerts.length) { %>
-      <p>No guest QR handoffs are waiting for receipt.</p>
-=======
   <p class="muted">Review guest in-person claim requests, verify guest QR item handoffs, review claims on guest reports, and track found items held longer than 60 days.</p>
 
   <div class="staff-queue-grid">
@@ -80,7 +71,6 @@
     <p class="muted">Confirm only after physically receiving the tagged item and checking its matching QR code or a paper receipt. The owner is notified privately after confirmation.</p>
     <% if (!pendingGuestQrAlerts.length) { %>
       <p class="staff-queue-empty">No guest QR handoffs are waiting for receipt.</p>
->>>>>>> 31ad91517da43db52cd8a089378967b9c39f04a8
     <% } else { %>
       <div class="table-wrap">
         <table class="table">
@@ -131,17 +121,10 @@
     <% } %>
   </section>
 
-<<<<<<< HEAD
-  <section aria-labelledby="claims-h">
-    <h2 id="claims-h">Pending claims on guest reports</h2>
-    <% if (!pendingClaims.length) { %>
-      <p>No claims on guest reports are waiting for a staff decision.</p>
-=======
   <section class="staff-queue-card<%= pendingClaims.length ? ' staff-queue-card--wide' : '' %>" aria-labelledby="claims-h">
     <h2 id="claims-h">Pending claims on guest reports <span class="muted"><%= pendingClaims.length %> pending</span></h2>
     <% if (!pendingClaims.length) { %>
       <p class="staff-queue-empty">No claims on guest reports are waiting for a staff decision.</p>
->>>>>>> 31ad91517da43db52cd8a089378967b9c39f04a8
     <% } else { %>
       <div class="table-wrap">
         <table class="table">
@@ -164,17 +147,10 @@
     <% } %>
   </section>
 
-<<<<<<< HEAD
-  <section aria-labelledby="aging-h">
-    <h2 id="aging-h">Aging found items</h2>
-    <% if (!aging.length) { %>
-      <p>No found items have been held for more than 60 days.</p>
-=======
   <section class="staff-queue-card<%= aging.length ? ' staff-queue-card--wide' : '' %>" aria-labelledby="aging-h">
     <h2 id="aging-h">Aging found items <span class="muted"><%= aging.length %> items</span></h2>
     <% if (!aging.length) { %>
       <p class="staff-queue-empty">No found items have been held for more than 60 days.</p>
->>>>>>> 31ad91517da43db52cd8a089378967b9c39f04a8
     <% } else { %>
       <div class="table-wrap">
         <table class="table">
@@ -200,9 +176,6 @@
       </div>
     <% } %>
   </section>
-<<<<<<< HEAD
-=======
   </div>
->>>>>>> 31ad91517da43db52cd8a089378967b9c39f04a8
 
 <%- include('../partials/adminClose') %>

@@ -12,12 +12,9 @@ const validate = require('../middleware/validate');
 const { requireIdentity } = require('../middleware/identity');
 const { requireViewer } = require('../middleware/roles');
 const notificationModel = require('../models/notificationModel');
-<<<<<<< HEAD
-=======
 const guestClaimRequestModel = require('../models/guestClaimRequestModel');
 const antispam = require('../lib/antispam');
 const captcha = require('../lib/captcha');
->>>>>>> 31ad91517da43db52cd8a089378967b9c39f04a8
 
 // Shared validation for the claim form — used by both the pre-check and
 // the actual POST /, so the rules can never drift apart.
@@ -68,8 +65,6 @@ function validateAnswer(body, report, values, errors) {
   if (!r.ok) errors.verification_answer = r.error;
 }
 
-<<<<<<< HEAD
-=======
 function validateGuestClaimFields(body, report) {
   const errors = {};
   const values = {};
@@ -226,7 +221,6 @@ router.post('/guest', async (req, res, next) => {
   }
 });
 
->>>>>>> 31ad91517da43db52cd8a089378967b9c39f04a8
 // Keep a return path when redirecting guests to sign in before they claim.
 router.get('/new', async (req, res, next) => {
   if (!req.identity) {
@@ -450,12 +444,9 @@ router.post('/:id/approve', requireViewer, async (req, res, next) => {
     } catch (err) {
       if (err.message === 'This claim was already decided.') {
         return res.redirect(303, `/claims/${claim.id}?flash=err:${encodeURIComponent(err.message)}`);
-<<<<<<< HEAD
-=======
       }
       if (err.message === 'This report is already closed.') {
         return res.redirect(303, `/claims/${claim.id}?flash=err:${encodeURIComponent(err.message)}`);
->>>>>>> 31ad91517da43db52cd8a089378967b9c39f04a8
       }
       throw err;
     }
