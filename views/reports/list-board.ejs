@@ -6,12 +6,23 @@
   const _kind = cfg.mode;
   const _activeTotal = facets.categories.reduce(function (a, c) { return a + Number(c.n); }, 0);
   const _hasExpiring = (typeof expiring !== 'undefined') && expiring && expiring.length;
+
+  // Phone layout: the active filters become removable chips, and the Filters button shows how many are on.
+  const _whenNames = {}; [[7, 'Past week'], [30, 'Past 30 days'], [90, 'Past 90 days']].forEach(function (w) { _whenNames[daysAgo(w[0])] = w[1]; });
+  const _catHit = facets.categories.filter(function (c) { return c.slug === filters.category; })[0];
+  const _locHit = facets.locations.filter(function (l) { return String(l.id) === String(filters.location); })[0];
+  const _active = [];
+  if (filters.category) _active.push({ label: _catHit ? _catHit.name : filters.category, href: urlWith({ category: '' }) });
+  if (filters.location) _active.push({ label: _locHit ? _locHit.name : 'Selected place', href: urlWith({ location: '' }) });
+  if (filters.from) _active.push({ label: _whenNames[filters.from] || ('Since ' + filters.from), href: urlWith({ from: '' }) });
+  if (filters.tag) _active.push({ label: '#' + filters.tag, href: urlWith({ tag: '' }) });
 %>
-<section class="board-hero board-hero--found">
+<section class="board-hero board-hero--found<%= cfg.lead ? ' board-hero--lead' : '' %>">
   <div>
     <p class="page-head__eyebrow"><%= cfg.eyebrow %></p>
     <h1><%= cfg.title %></h1>
-    <p><%- cfg.intro.replace('{n}', String(_activeTotal)) %></p>
+    <p class="board-hero__intro"><%- cfg.intro.replace('{n}', String(_activeTotal)) %></p>
+    <% if (cfg.lead) { %><p class="board-hero__lead"><%= cfg.lead %></p><% } %>
     <div class="board-hero__cta">
       <a class="btn <%= cfg.primaryClass %>" href="<%= cfg.primaryHref %>"><%= cfg.primaryLabel %></a>
       <a class="btn btn--ghost" href="<%= cfg.ghostHref %>"><%= cfg.ghostLabel %></a>
@@ -24,7 +35,7 @@
 
 <div class="board-layout">
   <aside class="side" aria-label="Narrow the list">
-    <form method="get" action="/reports" class="side__search">
+    <form id="bd-form" method="get" action="/reports" class="side__search">
       <input type="hidden" name="kind" value="<%= _kind %>">
       <% if (scope === 'all') { %><input type="hidden" name="scope" value="all"><% } %>
       <% if (sort !== 'newest') { %><input type="hidden" name="sort" value="<%= sort %>"><% } %>
@@ -32,12 +43,29 @@
       <% if (filters.location) { %><input type="hidden" name="location" value="<%= filters.location %>"><% } %>
       <% if (filters.tag) { %><input type="hidden" name="tag" value="<%= filters.tag %>"><% } %>
       <label class="visually-hidden" for="bd-q"><%= cfg.searchLabel %></label>
-      <input id="bd-q" type="search" name="q" class="input" placeholder="<%= cfg.searchPlaceholder %>" value="<%= filters.q || '' %>">
+      <div class="side__searchbox">
+        <span class="side__searchico" aria-hidden="true"><%- icons.search %></span>
+        <input id="bd-q" type="search" name="q" class="input" placeholder="<%= cfg.searchPlaceholder %>" value="<%= filters.q || '' %>">
+      </div>
+      <button type="button" class="side__filterbtn" data-filters-open aria-controls="bd-filters" aria-expanded="false">Filters<% if (_active.length) { %><span class="side__badge"><%= _active.length %></span><% } %></button>
       <label class="visually-hidden" for="bd-from"><%= cfg.whenLabel %> (date)</label>
-      <input id="bd-from" type="date" name="from" class="input" title="<%= cfg.whenLabel %> (date)" value="<%= filters.from || '' %>">
+      <input id="bd-from" type="date" name="from" class="input side__date" title="<%= cfg.whenLabel %> (date)" value="<%= filters.from || '' %>">
       <button class="btn <%= cfg.primaryClass %> btn--sm" type="submit">Search</button>
     </form>
 
+    <% if (_active.length) { %>
+      <div class="board-active" aria-label="Active filters">
+        <% _active.forEach(function (a) { %><a class="board-active__chip" href="<%= a.href %>" aria-label="Remove filter: <%= a.label %>"><%= a.label %> <span aria-hidden="true">&times;</span></a><% }); %>
+      </div>
+    <% } %>
+
+    <div class="side__filters" id="bd-filters" aria-label="Filters">
+    <div class="sheet__head">
+      <h2>Filters</h2>
+      <a class="sheet__clear" href="/reports?kind=<%= _kind %>">Clear all</a>
+      <button type="button" class="sheet__close" data-filters-close aria-label="Close filters">&times;</button>
+    </div>
+    <div class="sheet__body">
     <h2 class="side__h">Category</h2>
     <ul class="facet">
       <li><a href="<%= urlWith({ category: '' }) %>"<%- !filters.category ? ' aria-current="true"' : '' %>>All categories</a></li>
@@ -66,6 +94,10 @@
       <a href="<%= urlWith({ scope: scope === 'all' ? '' : 'all' }) %>"><%= scope === 'all' ? 'Hide reunited / closed items' : 'Also show reunited / closed items' %></a><br>
       <a href="/reports?kind=<%= _kind %>">Clear all filters</a>
     </p>
+    </div>
+    <div class="sheet__foot"><button type="button" class="btn <%= cfg.primaryClass %>" data-filters-close>Done</button></div>
+    </div>
+    <div class="sheet__scrim" data-filters-close></div>
   </aside>
 
   <section aria-label="<%= cfg.sectionLabel %>">
@@ -88,6 +120,14 @@
         <a href="<%= urlWith({ sort: 'oldest' }) %>"<%- sort === 'oldest' ? ' aria-current="true"' : '' %>><%= cfg.oldestLabel %></a>
         <a href="<%= urlWith({ sort: 'title' }) %>"<%- sort === 'title' ? ' aria-current="true"' : '' %>>Name A&ndash;Z</a>
       </nav>
+      <label class="sort-select">
+        <span class="visually-hidden">Sort</span>
+        <select data-nav>
+          <option value="<%= urlWith({ sort: '' }) %>"<%- sort === 'newest' ? ' selected' : '' %>>Newest reports</option>
+          <option value="<%= urlWith({ sort: 'oldest' }) %>"<%- sort === 'oldest' ? ' selected' : '' %>><%= cfg.oldestLabel %></option>
+          <option value="<%= urlWith({ sort: 'title' }) %>"<%- sort === 'title' ? ' selected' : '' %>>Name A&ndash;Z</option>
+        </select>
+      </label>
     </div>
 
     <% if (rows.length === 0) { %>
@@ -118,3 +158,4 @@
     <% } %>
   </section>
 </div>
+<script src="/js/board-filters.js?v=1" defer></script>
