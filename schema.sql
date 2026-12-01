@@ -347,6 +347,7 @@ CREATE TABLE guest_claim_requests (
   id                        INT AUTO_INCREMENT PRIMARY KEY,
   report_id                 INT NOT NULL,
   claimant_name             VARCHAR(120) NOT NULL,
+  contact_info              VARCHAR(160) NULL,
   proof_text                VARCHAR(1000) NOT NULL,
   distinguishing_features   VARCHAR(500) NOT NULL,
   verification_answer       VARCHAR(500) NULL,

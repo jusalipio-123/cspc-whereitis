@@ -65,6 +65,26 @@ function validateAnswer(body, report, values, errors) {
   if (!r.ok) errors.verification_answer = r.error;
 }
 
+// Staff reach the claimant through this, so it must look like a real email or phone number.
+// Email is preferred, but staff decide how to follow up. Links are rejected separately.
+const CONTACT_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+function validateContactInfo(value) {
+  const v = String(value || '').trim();
+  if (!v) return { ok: false, value: v, error: 'Contact information is required.' };
+  if (v.length > 160) return { ok: false, value: v, error: 'Contact information must be 160 characters or fewer.' };
+  if (v.includes('@')) {
+    if (!CONTACT_EMAIL_RE.test(v)) {
+      return { ok: false, value: v, error: 'Enter a valid email address, for example name@gmail.com.' };
+    }
+    return { ok: true, value: v, error: null };
+  }
+  const digits = v.replace(/\D/g, '');
+  if (digits.length < 7 || !/^[0-9+()\-\s.]+$/.test(v)) {
+    return { ok: false, value: v, error: 'Enter a valid email address or phone number.' };
+  }
+  return { ok: true, value: v, error: null };
+}
+
 function validateGuestClaimFields(body, report) {
   const errors = {};
   const values = {};
@@ -75,6 +95,10 @@ function validateGuestClaimFields(body, report) {
   )(body.claimant_name);
   values.claimant_name = nameResult.value;
   if (!nameResult.ok) errors.claimant_name = nameResult.error;
+
+  const contactResult = validateContactInfo(body.contact_info);
+  values.contact_info = contactResult.value;
+  if (!contactResult.ok) errors.contact_info = contactResult.error;
 
   const proofResult = validate.compose(
     validate.required('Proof of ownership'),
@@ -135,6 +159,13 @@ router.get('/guest/new', async (req, res, next) => {
   }
 });
 
+// GET /guest/thanks — confirmation shown after a guest claim request. Echoes a well-formed
+// reference only (no DB lookup), so a made-up number cannot be used to probe for reports.
+router.get('/guest/thanks', (req, res) => {
+  const ref = typeof req.query.ref === 'string' && /^LF-\d{4}-\d{4}$/.test(req.query.ref) ? req.query.ref : '';
+  res.render('claims/guestThanks', { title: 'Claim request received', ref });
+});
+
 router.post('/guest', async (req, res, next) => {
   const body = req.body || {};
   const reportReference = typeof body.report_reference === 'string' ? body.report_reference : '';
@@ -179,7 +210,8 @@ router.post('/guest', async (req, res, next) => {
     if (!human.ok) return renderErrors(report, { form: human.message }, body);
 
     const { values, errors } = validateGuestClaimFields(body, report);
-    if (antispam.containsLink(values.proof_text) || antispam.containsLink(values.distinguishing_features)) {
+    if (antispam.containsLink(values.proof_text) || antispam.containsLink(values.distinguishing_features)
+        || antispam.containsLink(values.contact_info)) {
       errors.form = 'Links are not allowed in a claim request.';
     }
 
@@ -198,6 +230,7 @@ router.post('/guest', async (req, res, next) => {
       await guestClaimRequestModel.create({
         report_id: report.id,
         claimant_name: values.claimant_name,
+        contact_info: values.contact_info,
         proof_text: values.proof_text,
         distinguishing_features: values.distinguishing_features,
         verification_answer: values.verification_answer || null,
@@ -215,7 +248,7 @@ router.post('/guest', async (req, res, next) => {
       throw err;
     }
 
-    res.redirect(303, `/reports/${report.reference_no}?flash=ok:${encodeURIComponent('Request sent. Staff will verify your identity and ownership in person before handing over the item.')}`);
+    res.redirect(303, `/claims/guest/thanks?ref=${encodeURIComponent(report.reference_no)}`);
   } catch (err) {
     next(err);
   }

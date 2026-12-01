@@ -1,0 +1,35 @@
+<!-- CSPC WhereITis — views/claims/guestThanks.ejs
+     Shown after a guest submits an in-person claim request. -->
+<%- include('../partials/head', { title: title }) %>
+<%- include('../partials/nav') %>
+
+<main id="main" class="container">
+  <section class="thanks">
+    <p class="page-head__eyebrow">Request received</p>
+    <h1>Your claim request has been submitted</h1>
+
+    <% if (ref) { %>
+      <p>Item reference: <code class="thanks__ref"><%= ref %></code></p>
+    <% } %>
+
+    <div class="card upgrade-card thanks__upgrade" role="note">
+      <h2>Please wait for staff to validate your request</h2>
+      <p><strong>Do not visit the office yet.</strong> Staff will review the details you provided and contact you using the contact information you gave. They will tell you when you may come to the Lost and Found Office.</p>
+    </div>
+
+    <h2>What happens next</h2>
+    <ol>
+      <li>Staff review your proof of ownership and the details you submitted.</li>
+      <li>If your request is validated, staff contact you and give you a date to visit the office.</li>
+      <li>Bring a valid ID, the item reference<% if (ref) { %> (<code><%= ref %></code>)<% } %> and any supporting proof. Staff will verify your identity and ownership in person before the item is released.</li>
+    </ol>
+    <p class="muted">Submitting a request does not reserve or release the item. Requests that cannot be validated may be declined by staff.</p>
+
+    <p class="thanks__links">
+      <% if (ref) { %><a class="btn btn--ghost" href="/reports/<%= encodeURIComponent(ref) %>">Back to the item</a><% } %>
+      <a class="btn btn--primary" href="/">Back to home</a>
+    </p>
+  </section>
+</main>
+
+<%- include('../partials/foot') %>

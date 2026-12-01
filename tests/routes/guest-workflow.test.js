@@ -435,16 +435,27 @@ describe('guest found-item workflow', () => {
       website: '',
       report_reference: report.reference_no,
       claimant_name: 'Guest claimant',
+      contact_info: 'guest.claimant@gmail.com',
       proof_text: 'I lost this item near the library and can describe what was inside.',
       distinguishing_features: 'It has a small blue mark beside the zipper and a label inside.',
     });
     expect(submitted.status).toBe(303);
+    expect(submitted.headers.location).toBe(`/claims/guest/thanks?ref=${report.reference_no}`);
+
+    const thanks = await anonymousAgent.get(submitted.headers.location);
+    expect(thanks.status).toBe(200);
+    expect(thanks.text).toContain('Please wait for staff to validate your request');
+    expect(thanks.text).toContain('Do not visit the office yet');
 
     const [requests] = await pool.execute(
-      'SELECT status, claimant_name FROM guest_claim_requests WHERE report_id = ?',
+      'SELECT status, claimant_name, contact_info FROM guest_claim_requests WHERE report_id = ?',
       [report.id]
     );
-    expect(requests).toEqual([{ status: 'pending', claimant_name: 'Guest claimant' }]);
+    expect(requests).toEqual([{
+      status: 'pending',
+      claimant_name: 'Guest claimant',
+      contact_info: 'guest.claimant@gmail.com',
+    }]);
     expect((await reportModel.findByReference(report.reference_no)).status).toBe('open');
     const [staffNotifications] = await pool.execute(
       `SELECT u.role, n.is_read

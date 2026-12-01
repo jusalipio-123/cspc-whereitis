@@ -22,12 +22,13 @@ async function create(data) {
 
     const [result] = await conn.execute(
       `INSERT INTO guest_claim_requests (
-         report_id, claimant_name, proof_text, distinguishing_features,
+         report_id, claimant_name, contact_info, proof_text, distinguishing_features,
          verification_answer, submitter_ip_hash
-       ) VALUES (?, ?, ?, ?, ?, ?)`,
+       ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
       [
         data.report_id,
         data.claimant_name,
+        data.contact_info || null,
         data.proof_text,
         data.distinguishing_features,
         data.verification_answer || null,
@@ -56,7 +57,7 @@ async function countRecentBySource(sourceHash, since) {
 
 async function listPending() {
   const [rows] = await pool.execute(
-    `SELECT g.id, g.report_id, g.claimant_name, g.proof_text, g.distinguishing_features,
+    `SELECT g.id, g.report_id, g.claimant_name, g.contact_info, g.proof_text, g.distinguishing_features,
             g.verification_answer, g.created_at,
             r.reference_no, r.title AS report_title, r.status AS report_status,
             r.user_id AS report_owner_id, owner.full_name AS report_owner_name
