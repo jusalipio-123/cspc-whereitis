@@ -228,16 +228,18 @@ function isSafeRelativePath(path) {
 // GET /my-reports
 async function myReportsIndexHandler(req, res, next) {
   try {
-    const [reports, claims, bookmarks, incomingClaims] = await Promise.all([
+    const [reports, claims, bookmarks, incomingClaims, belongings] = await Promise.all([
       reportModel.findByUser(req.identity.userId),
       claimModel.listByUser(req.identity.userId),
       bookmarkModel.listByUser(req.identity.userId),
       claimModel.listForOwner(req.identity.userId),
+      belongingModel.listByUser(req.identity.userId),
     ]);
 
     res.render('myReports/index', {
       title: 'My Reports',
       reports,
+      belongings,
       claims,
       incomingClaims,
       bookmarks,
