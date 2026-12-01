@@ -92,7 +92,7 @@
         <col class="adm-loc-col-actions">
       </colgroup>
       <thead>
-        <tr><th>Name</th><th>Zone</th><th>Visibility</th><th>On Nexus map</th><th>Reports</th><th><span class="sr-only">Actions</span></th></tr>
+        <tr><th>Name</th><th>Zone</th><th>Visibility</th><th>On Nexus map</th><th class="adm-loc-num">Reports</th><th class="adm-loc-th-actions">Actions</th></tr>
       </thead>
       <tbody data-loc-body>
         <% locations.forEach(function (l) { %>
@@ -103,21 +103,25 @@
               data-public="<%= l.is_public ? '1' : '0' %>"
               data-unplaced="<%= (!l.is_other && !l.parent_id && !_isPlaced) ? '1' : '0' %>"
               data-system="<%= l.is_other ? '1' : '0' %>">
-            <td><%= l.name %><% if (l.is_other) { %> <span class="pill pill--info">Other</span><% } %></td>
+            <td>
+              <div class="adm-loc-name"><%= l.name %><% if (l.is_other) { %> <span class="pill pill--info">Other</span><% } %></div>
+              <% if (!l.is_other && _u.reports > 0) { %><div class="adm-loc-note">In use</div>
+              <% } else if (!l.is_other && _u.rooms > 0) { %><div class="adm-loc-note"><%= _u.rooms %> <%= _u.rooms === 1 ? 'room' : 'rooms' %> inside</div><% } %>
+            </td>
             <td><%= l.zone || '—' %></td>
             <td>
               <% if (l.is_other) { %><span class="muted adm-small">System option</span>
-              <% } else if (l.is_public) { %><span class="adm-state adm-state--ok">Public</span>
-              <% } else { %><span class="adm-state adm-state--off">Staff only</span><% } %>
+              <% } else if (l.is_public) { %><span class="adm-state">Public</span>
+              <% } else { %><span class="adm-state">Staff only</span><% } %>
             </td>
             <td>
               <% if (l.is_other) { %>—
               <% } else if (l.parent_id) { %><span class="muted adm-small">Inside a building</span>
               <% } else if (!l.is_public) { %><span class="muted adm-small">Hidden</span>
-              <% } else if (_isPlaced) { %><span class="adm-state adm-state--ok">On map</span>
-              <% } else { %><span class="adm-state adm-state--warn">Not placed</span><% } %>
+              <% } else if (_isPlaced) { %><span class="adm-state">On map</span>
+              <% } else { %><span class="adm-state">Not placed</span><% } %>
             </td>
-            <td><%= _u.reports %></td>
+            <td class="adm-loc-num"><%= _u.reports %></td>
             <td class="adm-col-actions">
               <% if (l.is_other) { %>
                 <span class="muted adm-small">System option</span>
@@ -125,15 +129,13 @@
                 <div class="adm-loc-actions">
                   <% if (!l.parent_id) { %>
                     <a class="btn btn--ghost btn--sm" href="/admin/map?select=<%= l.id %>"><%= _isPlaced ? 'Edit pin' : 'Place on map' %></a>
-                  <% } %>
+                  <% } else { %><span aria-hidden="true"></span><% } %>
                   <form method="post" action="/admin/locations/<%= l.id %>/visibility" class="adm-inline">
                     <input type="hidden" name="is_public" value="<%= l.is_public ? '0' : '1' %>">
                     <button class="btn btn--ghost btn--sm" type="submit"><%= l.is_public ? 'Make staff-only' : 'Make public' %></button>
                   </form>
-                  <% if (_u.reports > 0) { %>
-                    <span class="muted adm-small">In use</span>
-                  <% } else if (_u.rooms > 0) { %>
-                    <span class="muted adm-small"><%= _u.rooms %> <%= _u.rooms === 1 ? 'room' : 'rooms' %> inside</span>
+                  <% if (_u.reports > 0 || _u.rooms > 0) { %>
+                    <span aria-hidden="true"></span>
                   <% } else { %>
                     <form method="post" action="/admin/locations/<%= l.id %>/delete" class="adm-inline" data-confirm="Delete <%= l.name %>? This cannot be undone.">
                       <button class="btn btn--ghost btn--sm adm-del" type="submit">Delete</button>

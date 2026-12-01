@@ -101,25 +101,27 @@
 
 /* Keep the long list and its header together without squeezing the row controls. */
 .adm-loc-wrap { max-height: min(68vh, 640px); overflow: auto; }
-.adm-loc-table { min-width: 1020px; table-layout: fixed; }
-.adm-loc-col-name { width: 20%; }
-.adm-loc-col-zone { width: 12%; }
-.adm-loc-col-visibility { width: 14%; }
-.adm-loc-col-map { width: 17%; }
+.adm-loc-table { min-width: 1100px; table-layout: fixed; }
+.adm-loc-col-name { width: 22%; }
+.adm-loc-col-zone { width: 15%; }
+.adm-loc-col-visibility { width: 10%; }
+.adm-loc-col-map { width: 12%; }
 .adm-loc-col-reports { width: 7%; }
-.adm-loc-col-actions { width: 30%; }
+.adm-loc-col-actions { width: 34%; }
 .adm-loc-table thead th { position: sticky; top: 0; z-index: 1; background: var(--brand-050); box-shadow: 0 1px 0 var(--border); }
 .adm-loc-table tr[hidden] { display: none; }
-.adm-loc-table .adm-col-actions { min-width: 18rem; white-space: normal; text-align: left !important; vertical-align: middle; }
-.adm-loc-actions { display: grid; grid-template-columns: repeat(2, max-content); justify-content: start; align-items: center; gap: .45rem .55rem; }
-.adm-loc-actions > * { margin: 0; }
-.adm-loc-actions .adm-inline { display: inline-flex; }
-.adm-loc-actions .adm-small { white-space: nowrap; }
-
-/* Status pills: tinted background + same-hue text, 5:1 or better in both themes */
-.adm-state { display: inline-block; padding: .15rem .6rem; border-radius: 999px; font-size: .75rem; font-weight: 700; white-space: nowrap; }
-.adm-state--ok   { color: var(--ok);    background: color-mix(in srgb, var(--ok) 14%, var(--card)); }
-.adm-state--warn { color: var(--warn);  background: color-mix(in srgb, var(--warn) 16%, var(--card)); }
-.adm-state--off  { color: var(--muted); background: color-mix(in srgb, var(--muted) 14%, var(--card)); }
+.adm-loc-table td { vertical-align: middle; }
+.adm-loc-name { font-weight: 500; }
+.adm-loc-note { margin-top: .15rem; font-size: .78rem; color: var(--muted); }
+.adm-loc-num { text-align: right !important; padding-right: 1.5rem !important; font-variant-numeric: tabular-nums; }
+.adm-loc-th-actions { text-align: right !important; }
+.adm-loc-table .adm-col-actions { white-space: nowrap; text-align: right !important; vertical-align: middle; }
+/* three fixed slots: pin | visibility | delete, so buttons line up in every row */
+.adm-loc-actions { display: grid; grid-template-columns: 7.5rem 9.5rem 5.5rem; justify-content: end; align-items: center; gap: .5rem; }
+.adm-loc-actions > * { margin: 0; min-width: 0; }
+.adm-loc-actions .adm-inline { display: block; }
+.adm-loc-actions .btn { width: 100%; justify-content: center; text-align: center; white-space: nowrap; }
+/* plain text states, no colored pill */
+.adm-state { font-size: .9rem; font-weight: 400; color: inherit; background: none; padding: 0; border-radius: 0; white-space: nowrap; }
 
 @media (prefers-reduced-motion: reduce) { .adm-add__plus { transition: none; } }
