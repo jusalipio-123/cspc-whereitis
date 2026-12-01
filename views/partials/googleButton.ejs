@@ -46,6 +46,9 @@
   <% } %>
 
   <p class="field-hint auth-google__error" id="google-error" role="alert" hidden></p>
+  <% if (_googleEnabled && _googleMode === 'signup') { %>
+    <p class="field-hint">After Google verifies your CSPC account, you will create a separate WhereITis password. Never enter your Google password here.</p>
+  <% } %>
 </div>
 
 <% if (_googleEnabled) { %>

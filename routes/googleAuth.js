@@ -3,7 +3,7 @@
 // -----------------------------------------------------------------------
 // The browser gets an ID token from Google and POSTs it here. We verify the
 // token with Google's tokeninfo endpoint, then either link it to an existing
-// account with the same email or create a verified, passwordless account.
+// account with the same email or create a verified account.
 // Finally we set the SAME whereitis_id cookie the password flow uses, so the
 // rest of the app does not need to know how the person signed in.
 //
@@ -166,7 +166,10 @@ router.post('/', async (req, res) => {
     await signInAs(res, user);
 
     const nextPath = isSafeRelativePath(req.body.next) ? req.body.next : '';
-    const redirect = allowedNext(nextPath, user.role) ? nextPath : dashboardFor(user.role);
+    const destination = allowedNext(nextPath, user.role) ? nextPath : dashboardFor(user.role);
+    const redirect = (await userModel.needsPasswordSetup(user.id))
+      ? '/set-password?next=' + encodeURIComponent(destination)
+      : destination;
     return res.json({ ok: true, redirect });
   } catch (err) {
     return res.status(401).json({ ok: false, error: err.message || 'Google sign-in failed.' });
