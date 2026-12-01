@@ -9,29 +9,37 @@ const { pool } = require('../db');
 // findOrCreateConversation: UNIQUE (report_id, starter_user_id) means a
 // second "Message" click reopens the same thread. INSERT IGNORE + re-select
 // is race-safe if the button is double-clicked.
+// ownerId is simply "the person being written to" (the report's poster, or a commenter).
+// A thread between the same two people about the same report is reused in EITHER direction.
 async function findOrCreateConversation(reportId, ownerId, starterId) {
+  const found = await findExisting(reportId, starterId, ownerId);
+  if (found) return found;
   await pool.execute(
     `INSERT IGNORE INTO conversations (report_id, owner_user_id, starter_user_id)
      VALUES (?, ?, ?)`,
     [reportId, ownerId, starterId]
   );
   const [rows] = await pool.execute(
-    'SELECT id FROM conversations WHERE report_id = ? AND starter_user_id = ?',
-    [reportId, starterId]
+    'SELECT id FROM conversations WHERE report_id = ? AND owner_user_id = ? AND starter_user_id = ?',
+    [reportId, ownerId, starterId]
   );
   return rows[0].id;
 }
 
-async function findExisting(reportId, starterId) {
+// findExisting: the thread between these two people about this report, whoever started it.
+async function findExisting(reportId, userA, userB) {
   const [rows] = await pool.execute(
-    'SELECT id FROM conversations WHERE report_id = ? AND starter_user_id = ?',
-    [reportId, starterId]
+    `SELECT id FROM conversations
+     WHERE report_id = ?
+       AND ((owner_user_id = ? AND starter_user_id = ?) OR (owner_user_id = ? AND starter_user_id = ?))
+     ORDER BY id ASC LIMIT 1`,
+    [reportId, userA, userB, userB, userA]
   );
   return rows[0] ? rows[0].id : null;
 }
 
 const CONV_SELECT = `
-  SELECT c.*, r.reference_no, r.title AS report_title,
+  SELECT c.*, r.reference_no, r.title AS report_title, r.user_id AS report_user_id,
          CASE WHEN r.hide_details = 1 THEN NULL ELSE r.photo_url END AS report_photo, r.kind AS report_kind, r.status AS report_status,
          ou.full_name AS owner_name, su.full_name AS starter_name,
          ou.avatar_url AS owner_avatar, su.avatar_url AS starter_avatar

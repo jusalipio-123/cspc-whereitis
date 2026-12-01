@@ -379,10 +379,42 @@ main > .container > section:last-child { margin-bottom: 0; }
 .detail__actions { display: flex; gap: var(--s-2); flex-wrap: wrap; align-items: center; margin-bottom: var(--s-4); }
 .matches { margin-bottom: var(--s-4); }
 .comments { margin-top: var(--s-4); }
+.comments__head { display: flex; align-items: center; gap: .6rem; margin: 0 0 var(--s-3); }
+.comments__head h2 { margin: 0; }
+.comments__count { font-size: .8rem; font-weight: 600; padding: .1rem .6rem; border-radius: 999px; background: var(--brand-050); color: var(--brand); }
+.comments__empty { margin: 0 0 var(--s-3); padding: var(--s-3); border: 1px dashed var(--border); border-radius: var(--radius-card); color: var(--muted); text-align: center; }
 .comment-list { list-style: none; padding: 0; margin: 0 0 var(--s-3); }
-.comment { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-card); padding: var(--s-3); margin-bottom: var(--s-2); }
-.comment__meta { font-size: .85rem; color: var(--muted); margin: 0 0 var(--s-1); }
-.comment__body { margin: 0; }
+.comment { position: relative; display: flex; align-items: flex-start; gap: .85rem; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: .9rem 1rem; margin-bottom: .6rem; }
+.comment__avatar { all: unset; flex: none; cursor: pointer; border-radius: 50%; line-height: 0; }
+.comment__avatar .avatar { width: 42px; height: 42px; font-size: .9rem; }
+.comment__avatar:hover .avatar { border-color: var(--brand); }
+.comment__avatar:focus-visible, .comment__name:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.comment__main { flex: 1; min-width: 0; }
+.comment__meta { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .55rem; margin: 0 0 .15rem; }
+.comment__name { all: unset; cursor: pointer; font-weight: 700; font-size: .95rem; color: var(--ink); border-radius: 3px; }
+.comment__name:hover { text-decoration: underline; text-underline-offset: 2px; color: var(--brand); }
+.comment__badge { font-size: .7rem; font-weight: 600; padding: .05rem .5rem; border-radius: 999px; background: var(--brand-050); color: var(--muted); }
+.comment__badge--owner { background: color-mix(in srgb, var(--amber) 16%, transparent); color: var(--amber); }
+.comment__time { font-size: .8rem; color: var(--muted); }
+.comment__body { margin: 0; font-size: .95rem; line-height: 1.6; overflow-wrap: anywhere; white-space: pre-line; }
+
+/* Profile popover (opens from a commenter's picture or name) */
+.profile-pop { position: absolute; z-index: 20; left: .75rem; top: 3.6rem; width: min(280px, calc(100% - 1.5rem)); background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: .9rem; box-shadow: 0 12px 32px rgba(0, 0, 0, .18); }
+.profile-pop[hidden] { display: none; }
+.profile-pop__top { display: flex; align-items: center; gap: .8rem; margin-bottom: .8rem; }
+.profile-pop .avatar--xl { width: 56px; height: 56px; font-size: 1.15rem; }
+.profile-pop__name { margin: 0; font-weight: 700; }
+.profile-pop__role { margin: 0; font-size: .8rem; color: var(--muted); }
+.profile-pop__msg { display: flex; justify-content: center; width: 100%; text-align: center; }
+.profile-pop__hint { margin: .5rem 0 0; font-size: .75rem; color: var(--muted); text-align: center; }
+
+/* New-comment box with the writer's own picture */
+.comment-form { display: flex; align-items: flex-start; gap: .85rem; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: .9rem 1rem; }
+.comment-form > .avatar { width: 42px; height: 42px; font-size: .9rem; }
+.comment-form__main { flex: 1; min-width: 0; }
+.comment-form__main .textarea { width: 100%; }
+.comment-form__row { display: flex; justify-content: flex-end; margin-top: .5rem; }
+@media (max-width: 520px) { .comment, .comment-form { padding: .75rem; gap: .65rem; } .profile-pop { left: .5rem; } }
 
 .match-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-card); padding: var(--s-3); }
 .match-card__ribbon { display: inline-block; color: var(--brand); font-weight: 700; font-size: .8rem; margin-bottom: var(--s-2); }

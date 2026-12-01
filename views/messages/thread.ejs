@@ -8,10 +8,15 @@
   };
   const timeOnly = function (d) { return fmtDateTime(d, { month: undefined, day: undefined, year: undefined }); };
   // Who the other person is in this conversation (the report's poster, or the person who wrote to them).
-  const otherIsPoster = conv.owner_user_id !== me;
+  // The other person can also be someone who commented on the report (see "Message" on a comment).
+  const otherId = conv.owner_user_id === me ? conv.starter_user_id : conv.owner_user_id;
+  const otherIsPoster = !!conv.report_user_id && otherId === conv.report_user_id;
+  const iAmPoster = !!conv.report_user_id && me === conv.report_user_id;
   const otherRole = otherIsPoster
     ? (conv.report_kind === 'found' ? 'Finder' : 'Owner')
-    : (conv.report_kind === 'found' ? 'Claimant' : 'Finder');
+    : (iAmPoster
+      ? (conv.report_kind === 'found' ? 'Claimant' : 'Finder')
+      : 'Commenter');
   const otherAvatar = conv.owner_user_id === me ? conv.starter_avatar : conv.owner_avatar;
   const STATUS_LABELS = { open: 'Open', matched: 'Matched', claimed: 'Claimed', returned: 'Returned', archived: 'Archived' };
   const statusLabel = STATUS_LABELS[conv.report_status] || '';

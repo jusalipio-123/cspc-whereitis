@@ -540,8 +540,9 @@ CREATE TABLE IF NOT EXISTS notifications (
 -- looking at a report (starter) and talks to that report's owner. That
 -- keeps messaging purposeful (no open-ended DMs between students) and
 -- gives staff context if a thread is ever reported.
--- UNIQUE (report_id, starter_user_id): one thread per person per report,
--- so pressing "Message" twice reopens the thread instead of forking it.
+-- UNIQUE (report_id, owner_user_id, starter_user_id): one thread per pair of people per report,
+-- so pressing "Message" twice reopens the thread instead of forking it. owner_user_id is the
+-- person written to (the poster, or someone who commented on the report).
 -- RESTRICT on the two user keys for the same traceability reason as
 -- reports.user_id. messages.read_at is NULL until the recipient opens
 -- the thread.
@@ -553,7 +554,7 @@ CREATE TABLE IF NOT EXISTS conversations (
   starter_user_id  INT NOT NULL,
   created_at       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   last_message_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  UNIQUE KEY uniq_conversation (report_id, starter_user_id),
+  UNIQUE KEY uniq_conversation_pair (report_id, owner_user_id, starter_user_id),
   CONSTRAINT fk_conversations_report
     FOREIGN KEY (report_id)       REFERENCES reports(id) ON DELETE CASCADE,
   CONSTRAINT fk_conversations_owner
