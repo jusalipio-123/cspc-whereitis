@@ -139,47 +139,4 @@
   if (pulse && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     setInterval(refreshPulse, 30000);
   }
-
-  // Camera scan in Match scanner: detect dominant color and fill #scan-q
-  var scanCam = document.getElementById('scan-camera');
-  var scanQ = document.getElementById('scan-q');
-  var scanForm = document.querySelector('[data-scan-form]');
-  if (scanCam && scanQ) {
-    scanCam.addEventListener('change', function () {
-      var file = scanCam.files && scanCam.files[0];
-      if (!file) return;
-      var reader = new FileReader();
-      reader.onload = function (ev) {
-        var img = new Image();
-        img.onload = function () {
-          try {
-            var canvas = document.createElement('canvas');
-            canvas.width = 24;
-            canvas.height = 24;
-            var ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, 24, 24);
-            var data = ctx.getImageData(0, 0, 24, 24).data;
-            var r = 0, g = 0, b = 0, count = 0;
-            for (var i = 0; i < data.length; i += 4) {
-              r += data[i]; g += data[i + 1]; b += data[i + 2]; count++;
-            }
-            r = Math.round(r / count); g = Math.round(g / count); b = Math.round(b / count);
-            var colorName = 'item';
-            if (r < 60 && g < 60 && b < 60) colorName = 'black';
-            else if (r > 200 && g > 200 && b > 200) colorName = 'white';
-            else if (r > g + 40 && r > b + 40) colorName = 'red';
-            else if (g > r + 30 && g > b + 30) colorName = 'green';
-            else if (b > r + 30 && b > g + 30) colorName = 'blue';
-            else if (r > 180 && g > 150 && b < 100) colorName = 'yellow';
-            else if (Math.abs(r - g) < 20 && Math.abs(g - b) < 20) colorName = 'gray';
-
-            scanQ.value = scanQ.value.trim() ? (colorName + ' ' + scanQ.value.trim()) : (colorName + ' item');
-            if (scanForm) scanForm.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
-          } catch (e) {}
-        };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
-    });
-  }
 })();
