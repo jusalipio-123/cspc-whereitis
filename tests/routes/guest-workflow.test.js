@@ -436,6 +436,8 @@ describe('guest found-item workflow', () => {
     const after = await reportModel.findByReference(report.reference_no);
     expect(after.status).toBe('returned');
     expect(after.returned_to).toBe(before.reporter_name);
+    const latestReports = await reportModel.latestN(50);
+    expect(latestReports.some((latest) => latest.id === report.id)).toBe(false);
 
     const foundReport = await createRegisteredReport(owner.id);
     token = await csrfFor(ownerAgent, `/reports/${foundReport.reference_no}`);
